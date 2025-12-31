@@ -484,4 +484,259 @@ void main() {
       await db.delete('users', where: 'id = ?', whereArgs: [userId]);
     });
   });
+
+  group('Database Schema - Transactions Table', () {
+    late DatabaseHelper dbHelper;
+    late Database db;
+    late int userId;
+    late int accountId1;
+    late int accountId2;
+    late int categoryId;
+
+    setUp(() async {
+      // Eliminar base de datos previa para forzar _onCreate
+      final dbPath = join('.', AppConstants.dbFolder, AppConstants.dbName);
+      await databaseFactory.deleteDatabase(dbPath);
+
+      dbHelper = DatabaseHelper.instance;
+      db = await dbHelper.database;
+
+      // Crear datos de prueba
+      userId = await db.insert('users', {
+        'full_name': 'Test User',
+        'birth_date': '1990-01-01',
+        'country': 'Colombia',
+        'currency': 'COP',
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      accountId1 = await db.insert('accounts', {
+        'user_id': userId,
+        'name': 'Cuenta 1',
+        'type': 'bank',
+        'balance': 1000.0,
+        'initial_balance': 1000.0,
+        'currency': 'COP',
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      accountId2 = await db.insert('accounts', {
+        'user_id': userId,
+        'name': 'Cuenta 2',
+        'type': 'cash',
+        'balance': 500.0,
+        'initial_balance': 500.0,
+        'currency': 'COP',
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      categoryId = await db.insert('categories', {
+        'user_id': userId,
+        'name': 'Alimentación',
+        'type': 'expense',
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+    });
+
+    tearDown(() async {
+      await db.delete('users', where: 'id = ?', whereArgs: [userId]);
+      await dbHelper.close();
+    });
+
+    test('transactions table should exist', () async {
+      final result = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='transactions'",
+      );
+
+      expect(result.isNotEmpty, true);
+      expect(result.first['name'], 'transactions');
+    });
+
+    test('transactions table should have correct columns', () async {
+      final result = await db.rawQuery('PRAGMA table_info(transactions)');
+
+      // Verificar que hay 15 columnas
+      expect(result.length, 15);
+
+      final columns = result.map((col) => col['name'] as String).toList();
+      expect(columns, contains('id'));
+      expect(columns, contains('user_id'));
+      expect(columns, contains('account_id'));
+      expect(columns, contains('category_id'));
+      expect(columns, contains('type'));
+      expect(columns, contains('amount'));
+      expect(columns, contains('description'));
+      expect(columns, contains('transaction_date'));
+      expect(columns, contains('from_account_id'));
+      expect(columns, contains('to_account_id'));
+      expect(columns, contains('notes'));
+      expect(columns, contains('tags'));
+      expect(columns, contains('is_recurring'));
+      expect(columns, contains('created_at'));
+      expect(columns, contains('updated_at'));
+    });
+
+    test('transactions table id should be primary key', () async {
+      final result = await db.rawQuery('PRAGMA table_info(transactions)');
+
+      final idColumn = result.firstWhere((col) => col['name'] == 'id');
+      expect(idColumn['pk'], 1);
+    });
+
+    test('transactions table should have foreign keys', () async {
+      final result = await db.rawQuery('PRAGMA foreign_key_list(transactions)');
+
+      expect(result.length, 5); // 5 FKs
+
+      // Verificar FK a users
+      final userFK = result.where((fk) => fk['table'] == 'users').toList();
+      expect(userFK.length, 1);
+      expect(userFK.first['from'], 'user_id');
+
+      // Verificar FKs a accounts
+      final accountFKs =
+          result.where((fk) => fk['table'] == 'accounts').toList();
+      expect(
+          accountFKs.length, 3); // account_id, from_account_id, to_account_id
+      // Nota: SQLite devuelve una fila por constraint. Si hay múltiples constraints a la misma tabla con diferentes columnas, son filas diferentes.
+
+      // Verificar FK a categories
+      final categoryFK =
+          result.where((fk) => fk['table'] == 'categories').toList();
+      expect(categoryFK.length, 1);
+    });
+
+    test('should insert and select expense transaction', () async {
+      final expense = {
+        'user_id': userId,
+        'account_id': accountId1,
+        'category_id': categoryId,
+        'type': 'expense',
+        'amount': 50.0,
+        'description': 'Compra supermercado',
+        'transaction_date': '2024-12-31',
+        'is_recurring': 0,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
+      final id = await db.insert('transactions', expense);
+      expect(id, greaterThan(0));
+
+      final result =
+          await db.query('transactions', where: 'id = ?', whereArgs: [id]);
+      expect(result.first['type'], 'expense');
+      expect(result.first['amount'], 50.0);
+      expect(result.first['description'], 'Compra supermercado');
+    });
+
+    test('should insert and select income transaction', () async {
+      final income = {
+        'user_id': userId,
+        'account_id': accountId1,
+        'category_id': categoryId,
+        'type': 'income',
+        'amount': 5000.0,
+        'description': 'Salario',
+        'transaction_date': '2024-12-31',
+        'is_recurring': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
+      final id = await db.insert('transactions', income);
+      expect(id, greaterThan(0));
+
+      final result =
+          await db.query('transactions', where: 'id = ?', whereArgs: [id]);
+      expect(result.first['type'], 'income');
+      expect(result.first['amount'], 5000.0);
+      expect(result.first['is_recurring'], 1);
+    });
+
+    test('should insert and select transfer transaction', () async {
+      final transfer = {
+        'user_id': userId,
+        'account_id': accountId1,
+        'type': 'transfer',
+        'amount': 200.0,
+        'description': 'Transferencia entre cuentas',
+        'transaction_date': '2024-12-31',
+        'from_account_id': accountId1,
+        'to_account_id': accountId2,
+        'is_recurring': 0,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
+      final id = await db.insert('transactions', transfer);
+      expect(id, greaterThan(0));
+
+      final result =
+          await db.query('transactions', where: 'id = ?', whereArgs: [id]);
+      expect(result.first['type'], 'transfer');
+      expect(result.first['from_account_id'], accountId1);
+      expect(result.first['to_account_id'], accountId2);
+    });
+
+    test('transactions should be deleted when user is deleted (CASCADE)',
+        () async {
+      final transactionId = await db.insert('transactions', {
+        'user_id': userId,
+        'account_id': accountId1,
+        'category_id': categoryId,
+        'type': 'expense',
+        'amount': 100.0,
+        'description': 'Test',
+        'transaction_date': '2024-12-31',
+        'is_recurring': 0,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Verificar que existe
+      var transactions = await db
+          .query('transactions', where: 'id = ?', whereArgs: [transactionId]);
+      expect(transactions.length, 1);
+
+      // Eliminar usuario
+      await db.delete('users', where: 'id = ?', whereArgs: [userId]);
+
+      // Verificar que la transacción fue eliminada
+      transactions = await db
+          .query('transactions', where: 'id = ?', whereArgs: [transactionId]);
+      expect(transactions.length, 0);
+    });
+
+    test('category_id should be SET NULL when category is deleted', () async {
+      final transactionId = await db.insert('transactions', {
+        'user_id': userId,
+        'account_id': accountId1,
+        'category_id': categoryId,
+        'type': 'expense',
+        'amount': 75.0,
+        'description': 'Test category deletion',
+        'transaction_date': '2024-12-31',
+        'is_recurring': 0,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Eliminar categoría
+      await db.delete('categories', where: 'id = ?', whereArgs: [categoryId]);
+
+      // Verificar que transaction aún existe pero category_id es NULL
+      final result = await db
+          .query('transactions', where: 'id = ?', whereArgs: [transactionId]);
+      expect(result.length, 1);
+      expect(result.first['category_id'], null);
+    });
+  });
 }

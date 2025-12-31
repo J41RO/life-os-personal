@@ -120,6 +120,32 @@ class DatabaseHelper {
         FOREIGN KEY (parent_id) REFERENCES categories(id) ON DELETE SET NULL
       )
     ''');
+
+    // Crear tabla transactions
+    await db.execute('''
+      CREATE TABLE transactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        account_id INTEGER NOT NULL,
+        category_id INTEGER,
+        type TEXT NOT NULL,
+        amount REAL NOT NULL,
+        description TEXT,
+        transaction_date TEXT NOT NULL,
+        from_account_id INTEGER,
+        to_account_id INTEGER,
+        notes TEXT,
+        tags TEXT,
+        is_recurring INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
+        FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+        FOREIGN KEY (from_account_id) REFERENCES accounts(id) ON DELETE SET NULL,
+        FOREIGN KEY (to_account_id) REFERENCES accounts(id) ON DELETE SET NULL
+      )
+    ''');
   }
 
   /// Actualizar schema cuando cambia la versión
