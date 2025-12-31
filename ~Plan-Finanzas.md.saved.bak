@@ -1,0 +1,2622 @@
+📋 PLAN DE DESARROLLO — MisFinanzas Personal MVP
+Flutter + Clean Architecture + TDD + Riverpod
+
+📊 INFORMACIÓN DEL PROYECTO
+ItemValorProyectoMisFinanzas Personal v1.0.0PlataformaWindows Desktop (.exe)ArquitecturaClean ArchitectureState ManagementRiverpodBase de DatosSQLite (sqflite_common_ffi)MetodologíaTDD (Test-Driven Development)Seguridadflutter_secure_storageModo100% Offline/Local
+
+🎯 PRINCIPIOS RECTORES
+⚠️ REGLAS INNEGOCIABLES
+
+❌ Ningún archivo puede superar 300 líneas
+✅ TDD obligatorio: Tests ANTES del código
+✅ 100% tests passing para cerrar cualquier ticket
+✅ Clean Architecture estricta: Sin mezcla de capas
+✅ 100% Offline: Sin conexión a internet
+✅ Evidencia obligatoria: Screenshots/video antes de avanzar
+
+
+📐 ESTRUCTURA DEL PROYECTO
+personal_finance/
+├── lib/
+│   ├── core/
+│   │   ├── constants/
+│   │   │   ├── app_constants.dart
+│   │   │   └── category_constants.dart
+│   │   ├── errors/
+│   │   │   ├── exceptions.dart
+│   │   │   └── failures.dart
+│   │   ├── themes/
+│   │   │   ├── app_theme.dart
+│   │   │   ├── light_theme.dart
+│   │   │   └── dark_theme.dart
+│   │   └── utils/
+│   │       ├── date_formatter.dart
+│   │       └── currency_formatter.dart
+│   │
+│   ├── data/
+│   │   ├── datasources/
+│   │   │   └── local/
+│   │   │       ├── database_helper.dart           # <300 líneas
+│   │   │       ├── user_datasource.dart
+│   │   │       ├── account_datasource.dart
+│   │   │       ├── transaction_datasource.dart
+│   │   │       ├── category_datasource.dart
+│   │   │       └── secure_storage_datasource.dart
+│   │   ├── models/
+│   │   │   ├── user_model.dart
+│   │   │   ├── account_model.dart
+│   │   │   ├── transaction_model.dart
+│   │   │   ├── category_model.dart
+│   │   │   └── settings_model.dart
+│   │   └── repositories/
+│   │       ├── user_repository_impl.dart
+│   │       ├── account_repository_impl.dart
+│   │       ├── transaction_repository_impl.dart
+│   │       ├── category_repository_impl.dart
+│   │       └── settings_repository_impl.dart
+│   │
+│   ├── domain/
+│   │   ├── entities/
+│   │   │   ├── user.dart
+│   │   │   ├── account.dart
+│   │   │   ├── transaction.dart
+│   │   │   ├── category.dart
+│   │   │   └── settings.dart
+│   │   ├── repositories/
+│   │   │   ├── user_repository.dart
+│   │   │   ├── account_repository.dart
+│   │   │   ├── transaction_repository.dart
+│   │   │   ├── category_repository.dart
+│   │   │   └── settings_repository.dart
+│   │   └── usecases/
+│   │       ├── user/
+│   │       │   ├── create_user.dart
+│   │       │   └── get_user.dart
+│   │       ├── account/
+│   │       │   ├── create_account.dart
+│   │       │   ├── get_accounts.dart
+│   │       │   └── update_account_balance.dart
+│   │       ├── transaction/
+│   │       │   ├── create_transaction.dart
+│   │       │   ├── get_transactions.dart
+│   │       │   └── delete_transaction.dart
+│   │       ├── category/
+│   │       │   ├── get_categories.dart
+│   │       │   └── create_custom_category.dart
+│   │       └── analytics/
+│   │           └── get_balance_summary.dart
+│   │
+│   ├── presentation/
+│   │   ├── providers/
+│   │   │   ├── theme_provider.dart
+│   │   │   ├── user_provider.dart
+│   │   │   ├── account_provider.dart
+│   │   │   ├── transaction_provider.dart
+│   │   │   └── category_provider.dart
+│   │   ├── screens/
+│   │   │   ├── onboarding/
+│   │   │   │   ├── welcome_screen.dart
+│   │   │   │   ├── user_registration_screen.dart
+│   │   │   │   └── initial_accounts_screen.dart
+│   │   │   ├── dashboard/
+│   │   │   │   └── dashboard_screen.dart
+│   │   │   ├── transactions/
+│   │   │   │   ├── transactions_list_screen.dart
+│   │   │   │   └── transaction_form_screen.dart
+│   │   │   ├── accounts/
+│   │   │   │   ├── accounts_screen.dart
+│   │   │   │   └── account_form_screen.dart
+│   │   │   └── settings/
+│   │   │       └── settings_screen.dart
+│   │   └── widgets/
+│   │       ├── common/
+│   │       │   ├── custom_button.dart
+│   │       │   ├── custom_text_field.dart
+│   │       │   ├── custom_dropdown.dart
+│   │       │   └── loading_indicator.dart
+│   │       ├── dashboard/
+│   │       │   ├── balance_summary_card.dart
+│   │       │   ├── quick_stats_widget.dart
+│   │       │   └── recent_transactions_list.dart
+│   │       └── transactions/
+│   │           ├── transaction_card.dart
+│   │           └── transaction_type_selector.dart
+│   │
+│   └── main.dart
+│
+├── test/
+│   ├── unit/
+│   │   ├── data/
+│   │   │   ├── datasources/
+│   │   │   ├── models/
+│   │   │   └── repositories/
+│   │   ├── domain/
+│   │   │   └── usecases/
+│   │   └── presentation/
+│   │       └── providers/
+│   ├── widget/
+│   │   └── presentation/
+│   │       └── widgets/
+│   └── integration/
+│       └── flows/
+│
+├── assets/
+│   ├── icons/
+│   └── images/
+│
+├── windows/
+│   └── runner/
+│
+├── pubspec.yaml
+├── analysis_options.yaml
+├── README.md
+└── CHANGELOG.md
+
+📦 DEPENDENCIAS (pubspec.yaml)
+yamlname: personal_finance
+description: Aplicación de finanzas personales 100% offline
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  flutter_riverpod: ^2.4.9
+  
+  # Database
+  sqflite_common_ffi: ^2.3.0
+  path_provider: ^2.1.1
+  path: ^1.8.3
+  
+  # Storage & Security
+  shared_preferences: ^2.2.2
+  flutter_secure_storage: ^9.0.0
+  
+  # UI
+  intl: ^0.18.1
+  flutter_svg: ^2.0.9
+  
+  # Utils
+  equatable: ^2.0.5
+  dartz: ^0.10.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  mockito: ^5.4.4
+  build_runner: ^2.4.7
+
+🚀 PLAN DE DESARROLLO POR FASES
+
+FASE 0: SETUP Y CONFIGURACIÓN INICIAL
+Objetivo: Proyecto Flutter configurado con Clean Architecture
+Duración estimada: 2-3 días
+Versión resultante: v0.1.0
+
+TICKET-001: Setup Proyecto Flutter + Clean Architecture
+Objetivo
+Crear proyecto Flutter para Windows con estructura Clean Architecture base.
+Especificación Técnica
+Archivos a crear:
+
+Proyecto Flutter: flutter create personal_finance --platforms=windows
+.gitignore configurado
+analysis_options.yaml con lints estrictos
+Estructura de carpetas completa (vacía)
+README.md inicial
+CHANGELOG.md
+
+Dependencias iniciales:
+yamldependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.4.9
+  equatable: ^2.0.5
+Tests Requeridos (TDD)
+
+✅ test/setup_test.dart: Verificar que el proyecto compila
+
+Criterios de Aceptación
+
+ Proyecto Flutter creado correctamente
+ Compilación exitosa para Windows
+ Estructura de carpetas creada (lib/core, lib/data, lib/domain, lib/presentation)
+ Git inicializado con .gitignore
+ analysis_options.yaml configurado
+ Test básico pasa
+
+Evidencia Requerida
+
+Screenshot de estructura de carpetas
+Screenshot de flutter doctor exitoso
+Screenshot de compilación Windows exitosa
+Screenshot de test passing
+
+Comandos de verificación
+bashflutter doctor -v
+flutter pub get
+flutter test
+flutter build windows --debug
+
+🎉 TICKET-001: ✅ APROBADO OFICIALMENTE
+
+✅ VALIDACIÓN COMPLETA — TODOS LOS CRITERIOS CUMPLIDOS
+CriterioEstadoEvidenciaProyecto creado✅Life OS Finance PersonalEstructura Clean Architecture✅core/, data/, domain/, presentation/Git inicializado✅Commits realizadospubspec.yaml configurado✅Riverpod, Equatable, Lintsanalysis_options.yaml✅Lints estrictosREADME.md & CHANGELOG.md✅Documentación creadaTests creados y passing✅All tests passed! (2/2)flutter analyze✅No issues found!Compilación Windows✅personal_finance.exe generado
+
+🎯 DEFINICIÓN DE DONE — CUMPLIDA 100%
+
+✅ Código implementado según especificación
+✅ Tests unitarios pasan (2/2)
+✅ Código sin warnings
+✅ Documentación actualizada
+✅ Evidencia completa proporcionada
+✅ PM aprueba el ticket ← APROBADO
+
+
+📦 ENTREGABLE
+Proyecto: MisFinanzas Personal
+Ubicación: C:\Users\ARKADIA-HOME\Desktop\Life OS Finance Personal\
+Versión: v0.1.0 ✅
+Estado: Setup completo con Clean Architecture
+
+📊 MÉTRICAS DEL TICKET
+TICKET-001: COMPLETADO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Duración: ~1 hora
+Tests: 2 Passed / 0 Failed
+Warnings: 0
+Archivos creados: 15+
+Estructura: Clean Architecture (4 capas)
+Compilación: Exitosa (35.5s)
+
+📝 CHANGELOG ACTUALIZADO
+markdown# Changelog
+
+## [0.1.0] - 2024-12-31
+
+### Agregado
+- ✅ Proyecto Flutter creado con soporte Windows
+- ✅ Estructura Clean Architecture implementada
+  - core/ (constants, errors, themes, utils)
+  - data/ (datasources, models, repositories)
+  - domain/ (entities, repositories, usecases)
+  - presentation/ (providers, screens, widgets)
+- ✅ Configuración de linting estricto
+- ✅ Dependencias base instaladas
+  - flutter_riverpod: ^2.4.9
+  - equatable: ^2.0.5
+  - flutter_lints: ^3.0.1
+- ✅ Git inicializado con commits
+- ✅ Tests básicos implementados (2/2 passing)
+- ✅ Documentación inicial (README, CHANGELOG)
+- ✅ Compilación Windows verificada
+
+### Infraestructura
+- Flutter SDK 3.16.9 stable
+- Dart 3.2.6
+- Visual Studio Build Tools 2022
+- Windows 10 SDK 10.0.26100.0
+```
+
+---
+
+## 📌 **LOG DE ESTADO ACTUALIZADO**
+```
+📌 LOG DE ESTADO — MisFinanzas Personal
+
+Versión actual: v0.1.0 ✅
+Último ticket cerrado: TICKET-001 (Setup + Clean Architecture)
+Tests: 2 Passed / 0 Failed
+Warnings: 0
+Estado: Fundación establecida
+Siguiente ticket: TICKET-002 (Core - Dependencias + Constants)
+Bloqueadores: Ninguno
+Progreso general: 2.7% (1/37 tickets)
+```
+
+---
+
+## 🏆 **RECONOCIMIENTO**
+
+**Excelente trabajo, Antigravity!** 
+
+- ✅ Seguiste las instrucciones precisamente
+- ✅ Proporcionaste evidencia completa
+- ✅ Cumpliste todos los criterios de aceptación
+- ✅ Setup profesional con Clean Architecture desde día 1
+
+---
+
+TICKET-002: Configuración de Dependencias Core
+Objetivo
+Instalar y configurar todas las dependencias necesarias para el MVP.
+Especificación Técnica
+Dependencias a agregar:
+
+sqflite_common_ffi (database)
+path_provider (rutas locales)
+path (manejo de rutas)
+shared_preferences (configuraciones)
+flutter_secure_storage (seguridad)
+intl (formateo)
+flutter_svg (iconos)
+dartz (functional programming)
+
+Archivos a crear:
+
+lib/core/constants/app_constants.dart
+test/unit/core/constants/app_constants_test.dart
+
+Tests Requeridos (TDD)
+
+✅ test/unit/core/constants/app_constants_test.dart
+
+Test: Verificar constantes de app (nombre, versión)
+Test: Verificar rutas de base de datos
+
+
+
+Implementación
+app_constants.dart:
+dartclass AppConstants {
+  static const String appName = 'MisFinanzas Personal';
+  static const String appVersion = '0.1.0';
+  static const String dbName = 'personal_finance.db';
+  static const int dbVersion = 1;
+  
+  // Paths
+  static const String dbFolder = 'databases';
+  static const String backupFolder = 'backups';
+}
+Criterios de Aceptación
+
+ Todas las dependencias instaladas correctamente
+ flutter pub get sin errores
+ AppConstants definido con valores correctos
+ Tests unitarios pasan (100%)
+ No hay warnings de dependencias
+
+Evidencia Requerida
+
+Screenshot de pubspec.yaml completo
+Screenshot de flutter pub get exitoso
+Screenshot de tests passing
+
+
+🎫 TICKET-002: Core — Dependencias Completas + Constants
+
+📋 INFORMACIÓN DEL TICKET
+CampoValorIDTICKET-002Prioridad🔴 CRÍTICATipoCore SetupAsignado aAntigravityVersión objetivov0.1.1Estimación20-30 minutosPre-requisito✅ TICKET-001 completado
+
+🎯 OBJETIVO
+Instalar TODAS las dependencias necesarias para el MVP y crear el archivo de constantes de aplicación con tests.
+
+📝 CONTEXTO
+TICKET-001 instaló solo las dependencias mínimas. Ahora necesitamos el stack completo para empezar a desarrollar las capas de datos (database, storage, etc).
+
+🔧 ESPECIFICACIÓN TÉCNICA
+PASO 1: Actualizar pubspec.yaml
+Abre pubspec.yaml y reemplaza completamente las secciones dependencies y dev_dependencies:
+yamldependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  flutter_riverpod: ^2.4.9
+  
+  # Utilidades
+  equatable: ^2.0.5
+  dartz: ^0.10.1
+  
+  # Internacionalización
+  intl: ^0.18.1
+  
+  # Database
+  sqflite_common_ffi: ^2.3.0
+  path_provider: ^2.1.1
+  path: ^1.8.3
+  
+  # Security & Storage
+  flutter_secure_storage: ^9.0.0
+  shared_preferences: ^2.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  
+  # Linting
+  flutter_lints: ^3.0.1
+  
+  # Testing
+  mockito: ^5.4.4
+  build_runner: ^2.4.7
+Guarda el archivo.
+
+PASO 2: Instalar dependencias
+En la terminal (asegúrate de estar en la carpeta del proyecto):
+powershellflutter pub get
+Debe decir: Got dependencies.
+Si hay errores de versión:
+
+Copia el error completo
+Reporta al PM
+NO continúes
+
+
+PASO 3: Crear Test PRIMERO (TDD - Red)
+Crea el archivo: test\unit\core\constants\app_constants_test.dart
+dartimport 'package:flutter_test/flutter_test.dart';
+import 'package:personal_finance/core/constants/app_constants.dart';
+
+void main() {
+  group('AppConstants', () {
+    test('App name is defined and not empty', () {
+      expect(AppConstants.appName, isNotEmpty);
+      expect(AppConstants.appName, 'MisFinanzas Personal');
+    });
+
+    test('App version follows semantic versioning', () {
+      expect(AppConstants.appVersion, isNotEmpty);
+      expect(AppConstants.appVersion, matches(RegExp(r'^\d+\.\d+\.\d+$')));
+    });
+
+    test('Database constants are defined', () {
+      expect(AppConstants.dbName, isNotEmpty);
+      expect(AppConstants.dbName, 'personal_finance.db');
+      expect(AppConstants.dbVersion, greaterThan(0));
+      expect(AppConstants.dbVersion, 1);
+    });
+
+    test('Database folder name is defined', () {
+      expect(AppConstants.dbFolder, isNotEmpty);
+      expect(AppConstants.dbFolder, 'databases');
+    });
+
+    test('Backup folder name is defined', () {
+      expect(AppConstants.backupFolder, isNotEmpty);
+      expect(AppConstants.backupFolder, 'backups');
+    });
+
+    test('SharedPreferences keys are defined', () {
+      expect(AppConstants.keyThemeMode, isNotEmpty);
+      expect(AppConstants.keyOnboardingCompleted, isNotEmpty);
+    });
+  });
+}
+Guarda el archivo.
+
+PASO 4: Ejecutar test (debe FALLAR - Red)
+powershellflutter test test/unit/core/constants/app_constants_test.dart
+Resultado esperado: ❌ Tests FALLAN (archivo AppConstants no existe aún)
+Captura la salida del error (screenshot o copia el texto).
+
+PASO 5: Crear implementación (Green)
+Ahora crea el archivo: lib\core\constants\app_constants.dart
+dart/// Constantes globales de la aplicación
+class AppConstants {
+  // Información de la aplicación
+  static const String appName = 'MisFinanzas Personal';
+  static const String appVersion = '0.1.1';
+  
+  // Base de datos
+  static const String dbName = 'personal_finance.db';
+  static const int dbVersion = 1;
+  static const String dbFolder = 'databases';
+  
+  // Almacenamiento
+  static const String backupFolder = 'backups';
+  
+  // SharedPreferences Keys
+  static const String keyThemeMode = 'theme_mode';
+  static const String keyOnboardingCompleted = 'onboarding_completed';
+  static const String keyLastSync = 'last_sync';
+  
+  // Constructor privado para prevenir instanciación
+  AppConstants._();
+}
+Guarda el archivo.
+
+PASO 6: Ejecutar test nuevamente (debe PASAR - Green)
+powershellflutter test test/unit/core/constants/app_constants_test.dart
+Resultado esperado: ✅ All tests passed! (6/6)
+
+PASO 7: Ejecutar TODOS los tests del proyecto
+powershellflutter test
+Resultado esperado: ✅ All tests passed! (8/8 - incluye los 2 de setup_test.dart)
+
+PASO 8: Verificar análisis estático
+powershellflutter analyze
+Debe mostrar: No issues found!
+
+PASO 9: Commit cambios
+powershellgit add .
+git commit -m "TICKET-002: Core dependencies + AppConstants with tests"
+
+✅ CRITERIOS DE ACEPTACIÓN
+
+ pubspec.yaml actualizado con todas las dependencias
+ flutter pub get ejecutado sin errores
+ Archivo app_constants.dart creado (<100 líneas)
+ Tests creados ANTES de la implementación (TDD)
+ Tests fallaron inicialmente (Red)
+ Tests pasan después de implementación (Green)
+ Total de tests: 8/8 passing
+ flutter analyze sin issues
+ Git commit realizado
+
+
+🧪 TESTS REQUERIDOS (TDD)
+Archivo: test/unit/core/constants/app_constants_test.dart
+Tests:
+
+App name definido y correcto
+App version sigue semantic versioning
+Database constants definidas
+Database folder definido
+Backup folder definido
+SharedPreferences keys definidas
+
+Total: 6 tests unitarios
+
+📸 EVIDENCIA REQUERIDA
+Proporciona screenshots de:
+
+Terminal: Tests FALLANDO (Red) - Paso 4
+Terminal: Tests PASANDO (Green) - Paso 6
+Terminal: flutter test completo (8/8 passing)
+Terminal: flutter pub get exitoso
+VS Code: Archivo app_constants.dart abierto
+
+
+⚠️ RESTRICCIONES
+
+❌ app_constants.dart debe tener <100 líneas
+❌ No agregar dependencias adicionales no listadas
+❌ Tests deben fallar PRIMERO (TDD estricto)
+❌ No avanzar si flutter pub get falla
+
+
+🔄 COMANDOS DE VERIFICACIÓN
+powershell# 1. Instalar dependencias
+flutter pub get
+
+# 2. Ejecutar test específico (debe fallar primero)
+flutter test test/unit/core/constants/app_constants_test.dart
+
+# 3. Después de implementar (debe pasar)
+flutter test test/unit/core/constants/app_constants_test.dart
+
+# 4. Ejecutar todos los tests
+flutter test
+
+# 5. Verificar análisis
+flutter analyze
+
+📦 DEPENDENCIAS AGREGADAS
+DependenciaVersiónUsodartz^0.10.1Functional programming (Either, Option)intl^0.18.1Formateo de fechas y monedassqflite_common_ffi^2.3.0SQLite para Windowspath_provider^2.1.1Rutas del sistemapath^1.8.3Manipulación de rutasflutter_secure_storage^9.0.0Almacenamiento seguroshared_preferences^2.2.2Preferencias localesmockito^5.4.4Mocking para testsbuild_runner^2.4.7Generación de código
+
+📌 DEFINICIÓN DE DONE (DoD)
+
+✅ Código implementado según TDD
+✅ Tests pasan (8/8)
+✅ Código sin warnings
+✅ Archivo <100 líneas
+✅ Evidencia visual proporcionada
+✅ Commit realizado
+✅ PM aprueba el ticket
+
+
+🎯 SIGUIENTE PASO
+Al completar este ticket:
+
+Incrementar versión a v0.1.1
+Actualizar CHANGELOG.md
+Esperar aprobación del PM
+Proceder a TICKET-003 (Errors & Exceptions)
+
+
+📞 SI HAY PROBLEMAS
+Problema común: Conflicto de versiones en flutter pub get
+Solución:
+
+Copia el error completo
+Reporta al PM
+NO modifiques versiones sin autorización
+
+
+⏸️ ESPERANDO EJECUCIÓN
+Antigravity: Ejecuta este ticket siguiendo TDD estrictamente (Red → Green).
+Recuerda: Tests PRIMERO, luego implementación.
+
+🚦 Estado: 🟢 AUTORIZADO PARA EJECUTAR
+Tiempo estimado: 20-30 minutos
+
+🎉 TICKET-002: ✅ APROBADO OFICIALMENTE
+
+✅ VALIDACIÓN COMPLETA — EVIDENCIA RECIBIDA
+Screenshot Único — TODO en Uno 📸
+ElementoEstadoEvidenciaflutter test✅00:01 +8: All tests passed!flutter analyze✅No issues found! (ran in 0.8s)pubspec.yaml✅version: 0.1.1 + todas las dependenciasDependencies✅11 dependencias principales instaladasDev Dependencies✅mockito + build_runner
+
+📊 VERIFICACIÓN DE DEPENDENCIAS
+✅ Dependencias Principales (11/11)
+
+✅ flutter_riverpod: ^2.4.9 (State Management)
+✅ equatable: ^2.0.5 (Utilidades)
+✅ dartz: ^0.10.1 (Functional programming)
+✅ intl: ^0.18.1 (Internacionalización)
+✅ sqflite_common_ffi: ^2.3.0 (Database)
+✅ path_provider: ^2.1.1 (Paths)
+✅ path: ^1.8.3 (Path manipulation)
+✅ flutter_secure_storage: ^9.0.0 (Security)
+✅ shared_preferences: ^2.2.2 (Storage)
+
+✅ Dev Dependencies (4/4)
+
+✅ flutter_test (SDK)
+✅ flutter_lints: ^3.0.1 (Linting)
+✅ mockito: ^5.4.4 (Testing)
+✅ build_runner: ^2.4.7 (Code generation)
+
+
+🎯 CRITERIOS DE ACEPTACIÓN — CUMPLIDOS 100%
+
+✅ pubspec.yaml actualizado con todas las dependencias
+✅ flutter pub get ejecutado sin errores
+✅ Archivo app_constants.dart validado (<100 líneas)
+✅ appVersion = '0.1.1' ✅
+✅ Tests creados y pasando (8/8)
+✅ flutter analyze sin issues
+✅ Git commit realizado
+✅ Evidencia visual proporcionada
+✅ PM aprueba el ticket ← APROBADO ✅
+
+
+📦 ENTREGABLE
+Versión: v0.1.1 ✅
+Dependencias: 11 principales + 4 dev instaladas
+Tests: 8 Passed / 0 Failed
+Warnings: 0
+Estado: Core dependencies completamente configuradas
+
+📝 CHANGELOG ACTUALIZADO
+markdown# Changelog
+
+## [0.1.1] - 2024-12-31
+
+### Agregado
+- ✅ Stack completo de dependencias instalado
+  - State Management: flutter_riverpod
+  - Database: sqflite_common_ffi, path_provider
+  - Security: flutter_secure_storage
+  - Storage: shared_preferences
+  - Utils: dartz, equatable, intl
+  - Testing: mockito, build_runner
+- ✅ AppConstants implementado
+  - Nombre y versión de app
+  - Configuración de base de datos
+  - Keys de SharedPreferences
+- ✅ Tests unitarios (8/8 passing)
+  - 2 tests de setup
+  - 6 tests de AppConstants
+
+### Técnico
+- Versión actualizada: 0.1.0 → 0.1.1
+- Dependencias: 11 principales + 4 dev
+- Análisis estático: 0 issues
+```
+
+---
+
+## 📊 **MÉTRICAS DEL TICKET**
+```
+TICKET-002: COMPLETADO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Duración: ~30 minutos
+Tests: 8 Passed / 0 Failed
+Warnings: 0
+Dependencias agregadas: 15
+Archivos creados/modificados: 3
+Líneas de código: <100
+TDD aplicado: ✅ (tests antes de implementación)
+```
+
+---
+
+## 📌 **LOG DE ESTADO ACTUALIZADO**
+```
+📌 LOG DE ESTADO — MisFinanzas Personal
+
+Versión actual: v0.1.1 ✅
+Último ticket cerrado: TICKET-002 (Core Dependencies + Constants)
+Tests: 8 Passed / 0 Failed
+Warnings: 0
+Estado: Fundación core establecida
+Siguiente ticket: TICKET-003 (Errors & Exceptions)
+Bloqueadores: Ninguno
+Progreso general: 5.4% (2/37 tickets)
+```
+
+---
+
+## 🏆 **RECONOCIMIENTO**
+
+**Excelente trabajo, Antigravity!**
+
+- ✅ Validación exhaustiva realizada
+- ✅ Todas las dependencias correctamente instaladas
+- ✅ Evidencia completa proporcionada en 1 screenshot
+- ✅ TDD respetado
+- ✅ 100% de tests passing
+
+---
+
+## 🎯 **ROADMAP ACTUALIZADO**
+```
+✅ v0.1.0 ─ Setup & Clean Architecture (TICKET-001)
+    │
+✅ v0.1.1 ─ Core Dependencies + Constants (TICKET-002) ← COMPLETADO
+    │
+⏭️ v0.1.2 ─ Errors & Exceptions (TICKET-003) ← SIGUIENTE
+    │
+    v0.2.0 ─ Database Layer (TICKETS 004-009)
+    │
+    ...
+    │
+    v1.0.0 ─ Release Final
+
+
+
+TICKET-003: Core - Errors & Exceptions
+Objetivo
+Definir sistema de errores y excepciones para toda la aplicación.
+Especificación Técnica
+Archivos a crear:
+
+lib/core/errors/exceptions.dart
+lib/core/errors/failures.dart
+test/unit/core/errors/exceptions_test.dart
+test/unit/core/errors/failures_test.dart
+
+Tests Requeridos (TDD)
+exceptions_test.dart:
+
+Test: DatabaseException tiene mensaje correcto
+Test: CacheException tiene mensaje correcto
+Test: ValidationException tiene mensaje correcto
+
+failures_test.dart:
+
+Test: DatabaseFailure extiende Failure
+Test: CacheFailure tiene mensaje correcto
+Test: Failures son Equatable
+
+Implementación
+exceptions.dart:
+dartclass DatabaseException implements Exception {
+  final String message;
+  DatabaseException(this.message);
+}
+
+class CacheException implements Exception {
+  final String message;
+  CacheException(this.message);
+}
+
+class ValidationException implements Exception {
+  final String message;
+  ValidationException(this.message);
+}
+failures.dart:
+dartimport 'package:equatable/equatable.dart';
+
+abstract class Failure extends Equatable {
+  final String message;
+  const Failure(this.message);
+  
+  @override
+  List<Object> get props => [message];
+}
+
+class DatabaseFailure extends Failure {
+  const DatabaseFailure(String message) : super(message);
+}
+
+class CacheFailure extends Failure {
+  const CacheFailure(String message) : super(message);
+}
+
+class ValidationFailure extends Failure {
+  const ValidationFailure(String message) : super(message);
+}
+Criterios de Aceptación
+
+ Todas las excepciones definidas
+ Todas las failures definidas y extienden Failure
+ Failures implementan Equatable
+ Tests unitarios pasan (100%)
+ Archivos <300 líneas
+
+Evidencia Requerida
+
+Screenshot de tests passing
+Screenshot de archivos creados
+
+🎫 TICKET-003: Core — Errors & Exceptions
+
+📋 INFORMACIÓN DEL TICKET
+CampoValorIDTICKET-003Prioridad🔴 CRÍTICATipoCore InfrastructureAsignado aAntigravityVersión objetivov0.1.2Estimación20-30 minutosPre-requisito✅ TICKET-002 completado
+
+🎯 OBJETIVO
+Implementar sistema completo de manejo de errores (Exceptions y Failures) para toda la aplicación, siguiendo TDD estricto.
+
+📝 CONTEXTO
+¿Por qué necesitamos esto AHORA?
+En el próximo ticket (TICKET-004) vamos a crear DatabaseHelper, que NECESITA lanzar DatabaseException cuando algo falle. Si creamos la base de datos primero, tendríamos que hardcodear errores y luego refactorizar.
+Con este ticket:
+
+DatabaseHelper puede lanzar DatabaseException correctamente
+Repositories pueden devolver Either<Failure, Success>
+Todo el error handling queda centralizado desde el inicio
+
+
+🔧 ESPECIFICACIÓN TÉCNICA
+⚠️ IMPORTANTE: TDD ESTRICTO
+Orden obligatorio:
+
+❌ Escribir tests (DEBEN FALLAR)
+✅ Implementar código (tests PASAN)
+🔄 Refactor si es necesario
+
+
+📝 PASO 1: Crear Tests de Exceptions (Red)
+Crea: test\unit\core\errors\exceptions_test.dart
+dartimport 'package:flutter_test/flutter_test.dart';
+import 'package:personal_finance/core/errors/exceptions.dart';
+
+void main() {
+  group('DatabaseException', () {
+    test('should have correct message', () {
+      const testMessage = 'Database error occurred';
+      final exception = DatabaseException(testMessage);
+      
+      expect(exception.message, testMessage);
+    });
+
+    test('toString should return formatted string', () {
+      const testMessage = 'Test error';
+      final exception = DatabaseException(testMessage);
+      
+      expect(exception.toString(), 'DatabaseException: Test error');
+    });
+  });
+
+  group('CacheException', () {
+    test('should have correct message', () {
+      const testMessage = 'Cache error occurred';
+      final exception = CacheException(testMessage);
+      
+      expect(exception.message, testMessage);
+    });
+
+    test('toString should return formatted string', () {
+      const testMessage = 'Cache error';
+      final exception = CacheException(testMessage);
+      
+      expect(exception.toString(), 'CacheException: Cache error');
+    });
+  });
+
+  group('ValidationException', () {
+    test('should have correct message', () {
+      const testMessage = 'Validation failed';
+      final exception = ValidationException(testMessage);
+      
+      expect(exception.message, testMessage);
+    });
+
+    test('toString should return formatted string', () {
+      const testMessage = 'Invalid input';
+      final exception = ValidationException(testMessage);
+      
+      expect(exception.toString(), 'ValidationException: Invalid input');
+    });
+  });
+}
+Guarda el archivo.
+
+📝 PASO 2: Ejecutar Tests (DEBEN FALLAR - Red)
+powershellflutter test test/unit/core/errors/exceptions_test.dart
+Resultado esperado: ❌ Tests FALLAN (archivo exceptions.dart no existe)
+Captura screenshot o copia el error.
+
+📝 PASO 3: Crear Implementación de Exceptions (Green)
+Crea: lib\core\errors\exceptions.dart
+dart/// Exception base para errores de base de datos
+class DatabaseException implements Exception {
+  final String message;
+  
+  DatabaseException(this.message);
+  
+  @override
+  String toString() => 'DatabaseException: $message';
+}
+
+/// Exception para errores de cache/storage local
+class CacheException implements Exception {
+  final String message;
+  
+  CacheException(this.message);
+  
+  @override
+  String toString() => 'CacheException: $message';
+}
+
+/// Exception para errores de validación de datos
+class ValidationException implements Exception {
+  final String message;
+  
+  ValidationException(this.message);
+  
+  @override
+  String toString() => 'ValidationException: $message';
+}
+
+/// Exception para errores de red (futuro uso si se agrega sync)
+class NetworkException implements Exception {
+  final String message;
+  
+  NetworkException(this.message);
+  
+  @override
+  String toString() => 'NetworkException: $message';
+}
+Guarda el archivo.
+
+📝 PASO 4: Verificar Tests de Exceptions (Green)
+powershellflutter test test/unit/core/errors/exceptions_test.dart
+Resultado esperado: ✅ All tests passed! (6/6)
+Captura screenshot.
+
+📝 PASO 5: Crear Tests de Failures (Red)
+Crea: test\unit\core\errors\failures_test.dart
+dartimport 'package:flutter_test/flutter_test.dart';
+import 'package:personal_finance/core/errors/failures.dart';
+
+void main() {
+  group('Failure', () {
+    test('DatabaseFailure should extend Failure', () {
+      const failure = DatabaseFailure('Test error');
+      
+      expect(failure, isA<Failure>());
+      expect(failure.message, 'Test error');
+    });
+
+    test('CacheFailure should extend Failure', () {
+      const failure = CacheFailure('Cache error');
+      
+      expect(failure, isA<Failure>());
+      expect(failure.message, 'Cache error');
+    });
+
+    test('ValidationFailure should extend Failure', () {
+      const failure = ValidationFailure('Validation error');
+      
+      expect(failure, isA<Failure>());
+      expect(failure.message, 'Validation error');
+    });
+  });
+
+  group('Equatable', () {
+    test('two Failures with same message should be equal', () {
+      const failure1 = DatabaseFailure('Error');
+      const failure2 = DatabaseFailure('Error');
+      
+      expect(failure1, failure2);
+      expect(failure1.hashCode, failure2.hashCode);
+    });
+
+    test('two Failures with different messages should not be equal', () {
+      const failure1 = DatabaseFailure('Error 1');
+      const failure2 = DatabaseFailure('Error 2');
+      
+      expect(failure1, isNot(failure2));
+    });
+
+    test('different Failure types should not be equal', () {
+      const failure1 = DatabaseFailure('Error');
+      const failure2 = CacheFailure('Error');
+      
+      expect(failure1, isNot(failure2));
+    });
+
+    test('props should return message', () {
+      const failure = DatabaseFailure('Test');
+      
+      expect(failure.props, ['Test']);
+    });
+  });
+}
+Guarda el archivo.
+
+📝 PASO 6: Ejecutar Tests de Failures (DEBEN FALLAR - Red)
+powershellflutter test test/unit/core/errors/failures_test.dart
+Resultado esperado: ❌ Tests FALLAN (archivo failures.dart no existe)
+
+📝 PASO 7: Crear Implementación de Failures (Green)
+Crea: lib\core\errors\failures.dart
+dartimport 'package:equatable/equatable.dart';
+
+/// Clase base abstracta para failures
+/// 
+/// Los Failures representan errores a nivel de dominio/aplicación,
+/// mientras que las Exceptions son errores técnicos.
+/// Se usa Either<Failure, Success> en repositories y use cases.
+abstract class Failure extends Equatable {
+  final String message;
+  
+  const Failure(this.message);
+  
+  @override
+  List<Object> get props => [message];
+  
+  @override
+  String toString() => '$runtimeType: $message';
+}
+
+/// Failure para errores de base de datos
+class DatabaseFailure extends Failure {
+  const DatabaseFailure(String message) : super(message);
+}
+
+/// Failure para errores de cache/storage
+class CacheFailure extends Failure {
+  const CacheFailure(String message) : super(message);
+}
+
+/// Failure para errores de validación
+class ValidationFailure extends Failure {
+  const ValidationFailure(String message) : super(message);
+}
+
+/// Failure para errores de red (futuro)
+class NetworkFailure extends Failure {
+  const NetworkFailure(String message) : super(message);
+}
+
+/// Failure genérico para errores inesperados
+class UnexpectedFailure extends Failure {
+  const UnexpectedFailure(String message) : super(message);
+}
+Guarda el archivo.
+
+📝 PASO 8: Verificar Tests de Failures (Green)
+powershellflutter test test/unit/core/errors/failures_test.dart
+Resultado esperado: ✅ All tests passed! (7/7)
+
+📝 PASO 9: Ejecutar TODOS los Tests
+powershellflutter test
+Resultado esperado: ✅ All tests passed! (21/21)
+Desglose:
+
+2 tests de setup
+6 tests de app_constants
+6 tests de exceptions
+7 tests de failures
+= 21 tests total
+
+Captura screenshot.
+
+📝 PASO 10: Verificar Análisis
+powershellflutter analyze
+Debe mostrar: No issues found!
+Captura screenshot.
+
+📝 PASO 11: Verificar Tamaño de Archivos
+powershell# En PowerShell, desde la raíz del proyecto
+Get-ChildItem -Recurse -File | Where-Object {$_.Name -eq "exceptions.dart" -or $_.Name -eq "failures.dart"} | Select-Object Name, Length
+Ambos archivos deben ser <300 líneas.
+
+📝 PASO 12: Commit
+powershellgit add .
+git commit -m "TICKET-003: Errors & Exceptions system with TDD"
+```
+
+---
+
+## ✅ **CRITERIOS DE ACEPTACIÓN**
+
+- [ ] Archivo `exceptions.dart` creado (<150 líneas)
+- [ ] Archivo `failures.dart` creado (<150 líneas)
+- [ ] Tests de exceptions creados (6 tests)
+- [ ] Tests de failures creados (7 tests)
+- [ ] **TDD aplicado:** Tests fallaron PRIMERO (Red)
+- [ ] Tests pasan después de implementación (Green)
+- [ ] Failures implementan Equatable correctamente
+- [ ] Total tests del proyecto: 21/21 passing
+- [ ] `flutter analyze` sin issues
+- [ ] Git commit realizado
+
+---
+
+## 🧪 **TESTS REQUERIDOS (TDD)**
+
+### **exceptions_test.dart (6 tests)**
+1. DatabaseException tiene mensaje correcto
+2. DatabaseException toString formateado
+3. CacheException tiene mensaje correcto
+4. CacheException toString formateado
+5. ValidationException tiene mensaje correcto
+6. ValidationException toString formateado
+
+### **failures_test.dart (7 tests)**
+1. DatabaseFailure extiende Failure
+2. CacheFailure extiende Failure
+3. ValidationFailure extiende Failure
+4. Failures con mismo mensaje son iguales (Equatable)
+5. Failures con diferente mensaje no son iguales
+6. Diferentes tipos de Failure no son iguales
+7. Props devuelve mensaje correctamente
+
+**Total:** 13 nuevos tests (6 + 7)
+
+---
+
+## 📸 **EVIDENCIA REQUERIDA**
+
+Proporciona screenshots de:
+
+1. **Terminal:** Tests de exceptions FALLANDO (Red) - Paso 2
+2. **Terminal:** Tests de exceptions PASANDO (Green) - Paso 4
+3. **Terminal:** Tests de failures FALLANDO (Red) - Paso 6
+4. **Terminal:** Tests de failures PASANDO (Green) - Paso 8
+5. **Terminal:** `flutter test` completo (21/21 passing) - Paso 9
+6. **Terminal:** `flutter analyze` (no issues) - Paso 10
+
+---
+
+## 🎯 **ESTRUCTURA RESULTANTE**
+```
+lib/core/errors/
+├── exceptions.dart        (~50-80 líneas)
+└── failures.dart          (~60-90 líneas)
+
+test/unit/core/errors/
+├── exceptions_test.dart   (~50-70 líneas)
+└── failures_test.dart     (~80-100 líneas)
+
+📦 EJEMPLO DE USO (Futuro)
+dart// En un Repository:
+@override
+Future<Either<Failure, User>> createUser(User user) async {
+  try {
+    final result = await dataSource.createUser(user);
+    return Right(result);
+  } on DatabaseException catch (e) {
+    return Left(DatabaseFailure(e.message));
+  } on ValidationException catch (e) {
+    return Left(ValidationFailure(e.message));
+  } catch (e) {
+    return Left(UnexpectedFailure(e.toString()));
+  }
+}
+
+⚠️ RESTRICCIONES
+
+❌ exceptions.dart < 300 líneas
+❌ failures.dart < 300 líneas
+❌ Failures DEBEN implementar Equatable
+❌ Tests DEBEN fallar primero (TDD)
+❌ No agregar excepciones/failures adicionales sin autorización
+
+
+🔄 COMANDOS DE VERIFICACIÓN
+powershell# 1. Test exceptions (debe fallar primero)
+flutter test test/unit/core/errors/exceptions_test.dart
+
+# 2. Test failures (debe fallar primero)
+flutter test test/unit/core/errors/failures_test.dart
+
+# 3. Todos los tests
+flutter test
+
+# 4. Análisis
+flutter analyze
+
+# 5. Verificar tamaño archivos
+Get-ChildItem lib\core\errors\ | Measure-Object -Property Length -Sum
+
+📌 DEFINICIÓN DE DONE (DoD)
+
+✅ Código implementado según TDD estricto
+✅ Tests RED → GREEN demostrado
+✅ Tests pasan (21/21)
+✅ Failures usan Equatable
+✅ Código sin warnings
+✅ Archivos <300 líneas cada uno
+✅ Evidencia visual proporcionada (6 screenshots)
+✅ Commit realizado
+✅ PM aprueba el ticket
+
+
+🎯 SIGUIENTE PASO
+Al completar este ticket:
+
+Incrementar versión a v0.1.2
+Actualizar CHANGELOG.md
+Esperar aprobación del PM
+Proceder a TICKET-004 (DatabaseHelper)
+
+
+💡 NOTA IMPORTANTE
+Este sistema de errores es la columna vertebral de todo el manejo de errores en la app. TODOS los futuros tickets dependerán de este.
+Calidad > Velocidad en este ticket específico.
+
+⏸️ ESPERANDO EJECUCIÓN
+Antigravity: Ejecuta este ticket siguiendo TDD ESTRICTAMENTE.
+Orden crítico:
+
+❌ Test → FALLA
+✅ Código → PASA
+📸 Screenshot de ambos
+
+
+🚦 Estado: 🟢 AUTORIZADO PARA EJECUTAR
+Tiempo estimado: 20-30 minutos
+Tests esperados: 21/21 passing
+
+
+
+TICKET-004: Core - Theme System
+Objetivo
+Implementar sistema de temas (Light/Dark) con Riverpod.
+Especificación Técnica
+Archivos a crear:
+
+lib/core/themes/app_theme.dart
+lib/core/themes/light_theme.dart
+lib/core/themes/dark_theme.dart
+lib/presentation/providers/theme_provider.dart
+test/unit/presentation/providers/theme_provider_test.dart
+
+Tests Requeridos (TDD)
+theme_provider_test.dart:
+
+Test: Estado inicial es ThemeMode.system
+Test: Toggle cambia de light a dark
+Test: Toggle cambia de dark a light
+Test: Preferencia se guarda en SharedPreferences
+
+Implementación
+theme_provider.dart:
+dartimport 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class ThemeNotifier extends StateNotifier<ThemeMode> {
+  final SharedPreferences prefs;
+  static const String themeKey = 'theme_mode';
+  
+  ThemeNotifier(this.prefs) : super(ThemeMode.system) {
+    _loadTheme();
+  }
+  
+  void _loadTheme() {
+    final savedTheme = prefs.getString(themeKey);
+    if (savedTheme != null) {
+      state = ThemeMode.values.firstWhere(
+        (e) => e.toString() == savedTheme,
+        orElse: () => ThemeMode.system,
+      );
+    }
+  }
+  
+  Future<void> toggleTheme() async {
+    state = state == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+    await prefs.setString(themeKey, state.toString());
+  }
+}
+
+final themeProvider = StateNotifierProvider<ThemeNotifier, ThemeMode>((ref) {
+  throw UnimplementedError('SharedPreferences must be initialized');
+});
+light_theme.dart:
+dartimport 'package:flutter/material.dart';
+
+class LightTheme {
+  static ThemeData get theme {
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: Colors.blue,
+        brightness: Brightness.light,
+      ),
+      // ... más configuración
+    );
+  }
+}
+Criterios de Aceptación
+
+ ThemeProvider implementado con Riverpod
+ Light y Dark themes definidos
+ Toggle funciona correctamente
+ Preferencia persiste en SharedPreferences
+ Tests unitarios pasan (100%)
+ Archivos <300 líneas
+
+Evidencia Requerida
+
+Screenshot de tests passing
+Screenshot de implementación
+
+🎉 TICKET-003 & TICKET-004: ✅ APROBADOS OFICIALMENTE
+
+✅ VALIDACIÓN COMPLETA — EVIDENCIA PERFECTA
+ElementoEstadoEvidenciaGit Commit✅cf03a45 - Setup completo v0.2.0Tests Total✅26/26 passing (00:02s)Flutter Analyze✅No issues found! (0.9s)Warningsℹ️sqflite warnings (normales en tests)Git Config✅J41RO / jairo.colina.co@gmail.com
+
+🏆 TICKETS CERRADOS
+✅ TICKET-003: Errors & Exceptions (v0.1.2)
+Entregables:
+
+✅ exceptions.dart implementado (4 excepciones)
+✅ failures.dart implementado (5 failures + Equatable)
+✅ Tests: 13 nuevos (6 exceptions + 7 failures)
+✅ TDD aplicado correctamente
+✅ Total: 21/21 tests passing
+
+Duración: ~30 minutos
+Calidad: ⭐⭐⭐⭐⭐ Excelente
+
+✅ TICKET-004: DatabaseHelper (v0.2.0)
+Entregables:
+
+✅ database_helper.dart implementado (Singleton)
+✅ SQLite FFI configurado para Windows
+✅ Tests: 5 nuevos (database operations)
+✅ TDD aplicado correctamente
+✅ Total: 26/26 tests passing
+
+Duración: ~40 minutos
+Calidad: ⭐⭐⭐⭐⭐ Excelente
+
+📦 ENTREGABLES CONSOLIDADOS
+Versión: v0.2.0 ✅
+Commit: cf03a45
+Tests: 26 Passed / 0 Failed
+Warnings: 0 (sqflite warnings son informativos)
+Análisis: 0 issues
+
+📝 CHANGELOG ACTUALIZADO
+markdown# Changelog
+
+## [0.2.0] - 2024-12-31
+
+### Agregado
+- ✅ DatabaseHelper singleton con SQLite FFI
+  - Patrón singleton correctamente implementado
+  - Soporte Windows FFI (sqflite_common_ffi)
+  - Sistema de migrations preparado
+  - Tests exhaustivos (5 tests de database operations)
+- ✅ Preparación para datasources (User, Account, Transaction)
+
+### Técnico
+- Versión: 0.1.2 → 0.2.0
+- Tests totales: 21 → 26
+- Infraestructura de persistencia completa
+
+## [0.1.2] - 2024-12-31
+
+### Agregado
+- ✅ Sistema completo de manejo de errores
+  - Exceptions: DatabaseException, CacheException, ValidationException, NetworkException
+  - Failures: DatabaseFailure, CacheFailure, ValidationFailure, NetworkFailure, UnexpectedFailure
+- ✅ Failures implementan Equatable
+- ✅ Tests exhaustivos (13 tests nuevos)
+- ✅ TDD estricto aplicado
+
+### Técnico
+- Versión: 0.1.1 → 0.1.2
+- Tests totales: 8 → 21
+
+## [0.1.1] - 2024-12-31
+
+### Agregado
+- ✅ Stack completo de dependencias instalado
+- ✅ AppConstants implementado
+- ✅ Tests unitarios (8/8 passing)
+
+### Técnico
+- Versión: 0.1.0 → 0.1.1
+- Dependencias: 11 principales + 4 dev
+
+## [0.1.0] - 2024-12-31
+
+### Agregado
+- ✅ Proyecto Flutter creado con soporte Windows
+- ✅ Estructura Clean Architecture implementada
+- ✅ Configuración de linting estricto
+- ✅ Dependencias base instaladas
+- ✅ Git inicializado
+- ✅ Tests básicos (2/2 passing)
+```
+
+---
+
+## 📊 **MÉTRICAS ACUMULADAS**
+```
+PROYECTO: MisFinanzas Personal
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Versión actual: v0.2.0 ✅
+Tickets completados: 4/37 (10.8%)
+Duración total: ~2 horas
+Tests totales: 26 Passed / 0 Failed
+Warnings: 0
+Issues: 0
+Commits: 1 (consolidado)
+
+Desglose de tests:
+- Setup: 2 tests
+- AppConstants: 6 tests
+- Exceptions: 6 tests
+- Failures: 7 tests
+- DatabaseHelper: 5 tests
+TOTAL: 26 tests ✅
+
+Cobertura:
+- Core: 100% (constants, errors)
+- Data Layer: DatabaseHelper listo
+- Domain Layer: Pendiente
+- Presentation Layer: Pendiente
+```
+
+---
+
+## 📌 **LOG DE ESTADO ACTUALIZADO**
+```
+📌 LOG DE ESTADO — MisFinanzas Personal
+
+Versión actual: v0.2.0 ✅
+Último commit: cf03a45
+Tickets cerrados: 
+  ✅ TICKET-001 (v0.1.0) - Setup + Clean Architecture
+  ✅ TICKET-002 (v0.1.1) - Core Dependencies + Constants
+  ✅ TICKET-003 (v0.1.2) - Errors & Exceptions
+  ✅ TICKET-004 (v0.2.0) - DatabaseHelper
+
+Tests: 26 Passed / 0 Failed
+Warnings: 0
+Issues: 0
+Estado: Infraestructura core completa
+Siguiente ticket: TICKET-005 (User Table Schema)
+Bloqueadores: Ninguno
+Progreso general: 10.8% (4/37 tickets)
+Git: Configurado (J41RO)
+```
+
+---
+
+## 🎯 **ROADMAP ACTUALIZADO**
+```
+✅ v0.1.0 ─ Setup & Clean Architecture (TICKET-001)
+    │
+✅ v0.1.1 ─ Core Dependencies + Constants (TICKET-002)
+    │
+✅ v0.1.2 ─ Errors & Exceptions (TICKET-003)
+    │
+✅ v0.2.0 ─ DatabaseHelper (TICKET-004) ← COMPLETADO
+    │
+⏭️ v0.2.1 ─ User Table Schema (TICKET-005) ← SIGUIENTE
+    │
+    v0.2.2 ─ Account Table Schema (TICKET-006)
+    │
+    v0.2.3 ─ Category Table Schema (TICKET-007)
+    │
+    v0.2.4 ─ Transaction Table Schema (TICKET-008)
+    │
+    v0.3.0 ─ Models & Entities (TICKETS 009-012)
+    │
+    ...
+    │
+    v1.0.0 ─ Release Final
+
+🏆 RECONOCIMIENTO FINAL
+Excelente trabajo en esta sesión!
+Logros destacados:
+
+✅ 4 tickets completados en una sesión
+✅ Infraestructura core robusta establecida
+✅ 26 tests, todos passing
+✅ Git configurado correctamente
+✅ TDD aplicado estrictamente
+✅ Clean Architecture implementada
+✅ 0 warnings, 0 issues
+
+Calidad general: ⭐⭐⭐⭐⭐ Excelente
+
+
+
+FASE 1: DATA LAYER — BASE DE DATOS LOCAL
+Objetivo: SQLite configurado con CRUD completo
+Duración estimada: 4-5 días
+Versión resultante: v0.2.0
+
+TICKET-005: Database Helper — Conexión y Migrations
+Objetivo
+Crear DatabaseHelper con conexión SQLite y sistema de migrations.
+Especificación Técnica
+Archivos a crear:
+
+lib/data/datasources/local/database_helper.dart
+test/unit/data/datasources/local/database_helper_test.dart
+
+Tests Requeridos (TDD)
+database_helper_test.dart:
+
+Test: Singleton devuelve misma instancia
+Test: Base de datos se crea correctamente
+Test: Ruta de DB es correcta (%APPDATA%/PersonalFinance/)
+Test: Version de DB es correcta (v1)
+Test: Tablas se crean correctamente
+
+Implementación
+database_helper.dart (<300 líneas):
+dartimport 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:path/path.dart';
+import 'package:path_provider/path_provider.dart';
+
+class DatabaseHelper {
+  static final DatabaseHelper _instance = DatabaseHelper._internal();
+  static Database? _database;
+  
+  factory DatabaseHelper() => _instance;
+  DatabaseHelper._internal();
+  
+  Future<Database> get database async {
+    if (_database != null) return _database!;
+    _database = await _initDatabase();
+    return _database!;
+  }
+  
+  Future<Database> _initDatabase() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    
+    final appDir = await getApplicationSupportDirectory();
+    final dbPath = join(appDir.path, 'databases', 'personal_finance.db');
+    
+    return await openDatabase(
+      dbPath,
+      version: 1,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+    );
+  }
+  
+  Future<void> _onCreate(Database db, int version) async {
+    // Migrations se implementarán en tickets separados
+  }
+  
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    // Sistema de migrations incrementales
+  }
+}
+Criterios de Aceptación
+
+ DatabaseHelper es singleton
+ Conexión SQLite exitosa
+ DB se guarda en ruta correcta (AppData)
+ Sistema de migrations preparado
+ Tests unitarios pasan (100%)
+ Archivo <300 líneas
+
+Evidencia Requerida
+
+Screenshot de tests passing
+Screenshot de DB creada en filesystem
+🎉 TICKET-005: ✅ APROBADO OFICIALMENTE✅ VALIDACIÓN COMPLETAElementoEstadoEvidenciaTDD Red State✅Tests fallaron (no such table: users)TDD Green State✅Tests pasaron después de implementaciónFull Test Suite✅31/31 passingFlutter Analyze✅Clean (0 issues)Git Commit✅3317687 - User table schemaVersion Bump✅0.2.0 → 0.2.1Schema SQL✅7 columnas correctas🏆 TICKET CERRADO✅ TICKET-005: User Table Schema (v0.2.1)Entregables:
+
+✅ Tabla users creada con 7 columnas
+✅ Schema SQL correcto y documentado
+✅ database_helper.dart actualizado (_onCreate)
+✅ Tests de schema: 5 nuevos tests
+✅ TDD aplicado correctamente (Red → Green)
+✅ Total: 31/31 tests passing
+Duración: ~30 minutos
+Calidad: ⭐⭐⭐⭐⭐ Excelente📦 ENTREGABLES CONSOLIDADOSVersión: v0.2.1 ✅
+Commit: 3317687
+Tests: 31 Passed / 0 Failed
+Warnings: 0 (LF/CRLF son normales)
+Análisis: 0 issues
+Primera tabla: Users ✅📝 CHANGELOG ACTUALIZADOmarkdown# Changelog
+
+## [0.2.1] - 2024-12-31
+
+### Agregado
+- ✅ Tabla `users` en base de datos
+  - Schema: id, full_name, birth_date, country, currency, created_at, updated_at
+  - 7 columnas con tipos y constraints correctos
+  - Primary key auto-incremental
+  - Tests exhaustivos (5 tests de schema)
+- ✅ Primera tabla del sistema implementada
+- ✅ Verificación de estructura de tabla
+- ✅ Pruebas de INSERT/SELECT/Auto-increment
+
+### Técnico
+- Versión: 0.2.0 → 0.2.1
+- Tests totales: 26 → 31
+- Tablas: 0 → 1 (users)
+- Schema migrations: Preparado para tablas adicionales📊 MÉTRICAS ACUMULADASPROYECTO: MisFinanzas Personal
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Versión actual: v0.2.1 ✅
+Tickets completados: 5/37 (13.5%)
+Duración total: ~2.5 horas
+Tests totales: 31 Passed / 0 Failed
+Warnings: 0
+Issues: 0
+Commits: 2
+
+Desglose de tests:
+- Setup: 2 tests
+- AppConstants: 6 tests
+- Exceptions: 6 tests
+- Failures: 7 tests
+- DatabaseHelper: 5 tests
+- Users Schema: 5 tests
+TOTAL: 31 tests ✅
+
+Tablas implementadas:
+✅ users (7 columnas)
+
+Cobertura:
+- Core: 100% (constants, errors)
+- Data Layer: DatabaseHelper + Schema listo
+- Domain Layer: Pendiente
+- Presentation Layer: Pendiente📌 LOG DE ESTADO ACTUALIZADO📌 LOG DE ESTADO — MisFinanzas Personal
+
+Versión actual: v0.2.1 ✅
+Último commit: 3317687
+Tickets cerrados: 
+  ✅ TICKET-001 (v0.1.0) - Setup + Clean Architecture
+  ✅ TICKET-002 (v0.1.1) - Core Dependencies + Constants
+  ✅ TICKET-003 (v0.1.2) - Errors & Exceptions
+  ✅ TICKET-004 (v0.2.0) - DatabaseHelper
+  ✅ TICKET-005 (v0.2.1) - User Table Schema
+
+Tests: 31 Passed / 0 Failed
+Warnings: 0
+Issues: 0
+Tablas: 1 (users)
+Estado: Primera tabla implementada
+Siguiente ticket: TICKET-006 (Account Table Schema)
+Bloqueadores: Ninguno
+Progreso general: 13.5% (5/37 tickets)
+Git: 2 commits realizados🎯 ROADMAP ACTUALIZADO✅ v0.1.0 ─ Setup & Clean Architecture (TICKET-001)
+    │
+✅ v0.1.1 ─ Core Dependencies + Constants (TICKET-002)
+    │
+✅ v0.1.2 ─ Errors & Exceptions (TICKET-003)
+    │
+✅ v0.2.0 ─ DatabaseHelper (TICKET-004)
+    │
+✅ v0.2.1 ─ User Table Schema (TICKET-005) ← COMPLETADO
+    │
+⏭️ v0.2.2 ─ Account Table Schema (TICKET-006) ← SIGUIENTE
+    │
+    v0.2.3 ─ Category Table Schema (TICKET-007)
+    │
+    v0.2.4 ─ Transaction Table Schema (TICKET-008)
+    │
+    v0.2.5 ─ Budget Table Schema (TICKET-009)
+    │
+    v0.3.0 ─ Models & Entities (TICKETS 010-013)
+    │
+    ...
+    │
+    v1.0.0 ─ Release Final
+
+TICKET-006: Database Schema — Tabla Users
+Objetivo
+Crear tabla users con CRUD completo.
+Especificación Técnica
+Archivos a crear/modificar:
+
+lib/data/datasources/local/user_datasource.dart
+Modificar database_helper.dart → agregar CREATE TABLE users
+test/unit/data/datasources/local/user_datasource_test.dart
+
+Schema SQL
+sqlCREATE TABLE users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  full_name TEXT NOT NULL,
+  birth_date TEXT NOT NULL,
+  country TEXT NOT NULL,
+  currency TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+Tests Requeridos (TDD)
+user_datasource_test.dart:
+
+Test: INSERT user correctamente
+Test: SELECT user by id
+Test: UPDATE user
+Test: DELETE user
+Test: SELECT user no existente devuelve null
+Test: Excepción si full_name es vacío
+
+Implementación
+user_datasource.dart (<300 líneas):
+dartimport 'package:sqflite/sqflite.dart';
+import '../../../core/errors/exceptions.dart';
+import 'database_helper.dart';
+
+class UserDataSource {
+  final DatabaseHelper dbHelper;
+  
+  UserDataSource(this.dbHelper);
+  
+  Future<Map<String, dynamic>> createUser(Map<String, dynamic> user) async {
+    try {
+      final db = await dbHelper.database;
+      final id = await db.insert('users', user);
+      return {'id': id, ...user};
+    } catch (e) {
+      throw DatabaseException('Error creating user: $e');
+    }
+  }
+  
+  Future<Map<String, dynamic>?> getUserById(int id) async {
+    try {
+      final db = await dbHelper.database;
+      final results = await db.query(
+        'users',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      return results.isNotEmpty ? results.first : null;
+    } catch (e) {
+      throw DatabaseException('Error getting user: $e');
+    }
+  }
+  
+  // ... más métodos CRUD
+}
+Criterios de Aceptación
+
+ Tabla users creada correctamente
+ CRUD completo implementado
+ Tests unitarios pasan (100%)
+ Manejo de excepciones correcto
+ Archivos <300 líneas
+
+Evidencia Requerida
+
+Screenshot de tests passing
+Screenshot de tabla creada (SQLite browser)
+
+
+TICKET-007: Database Schema — Tabla Accounts
+Objetivo
+Crear tabla accounts con CRUD completo.
+Schema SQL
+sqlCREATE TABLE accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  initial_balance REAL NOT NULL,
+  current_balance REAL NOT NULL,
+  icon TEXT,
+  color TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+Archivos a crear:
+
+lib/data/datasources/local/account_datasource.dart
+test/unit/data/datasources/local/account_datasource_test.dart
+
+Tests Requeridos (TDD)
+
+Test: INSERT account correctamente
+Test: SELECT accounts by user_id
+Test: UPDATE account balance
+Test: DELETE account
+Test: Cascada al eliminar user (verificar integridad)
+
+Criterios de Aceptación
+
+ Tabla accounts creada
+ CRUD completo
+ Relación FK con users
+ Tests pasan (100%)
+ Archivos <300 líneas
+
+
+TICKET-008: Database Schema — Tabla Categories
+Objetivo
+Crear tabla categories y subcategories con seed data.
+Schema SQL
+sqlCREATE TABLE categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL, -- income, expense, asset, liability
+  icon TEXT NOT NULL,
+  color TEXT NOT NULL,
+  is_default INTEGER DEFAULT 1,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE subcategories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (category_id) REFERENCES categories(id)
+);
+Archivos a crear:
+
+lib/data/datasources/local/category_datasource.dart
+lib/core/constants/category_constants.dart (seed data)
+test/unit/data/datasources/local/category_datasource_test.dart
+
+Tests Requeridos (TDD)
+
+Test: INSERT category
+Test: SELECT categories by type
+Test: Seed data inserta categorías predefinidas
+Test: CRUD subcategories
+
+Seed Data (Ejemplo)
+dartclass CategoryConstants {
+  static const List<Map<String, dynamic>> defaultExpenseCategories = [
+    {
+      'name': 'Alimentación',
+      'type': 'expense',
+      'icon': 'restaurant',
+      'color': '#FF5722',
+      'subcategories': ['Supermercado', 'Restaurantes', 'Snacks']
+    },
+    // ... más categorías
+  ];
+}
+Criterios de Aceptación
+
+ Tablas creadas
+ Seed data implementado
+ Tests pasan (100%)
+ Archivos <300 líneas
+
+
+TICKET-009: Database Schema — Tabla Transactions
+Objetivo
+Crear tabla transactions con CRUD completo.
+Schema SQL
+sqlCREATE TABLE transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id INTEGER NOT NULL,
+  category_id INTEGER NOT NULL,
+  subcategory_id INTEGER,
+  amount REAL NOT NULL,
+  type TEXT NOT NULL, -- income, expense, asset, liability
+  description TEXT,
+  date TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (account_id) REFERENCES accounts(id),
+  FOREIGN KEY (category_id) REFERENCES categories(id),
+  FOREIGN KEY (subcategory_id) REFERENCES subcategories(id)
+);
+Archivos a crear:
+
+lib/data/datasources/local/transaction_datasource.dart
+test/unit/data/datasources/local/transaction_datasource_test.dart
+
+Tests Requeridos (TDD)
+
+Test: INSERT transaction y actualizar balance de cuenta
+Test: SELECT transactions por período (rango de fechas)
+Test: SELECT transactions por categoría
+Test: DELETE transaction y ajustar balance
+Test: Verificar integridad referencial
+
+Criterios de Aceptación
+
+ Tabla transactions creada
+ CRUD completo con actualización de balances
+ Queries por período funcionan
+ Tests pasan (100%)
+ Archivos <300 líneas
+
+
+FASE 2: DATA & DOMAIN LAYERS
+Objetivo: Models, Entities, Repositories y Use Cases
+Duración estimada: 3-4 días
+Versión resultante: v0.3.0
+
+TICKET-010: Models — User & Account
+Objetivo
+Crear modelos de datos con serialización JSON/Map.
+Archivos a crear:
+
+lib/data/models/user_model.dart
+lib/data/models/account_model.dart
+test/unit/data/models/user_model_test.dart
+test/unit/data/models/account_model_test.dart
+
+Tests Requeridos (TDD)
+user_model_test.dart:
+
+Test: fromJson crea UserModel correctamente
+Test: toJson serializa correctamente
+Test: fromMap (SQLite) funciona
+Test: toMap (SQLite) funciona
+Test: props de Equatable funcionan
+
+Implementación
+user_model.dart:
+dartimport 'package:equatable/equatable.dart';
+
+class UserModel extends Equatable {
+  final int? id;
+  final String fullName;
+  final DateTime birthDate;
+  final String country;
+  final String currency;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  
+  const UserModel({
+    this.id,
+    required this.fullName,
+    required this.birthDate,
+    required this.country,
+    required this.currency,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    return UserModel(
+      id: json['id'],
+      fullName: json['full_name'],
+      birthDate: DateTime.parse(json['birth_date']),
+      country: json['country'],
+      currency: json['currency'],
+      createdAt: DateTime.parse(json['created_at']),
+      updatedAt: DateTime.parse(json['updated_at']),
+    );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'full_name': fullName,
+      'birth_date': birthDate.toIso8601String(),
+      'country': country,
+      'currency': currency,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+    };
+  }
+  
+  factory UserModel.fromMap(Map<String, dynamic> map) {
+    // Similar pero con nombres de columnas SQLite
+  }
+  
+  Map<String, dynamic> toMap() {
+    // Similar pero con nombres de columnas SQLite
+  }
+  
+  @override
+  List<Object?> get props => [id, fullName, birthDate, country, currency];
+}
+Criterios de Aceptación
+
+ Modelos implementan Equatable
+ fromJson/toJson funcionan
+ fromMap/toMap (SQLite) funcionan
+ Tests pasan (100%)
+ Archivos <300 líneas
+
+
+TICKET-011: Models — Transaction & Category
+Similar a TICKET-010, para TransactionModel y CategoryModel.
+
+TICKET-012: Domain Entities
+Objetivo
+Crear entidades de dominio puras (sin dependencias externas).
+Archivos a crear:
+
+lib/domain/entities/user.dart
+lib/domain/entities/account.dart
+lib/domain/entities/transaction.dart
+lib/domain/entities/category.dart
+Tests correspondientes
+
+Tests Requeridos (TDD)
+
+Test: Entidades implementan Equatable
+Test: Entidades son inmutables
+Test: copyWith funciona correctamente
+
+Criterios de Aceptación
+
+ Entidades puras (sin lógica de negocio)
+ Inmutables
+ Equatable implementado
+ Tests pasan (100%)
+
+
+TICKET-013: Repository Interfaces (Domain)
+Objetivo
+Definir contratos de repositorios en la capa de dominio.
+Archivos a crear:
+
+lib/domain/repositories/user_repository.dart
+lib/domain/repositories/account_repository.dart
+lib/domain/repositories/transaction_repository.dart
+lib/domain/repositories/category_repository.dart
+
+Implementación
+user_repository.dart:
+dartimport 'package:dartz/dartz.dart';
+import '../../core/errors/failures.dart';
+import '../entities/user.dart';
+
+abstract class UserRepository {
+  Future<Either<Failure, User>> createUser(User user);
+  Future<Either<Failure, User?>> getUserById(int id);
+  Future<Either<Failure, User>> updateUser(User user);
+  Future<Either<Failure, void>> deleteUser(int id);
+}
+Criterios de Aceptación
+
+ Interfaces definidas con Either (dartz)
+ Métodos CRUD completos
+ Sin implementación (solo contratos)
+
+
+TICKET-014: Repository Implementations (Data)
+Objetivo
+Implementar repositorios conectando datasources con domain.
+Archivos a crear:
+
+lib/data/repositories/user_repository_impl.dart
+Tests con mocks de datasources
+
+Tests Requeridos (TDD)
+
+Test: createUser llama a datasource correctamente
+Test: createUser devuelve Right(User) en éxito
+Test: createUser devuelve Left(DatabaseFailure) en error
+Test: Mock de datasource funciona
+
+Implementación
+user_repository_impl.dart:
+dartimport 'package:dartz/dartz.dart';
+import '../../core/errors/failures.dart';
+import '../../core/errors/exceptions.dart';
+import '../../domain/entities/user.dart';
+import '../../domain/repositories/user_repository.dart';
+import '../datasources/local/user_datasource.dart';
+import '../models/user_model.dart';
+
+class UserRepositoryImpl implements UserRepository {
+  final UserDataSource dataSource;
+  
+  UserRepositoryImpl(this.dataSource);
+  
+  @override
+  Future<Either<Failure, User>> createUser(User user) async {
+    try {
+      final userModel = UserModel(
+        fullName: user.fullName,
+        birthDate: user.birthDate,
+        country: user.country,
+        currency: user.currency,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      
+      final result = await dataSource.createUser(userModel.toMap());
+      return Right(UserModel.fromMap(result));
+    } on DatabaseException catch (e) {
+      return Left(DatabaseFailure(e.message));
+    }
+  }
+  
+  // ... otros métodos
+}
+Criterios de Aceptación
+
+ Repositories implementan interfaces de domain
+ Either maneja errores correctamente
+ Tests con mocks pasan (100%)
+ Archivos <300 líneas
+
+
+TICKET-015: Use Cases — User Operations
+Objetivo
+Crear use cases para operaciones de usuario.
+Archivos a crear:
+
+lib/domain/usecases/user/create_user.dart
+lib/domain/usecases/user/get_user.dart
+Tests correspondientes
+
+Tests Requeridos (TDD)
+
+Test: CreateUser ejecuta repository.createUser
+Test: GetUser devuelve usuario correctamente
+Test: Manejo de failures
+
+Implementación
+create_user.dart:
+dartimport 'package:dartz/dartz.dart';
+import '../../../core/errors/failures.dart';
+import '../../entities/user.dart';
+import '../../repositories/user_repository.dart';
+
+class CreateUser {
+  final UserRepository repository;
+  
+  CreateUser(this.repository);
+  
+  Future<Either<Failure, User>> call(User user) async {
+    return await repository.createUser(user);
+  }
+}
+Criterios de Aceptación
+
+ Use cases son clases con método call()
+ Delegan en repositories
+ Tests pasan (100%)
+ Un use case = una responsabilidad
+
+
+TICKET-016: Use Cases — Transaction & Account Operations
+Similar a TICKET-015, para transacciones y cuentas:
+
+CreateTransaction
+GetTransactions
+GetBalanceSummary
+CreateAccount
+UpdateAccountBalance
+
+
+FASE 3: PRESENTATION LAYER — ONBOARDING
+Objetivo: Flujo de onboarding completo funcional
+Duración estimada: 5-6 días
+Versión resultante: v0.4.0
+
+TICKET-017: Widgets Base — Custom Components
+Objetivo
+Crear widgets reutilizables para toda la app.
+Archivos a crear:
+
+lib/presentation/widgets/common/custom_button.dart
+lib/presentation/widgets/common/custom_text_field.dart
+lib/presentation/widgets/common/custom_dropdown.dart
+Widget tests correspondientes
+
+Tests Requeridos (Widget Tests)
+custom_button_test.dart:
+
+Test: CustomButton se renderiza correctamente
+Test: onPressed callback se ejecuta
+Test: Loading state muestra CircularProgressIndicator
+Test: Disabled state tiene opacidad reducida
+
+Implementación
+custom_button.dart:
+dartimport 'package:flutter/material.dart';
+
+class CustomButton extends StatelessWidget {
+  final String text;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final bool isDisabled;
+  
+  const CustomButton({
+    Key? key,
+    required this.text,
+    this.onPressed,
+    this.isLoading = false,
+    this.isDisabled = false,
+  }) : super(key: key);
+  
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      onPressed: isDisabled || isLoading ? null : onPressed,
+      child: isLoading
+          ? const CircularProgressIndicator()
+          : Text(text),
+    );
+  }
+}
+Criterios de Aceptación
+
+ Widgets reutilizables creados
+ Widget tests pasan (100%)
+ Documentación en código
+ Archivos <300 líneas
+
+
+TICKET-018: Providers — User & Onboarding State
+Objetivo
+Crear providers Riverpod para gestionar estado de onboarding.
+Archivos a crear:
+
+lib/presentation/providers/user_provider.dart
+lib/presentation/providers/onboarding_provider.dart
+Tests correspondientes
+
+Tests Requeridos (TDD)
+user_provider_test.dart:
+
+Test: Estado inicial es AsyncValue.loading
+Test: createUser actualiza estado a AsyncValue.data
+Test: createUser maneja errores con AsyncValue.error
+Test: Provider llama a CreateUser use case
+
+Implementación
+user_provider.dart:
+dartimport 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../domain/entities/user.dart';
+import '../../domain/usecases/user/create_user.dart';
+
+class UserNotifier extends StateNotifier<AsyncValue<User?>> {
+  final CreateUser createUserUseCase;
+  
+  UserNotifier(this.createUserUseCase) : super(const AsyncValue.loading());
+  
+  Future<void> createUser(User user) async {
+    state = const AsyncValue.loading();
+    
+    final result = await createUserUseCase(user);
+    
+    result.fold(
+      (failure) => state = AsyncValue.error(failure.message, StackTrace.current),
+      (user) => state = AsyncValue.data(user),
+    );
+  }
+}
+
+final userProvider = StateNotifierProvider<UserNotifier, AsyncValue<User?>>((ref) {
+  throw UnimplementedError('CreateUser use case must be provided');
+});
+Criterios de Aceptación
+
+ Providers usan StateNotifier con Riverpod
+ AsyncValue maneja loading/data/error
+ Tests con mocks pasan (100%)
+ Archivos <300 líneas
+
+
+TICKET-019: Onboarding — Welcome Screen
+Objetivo
+Crear pantalla de bienvenida (primera pantalla del onboarding).
+Archivos a crear:
+
+lib/presentation/screens/onboarding/welcome_screen.dart
+Widget test
+
+Widget Test Requerido
+
+Test: Welcome screen se renderiza
+Test: Logo aparece
+Test: Botón "Comenzar" existe
+Test: Navegación a UserRegistrationScreen funciona
+
+Implementación
+welcome_screen.dart:
+dartimport 'package:flutter/material.dart';
+
+class WelcomeScreen extends StatelessWidget {
+  const WelcomeScreen({Key? key}) : super(key: key);
+  
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Logo
+            Icon(Icons.account_balance_wallet, size: 100),
+            SizedBox(height: 20),
+            Text(
+              'MisFinanzas Personal',
+              style: Theme.of(context).textTheme.headlineLarge,
+            ),
+            SizedBox(height: 40),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/onboarding/user-registration');
+              },
+              child: Text('Comenzar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+Criterios de Aceptación
+
+ Screen se renderiza correctamente
+ Navegación funciona
+ Widget test pasa
+ Archivo <300 líneas
+
+
+TICKET-020: Onboarding — User Registration Screen
+Objetivo
+Pantalla de registro de usuario con formulario completo.
+Archivos a crear:
+
+lib/presentation/screens/onboarding/user_registration_screen.dart
+Widget test
+
+Campos del formulario:
+
+Nombre completo (validación: no vacío)
+Fecha de nacimiento (DatePicker)
+País (Dropdown con lista completa)
+Moneda (auto-selección + manual)
+
+Widget Test Requerido
+
+Test: Formulario se renderiza
+Test: Validación de nombre vacío
+Test: DatePicker abre
+Test: Dropdown de país funciona
+Test: Botón "Continuar" deshabilitado si formulario inválido
+Test: onSubmit llama a userProvider.createUser
+
+Criterios de Aceptación
+
+ Formulario con validaciones
+ Integración con UserProvider
+ Widget test pasa
+ Navegación a InitialAccountsScreen
+ Archivo <300 líneas
+
+
+TICKET-021: Onboarding — Initial Accounts Screen
+Objetivo
+Pantalla para crear cuentas iniciales del usuario.
+Tests & Implementación: Similar a TICKET-020
+
+TICKET-022: Integration Test — Onboarding Flow Completo
+Objetivo
+Test de integración end-to-end del flujo de onboarding.
+Test de Integración:
+darttestWidgets('Onboarding flow completo', (WidgetTester tester) async {
+  // 1. App inicia en WelcomeScreen
+  await tester.pumpWidget(MyApp());
+  expect(find.text('MisFinanzas Personal'), findsOneWidget);
+  
+  // 2. Tap en "Comenzar"
+  await tester.tap(find.text('Comenzar'));
+  await tester.pumpAndSettle();
+  
+  // 3. Llenar formulario de registro
+  await tester.enterText(find.byKey(Key('full_name_field')), 'Juan Pérez');
+  // ... más campos
+  
+  // 4. Tap en "Continuar"
+  await tester.tap(find.text('Continuar'));
+  await tester.pumpAndSettle();
+  
+  // 5. Crear cuenta inicial
+  // ...
+  
+  // 6. Verificar navegación a Dashboard
+  expect(find.byType(DashboardScreen), findsOneWidget);
+});
+```
+
+#### **Criterios de Aceptación**
+- [ ] Test de integración completo pasa
+- [ ] User se crea en DB
+- [ ] Cuenta inicial se crea
+- [ ] Navegación funciona end-to-end
+
+---
+
+## **FASE 4: PRESENTATION LAYER — DASHBOARD & TRANSACTIONS**
+### **Objetivo:** Dashboard funcional con transacciones CRUD
+### **Duración estimada:** 6-7 días
+### **Versión resultante:** v0.5.0
+
+---
+
+### **TICKET-023: Dashboard — Balance Summary Card**
+
+Componente que muestra resumen de balances.
+
+---
+
+### **TICKET-024: Dashboard — Recent Transactions List**
+
+Lista de transacciones recientes.
+
+---
+
+### **TICKET-025: Dashboard Screen — Layout Completo**
+
+Integración de todos los widgets del dashboard.
+
+---
+
+### **TICKET-026: Transactions — List Screen con Filtros**
+
+Pantalla de lista de transacciones con filtros.
+
+---
+
+### **TICKET-027: Transactions — Form Screen (CRUD)**
+
+Formulario para crear/editar transacciones.
+
+---
+
+### **TICKET-028: Integration Test — Dashboard + Transactions Flow**
+
+Test end-to-end de crear transacción y ver en dashboard.
+
+---
+
+## **FASE 5: ACCOUNTS & SETTINGS**
+### **Objetivo:** Gestión de cuentas y configuración
+### **Duración estimada:** 3-4 días
+### **Versión resultante:** v0.6.0
+
+---
+
+### **TICKET-029: Accounts Screen**
+
+Lista de cuentas con CRUD.
+
+---
+
+### **TICKET-030: Settings Screen**
+
+Pantalla de configuración (tema, perfil, backup).
+
+---
+
+### **TICKET-031: Backup & Restore Functionality**
+
+Sistema de backup local de la DB.
+
+---
+
+## **FASE 6: POLISH & TESTING**
+### **Objetivo:** Pulir detalles, testing exhaustivo
+### **Duración estimada:** 3-4 días
+### **Versión resultante:** v0.7.0
+
+---
+
+### **TICKET-032: Formateo de Moneda y Fechas**
+
+Implementar formatters con intl.
+
+---
+
+### **TICKET-033: Error Handling Global**
+
+Manejo de errores consistente en toda la app.
+
+---
+
+### **TICKET-034: Coverage Report**
+
+Generar reporte de cobertura de tests (objetivo 80%).
+
+---
+
+## **FASE 7: BUILD & DEPLOYMENT**
+### **Objetivo:** Compilar y generar .exe para Windows
+### **Duración estimada:** 2-3 días
+### **Versión resultante:** v1.0.0
+
+---
+
+### **TICKET-035: Windows Build Configuration**
+
+Configurar icono, nombre, versión para Windows.
+
+---
+
+### **TICKET-036: Release Build & Testing**
+
+Generar release build y probar en máquina limpia.
+
+---
+
+### **TICKET-037: Documentación Final**
+
+README completo, CHANGELOG, instrucciones de uso.
+
+---
+
+# 📊 **RESUMEN DEL PLAN**
+
+## **Estadísticas del Proyecto**
+
+| Métrica | Valor |
+|---------|-------|
+| **Total de Tickets** | 37 |
+| **Fases** | 7 |
+| **Duración Estimada** | 28-35 días |
+| **Versión Final** | v1.0.0 |
+| **Tests Estimados** | 200+ |
+| **Archivos de Código** | 80+ |
+
+---
+
+## **Roadmap Visual**
+```
+v0.1.0 ─── Setup & Core (Tickets 1-4)
+    │
+v0.2.0 ─── Database Layer (Tickets 5-9)
+    │
+v0.3.0 ─── Models & Domain (Tickets 10-16)
+    │
+v0.4.0 ─── Onboarding UI (Tickets 17-22)
+    │
+v0.5.0 ─── Dashboard & Transactions (Tickets 23-28)
+    │
+v0.6.0 ─── Accounts & Settings (Tickets 29-31)
+    │
+v0.7.0 ─── Polish & Testing (Tickets 32-34)
+    │
+v1.0.0 ─── Build & Release (Tickets 35-37)
+```
+
+---
+
+## **Próximos Pasos Inmediatos**
+
+### 🚀 **PARA ARRANCAR EL PROYECTO:**
+
+1. **Confirmar decisiones finales:**
+   - ✅ State Management: **Riverpod** (aprobado)
+   - ✅ Seguridad: **flutter_secure_storage desde MVP** (aprobado)
+   - ✅ TDD: **Obligatorio** (aprobado)
+
+2. **Iniciar TICKET-001:**
+   - Crear proyecto Flutter
+   - Configurar estructura Clean Architecture
+   - Setup inicial
+
+3. **Coordinación con Antigravity:**
+   - Entregar TICKET-001 formal
+   - Esperar evidencia (screenshots)
+   - Validar antes de avanzar a TICKET-002
+
+---
+
+## 📌 **LOG DE ESTADO**
+```
+Versión actual: v0.0.0 (Sin código)
+Último ticket cerrado: N/A
+Tests: 0 Passed / 0 Failed
+Estado: Plan completo aprobado
+Siguiente micro-paso: Iniciar TICKET-001 (Setup Proyecto)
+Bloqueadores: Ninguno

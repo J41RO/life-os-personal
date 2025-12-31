@@ -52,6 +52,7 @@ class DatabaseHelper {
       return await openDatabase(
         dbPath,
         version: AppConstants.dbVersion,
+        onConfigure: _onConfigure,
         onCreate: _onCreate,
         onUpgrade: _onUpgrade,
       );
@@ -60,8 +61,16 @@ class DatabaseHelper {
     }
   }
 
+  /// Configuración inicial de la base de datos (se ejecuta en cada apertura)
+  Future<void> _onConfigure(Database db) async {
+    await db.execute('PRAGMA foreign_keys = ON');
+  }
+
   /// Crear schema inicial (se ejecuta solo en primera creación)
   Future<void> _onCreate(Database db, int version) async {
+    // Habilitar foreign keys
+    await db.execute('PRAGMA foreign_keys = ON');
+
     // Crear tabla users
     await db.execute('''
       CREATE TABLE users (
@@ -72,6 +81,25 @@ class DatabaseHelper {
         currency TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
+      )
+    ''');
+
+    // Crear tabla accounts
+    await db.execute('''
+      CREATE TABLE accounts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        balance REAL NOT NULL DEFAULT 0.0,
+        initial_balance REAL NOT NULL DEFAULT 0.0,
+        currency TEXT NOT NULL,
+        icon TEXT,
+        color TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       )
     ''');
   }
