@@ -280,4 +280,208 @@ void main() {
       expect(accounts.length, 0);
     });
   });
+
+  group('Database Schema - Categories Table', () {
+    late DatabaseHelper dbHelper;
+    late Database db;
+
+    setUp(() async {
+      // Eliminar base de datos previa para forzar _onCreate
+      final dbPath = join('.', AppConstants.dbFolder, AppConstants.dbName);
+      await databaseFactory.deleteDatabase(dbPath);
+
+      dbHelper = DatabaseHelper.instance;
+      db = await dbHelper.database;
+    });
+
+    tearDown(() async {
+      await dbHelper.close();
+    });
+
+    test('categories table should exist', () async {
+      final result = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='categories'",
+      );
+
+      expect(result.isNotEmpty, true);
+      expect(result.first['name'], 'categories');
+    });
+
+    test('categories table should have correct columns', () async {
+      final result = await db.rawQuery('PRAGMA table_info(categories)');
+
+      // Verificar que hay 10 columnas
+      expect(result.length, 10);
+
+      // Verificar cada columna
+      final columns = result.map((col) => col['name'] as String).toList();
+      expect(columns, contains('id'));
+      expect(columns, contains('user_id'));
+      expect(columns, contains('name'));
+      expect(columns, contains('type'));
+      expect(columns, contains('icon'));
+      expect(columns, contains('color'));
+      expect(columns, contains('parent_id'));
+      expect(columns, contains('is_active'));
+      expect(columns, contains('created_at'));
+      expect(columns, contains('updated_at'));
+    });
+
+    test('categories table id should be primary key', () async {
+      final result = await db.rawQuery('PRAGMA table_info(categories)');
+
+      final idColumn = result.firstWhere((col) => col['name'] == 'id');
+      expect(idColumn['pk'], 1);
+    });
+
+    test('categories table should have foreign keys', () async {
+      final result = await db.rawQuery('PRAGMA foreign_key_list(categories)');
+
+      expect(result.length, 2); // user_id y parent_id
+
+      // Verificar FK a users
+      final userFK = result.firstWhere((fk) => fk['table'] == 'users');
+      expect(userFK['from'], 'user_id');
+      expect(userFK['to'], 'id');
+
+      // Verificar FK a categories (self-reference)
+      final parentFK = result.firstWhere((fk) => fk['table'] == 'categories');
+      expect(parentFK['from'], 'parent_id');
+      expect(parentFK['to'], 'id');
+    });
+
+    test('categories table should allow insert and select', () async {
+      // Crear usuario
+      final userId = await db.insert('users', {
+        'full_name': 'Test User',
+        'birth_date': '1990-01-01',
+        'country': 'Colombia',
+        'currency': 'COP',
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      final testCategory = {
+        'user_id': userId,
+        'name': 'Alimentación',
+        'type': 'expense',
+        'icon': 'restaurant',
+        'color': '#FF5722',
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
+      // Insert
+      final categoryId = await db.insert('categories', testCategory);
+      expect(categoryId, greaterThan(0));
+
+      // Select
+      final result = await db.query(
+        'categories',
+        where: 'id = ?',
+        whereArgs: [categoryId],
+      );
+
+      expect(result.isNotEmpty, true);
+      expect(result.first['name'], 'Alimentación');
+      expect(result.first['type'], 'expense');
+      expect(result.first['color'], '#FF5722');
+
+      // Cleanup
+      await db.delete('users', where: 'id = ?', whereArgs: [userId]);
+    });
+
+    test('categories should be deleted when user is deleted (CASCADE)',
+        () async {
+      // Crear usuario
+      final userId = await db.insert('users', {
+        'full_name': 'Test User',
+        'birth_date': '1990-01-01',
+        'country': 'Colombia',
+        'currency': 'COP',
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Crear categoría
+      final categoryId = await db.insert('categories', {
+        'user_id': userId,
+        'name': 'Transporte',
+        'type': 'expense',
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Verificar que la categoría existe
+      var categories = await db.query(
+        'categories',
+        where: 'id = ?',
+        whereArgs: [categoryId],
+      );
+      expect(categories.length, 1);
+
+      // Eliminar usuario
+      await db.delete('users', where: 'id = ?', whereArgs: [userId]);
+
+      // Verificar que la categoría fue eliminada
+      categories = await db.query(
+        'categories',
+        where: 'id = ?',
+        whereArgs: [categoryId],
+      );
+      expect(categories.length, 0);
+    });
+
+    test('subcategory parent_id should be SET NULL when parent is deleted',
+        () async {
+      // Crear usuario
+      final userId = await db.insert('users', {
+        'full_name': 'Test User',
+        'birth_date': '1990-01-01',
+        'country': 'Colombia',
+        'currency': 'COP',
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Crear categoría padre
+      final parentId = await db.insert('categories', {
+        'user_id': userId,
+        'name': 'Alimentación',
+        'type': 'expense',
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Crear subcategoría
+      final childId = await db.insert('categories', {
+        'user_id': userId,
+        'name': 'Restaurantes',
+        'type': 'expense',
+        'parent_id': parentId,
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Eliminar categoría padre
+      await db.delete('categories', where: 'id = ?', whereArgs: [parentId]);
+
+      // Verificar que subcategoría aún existe pero parent_id es NULL
+      final child = await db.query(
+        'categories',
+        where: 'id = ?',
+        whereArgs: [childId],
+      );
+
+      expect(child.length, 1);
+      expect(child.first['parent_id'], null);
+
+      // Cleanup
+      await db.delete('users', where: 'id = ?', whereArgs: [userId]);
+    });
+  });
 }
