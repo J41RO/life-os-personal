@@ -62,8 +62,18 @@ class DatabaseHelper {
 
   /// Crear schema inicial (se ejecuta solo en primera creación)
   Future<void> _onCreate(Database db, int version) async {
-    // Las tablas se crearán en los siguientes tickets
-    // Por ahora, solo estructura base preparada
+    // Crear tabla users
+    await db.execute('''
+      CREATE TABLE users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        full_name TEXT NOT NULL,
+        birth_date TEXT NOT NULL,
+        country TEXT NOT NULL,
+        currency TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
   }
 
   /// Actualizar schema cuando cambia la versión
