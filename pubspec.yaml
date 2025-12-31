@@ -1,0 +1,46 @@
+name: personal_finance
+description: A new Flutter project.
+publish_to: 'none'
+version: 0.2.0
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  flutter_riverpod: ^2.4.9
+  
+  # Utilidades
+  equatable: ^2.0.5
+  dartz: ^0.10.1
+  
+  # Internacionalización
+  intl: ^0.18.1
+  
+  # Database
+  sqflite_common_ffi: ^2.3.0
+  path_provider: ^2.1.1
+  path: ^1.8.3
+  
+  # Security & Storage
+  flutter_secure_storage: ^9.0.0
+  shared_preferences: ^2.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  
+  # Linting
+  flutter_lints: ^3.0.1
+  
+  # Testing
+  mockito: ^5.4.4
+  build_runner: ^2.4.7
+  path_provider_platform_interface: ^2.0.0
+  plugin_platform_interface: ^2.1.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,82 @@
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:path/path.dart';
+import 'package:path_provider/path_provider.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/errors/exceptions.dart' as core_error;
+
+/// Helper singleton para gestionar la base de datos SQLite
+///
+/// Responsabilidades:
+/// - Crear y mantener conexión única a la DB
+/// - Gestionar migrations entre versiones
+/// - Proporcionar acceso thread-safe a la DB
+class DatabaseHelper {
+  static DatabaseHelper? _instance;
+  static Database? _database;
+
+  // Constructor privado para singleton
+  DatabaseHelper._();
+
+  /// Obtener instancia única del helper
+  static DatabaseHelper get instance {
+    _instance ??= DatabaseHelper._();
+    return _instance!;
+  }
+
+  /// Obtener la base de datos (lazy initialization)
+  Future<Database> get database async {
+    if (_database != null && _database!.isOpen) {
+      return _database!;
+    }
+
+    _database = await _initDatabase();
+    return _database!;
+  }
+
+  /// Inicializar la base de datos
+  Future<Database> _initDatabase() async {
+    try {
+      // Inicializar FFI para Windows
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+
+      // Obtener ruta para almacenar la DB
+      final appDir = await getApplicationSupportDirectory();
+      final dbPath = join(
+        appDir.path,
+        AppConstants.dbFolder,
+        AppConstants.dbName,
+      );
+
+      // Abrir/crear base de datos
+      return await openDatabase(
+        dbPath,
+        version: AppConstants.dbVersion,
+        onCreate: _onCreate,
+        onUpgrade: _onUpgrade,
+      );
+    } catch (e) {
+      throw core_error.DatabaseException('Failed to initialize database: $e');
+    }
+  }
+
+  /// Crear schema inicial (se ejecuta solo en primera creación)
+  Future<void> _onCreate(Database db, int version) async {
+    // Las tablas se crearán en los siguientes tickets
+    // Por ahora, solo estructura base preparada
+  }
+
+  /// Actualizar schema cuando cambia la versión
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    // Sistema de migrations incrementales
+    // Se implementará cuando sea necesario actualizar schema
+  }
+
+  /// Cerrar la base de datos
+  Future<void> close() async {
+    if (_database != null) {
+      await _database!.close();
+      _database = null;
+    }
+  }
+}
