@@ -33,12 +33,31 @@ class DatabaseHelper {
     return _database!;
   }
 
+  /// Ruta de base de datos para pruebas
+  static String? _testPath;
+
+  /// Establecer ruta de base de datos para pruebas
+  static void setTestDatabasePath(String? path) {
+    _testPath = path;
+  }
+
   /// Inicializar la base de datos
   Future<Database> _initDatabase() async {
     try {
       // Inicializar FFI para Windows
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfi;
+
+      // Usar ruta de prueba si está definida
+      if (_testPath != null) {
+        return await openDatabase(
+          _testPath!,
+          version: AppConstants.dbVersion,
+          onConfigure: _onConfigure,
+          onCreate: _onCreate,
+          onUpgrade: _onUpgrade,
+        );
+      }
 
       // Obtener ruta para almacenar la DB
       final appDir = await getApplicationSupportDirectory();

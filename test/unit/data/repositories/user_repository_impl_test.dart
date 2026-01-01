@@ -18,6 +18,7 @@ void main() {
     PathProviderPlatform.instance = MockPathProviderPlatform();
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    DatabaseHelper.setTestDatabasePath(inMemoryDatabasePath);
   });
 
   setUp(() async {
@@ -34,10 +35,7 @@ void main() {
   });
 
   tearDown(() async {
-    try {
-      final db = await dbHelper.database;
-      await db.delete('users');
-    } catch (_) {}
+    await dbHelper.close();
   });
 
   group('UserRepositoryImpl', () {
