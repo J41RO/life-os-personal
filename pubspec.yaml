@@ -1,7 +1,7 @@
 name: personal_finance
 description: A new Flutter project.
 publish_to: 'none'
-version: 0.3.3
+version: 0.4.0
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -21,6 +21,7 @@ dependencies:
   intl: ^0.18.1
   
   # Database
+  sqflite: ^2.3.0
   sqflite_common_ffi: ^2.3.0
   path_provider: ^2.1.1
   path: ^1.8.3
