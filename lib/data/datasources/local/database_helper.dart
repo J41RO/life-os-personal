@@ -146,6 +146,25 @@ class DatabaseHelper {
         FOREIGN KEY (to_account_id) REFERENCES accounts(id) ON DELETE SET NULL
       )
     ''');
+
+    // Crear tabla budgets
+    await db.execute('''
+      CREATE TABLE budgets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        category_id INTEGER NOT NULL,
+        amount REAL NOT NULL,
+        period_month INTEGER NOT NULL,
+        period_year INTEGER NOT NULL,
+        spent REAL NOT NULL DEFAULT 0.0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
+        UNIQUE(user_id, category_id, period_month, period_year)
+      )
+    ''');
   }
 
   /// Actualizar schema cuando cambia la versión

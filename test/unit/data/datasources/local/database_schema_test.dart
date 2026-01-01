@@ -739,4 +739,221 @@ void main() {
       expect(result.first['category_id'], null);
     });
   });
+
+  group('Database Schema - Budgets Table', () {
+    late DatabaseHelper dbHelper;
+    late Database db;
+    late int userId;
+    late int categoryId;
+
+    setUp(() async {
+      // Eliminar base de datos previa para forzar _onCreate
+      final dbPath = join('.', AppConstants.dbFolder, AppConstants.dbName);
+      await databaseFactory.deleteDatabase(dbPath);
+
+      dbHelper = DatabaseHelper.instance;
+      db = await dbHelper.database;
+
+      // Crear datos de prueba
+      userId = await db.insert('users', {
+        'full_name': 'Test User',
+        'birth_date': '1990-01-01',
+        'country': 'Colombia',
+        'currency': 'COP',
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      categoryId = await db.insert('categories', {
+        'user_id': userId,
+        'name': 'Alimentación',
+        'type': 'expense',
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+    });
+
+    tearDown(() async {
+      await db.delete('users', where: 'id = ?', whereArgs: [userId]);
+      await dbHelper.close();
+    });
+
+    test('budgets table should exist', () async {
+      final result = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='budgets'",
+      );
+
+      expect(result.isNotEmpty, true);
+      expect(result.first['name'], 'budgets');
+    });
+
+    test('budgets table should have correct columns', () async {
+      final result = await db.rawQuery('PRAGMA table_info(budgets)');
+
+      // Verificar que hay 10 columnas
+      expect(result.length, 10);
+
+      final columns = result.map((col) => col['name'] as String).toList();
+      expect(columns, contains('id'));
+      expect(columns, contains('user_id'));
+      expect(columns, contains('category_id'));
+      expect(columns, contains('amount'));
+      expect(columns, contains('period_month'));
+      expect(columns, contains('period_year'));
+      expect(columns, contains('spent'));
+      expect(columns, contains('is_active'));
+      expect(columns, contains('created_at'));
+      expect(columns, contains('updated_at'));
+    });
+
+    test('budgets table id should be primary key', () async {
+      final result = await db.rawQuery('PRAGMA table_info(budgets)');
+
+      final idColumn = result.firstWhere((col) => col['name'] == 'id');
+      expect(idColumn['pk'], 1);
+    });
+
+    test('budgets table should have foreign keys', () async {
+      final result = await db.rawQuery('PRAGMA foreign_key_list(budgets)');
+
+      expect(result.length, 2); // user_id y category_id
+
+      // Verificar FK a users
+      final userFK = result.firstWhere((fk) => fk['table'] == 'users');
+      expect(userFK['from'], 'user_id');
+      expect(userFK['to'], 'id');
+
+      // Verificar FK a categories
+      final categoryFK = result.firstWhere((fk) => fk['table'] == 'categories');
+      expect(categoryFK['from'], 'category_id');
+      expect(categoryFK['to'], 'id');
+    });
+
+    test('should insert and select budget', () async {
+      final budget = {
+        'user_id': userId,
+        'category_id': categoryId,
+        'amount': 500.0,
+        'period_month': 1,
+        'period_year': 2025,
+        'spent': 0.0,
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
+      final id = await db.insert('budgets', budget);
+      expect(id, greaterThan(0));
+
+      final result =
+          await db.query('budgets', where: 'id = ?', whereArgs: [id]);
+      expect(result.first['amount'], 500.0);
+      expect(result.first['period_month'], 1);
+      expect(result.first['period_year'], 2025);
+      expect(result.first['spent'], 0.0);
+    });
+
+    test('should update spent amount', () async {
+      final budgetId = await db.insert('budgets', {
+        'user_id': userId,
+        'category_id': categoryId,
+        'amount': 500.0,
+        'period_month': 1,
+        'period_year': 2025,
+        'spent': 0.0,
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Simular gasto
+      await db.update(
+        'budgets',
+        {'spent': 150.0},
+        where: 'id = ?',
+        whereArgs: [budgetId],
+      );
+
+      final result =
+          await db.query('budgets', where: 'id = ?', whereArgs: [budgetId]);
+      expect(result.first['spent'], 150.0);
+    });
+
+    test('budgets should be deleted when user is deleted (CASCADE)', () async {
+      final budgetId = await db.insert('budgets', {
+        'user_id': userId,
+        'category_id': categoryId,
+        'amount': 500.0,
+        'period_month': 1,
+        'period_year': 2025,
+        'spent': 0.0,
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Verificar que existe
+      var budgets =
+          await db.query('budgets', where: 'id = ?', whereArgs: [budgetId]);
+      expect(budgets.length, 1);
+
+      // Eliminar usuario
+      await db.delete('users', where: 'id = ?', whereArgs: [userId]);
+
+      // Verificar que el presupuesto fue eliminado
+      budgets =
+          await db.query('budgets', where: 'id = ?', whereArgs: [budgetId]);
+      expect(budgets.length, 0);
+    });
+
+    test('budgets should be deleted when category is deleted (CASCADE)',
+        () async {
+      final budgetId = await db.insert('budgets', {
+        'user_id': userId,
+        'category_id': categoryId,
+        'amount': 500.0,
+        'period_month': 1,
+        'period_year': 2025,
+        'spent': 0.0,
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+
+      // Eliminar categoría
+      await db.delete('categories', where: 'id = ?', whereArgs: [categoryId]);
+
+      // Verificar que el presupuesto fue eliminado
+      final budgets =
+          await db.query('budgets', where: 'id = ?', whereArgs: [budgetId]);
+      expect(budgets.length, 0);
+    });
+
+    test('should enforce unique constraint on user_id, category_id, period',
+        () async {
+      final budget = {
+        'user_id': userId,
+        'category_id': categoryId,
+        'amount': 500.0,
+        'period_month': 1,
+        'period_year': 2025,
+        'spent': 0.0,
+        'is_active': 1,
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+
+      // Insertar primer presupuesto
+      await db.insert('budgets', budget);
+
+      // Intentar insertar duplicado (mismo user, category, periodo)
+      try {
+        await db.insert('budgets', budget);
+        fail('Should have thrown unique constraint violation');
+      } catch (e) {
+        expect(e.toString(), contains('UNIQUE constraint failed'));
+      }
+    });
+  });
 }
