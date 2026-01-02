@@ -1,0 +1,160 @@
+import 'package:get_it/get_it.dart';
+import '../../data/datasources/local/database_helper.dart';
+import '../../data/repositories/user_repository_impl.dart';
+import '../../data/repositories/account_repository_impl.dart';
+import '../../data/repositories/category_repository_impl.dart';
+import '../../data/repositories/transaction_repository_impl.dart';
+import '../../data/repositories/budget_repository_impl.dart';
+import '../../domain/repositories/user_repository.dart';
+import '../../domain/repositories/account_repository.dart';
+import '../../domain/repositories/category_repository.dart';
+import '../../domain/repositories/transaction_repository.dart';
+import '../../domain/repositories/budget_repository.dart';
+import '../../domain/usecases/user/get_current_user_usecase.dart';
+import '../../domain/usecases/user/create_user_usecase.dart';
+import '../../domain/usecases/user/update_user_profile_usecase.dart';
+import '../../domain/usecases/account/create_account_usecase.dart';
+import '../../domain/usecases/account/get_user_accounts_usecase.dart';
+import '../../domain/usecases/account/update_account_balance_usecase.dart';
+import '../../domain/usecases/account/get_total_balance_usecase.dart';
+import '../../domain/usecases/account/deactivate_account_usecase.dart';
+import '../../domain/usecases/category/create_category_usecase.dart';
+import '../../domain/usecases/category/get_user_categories_usecase.dart';
+import '../../domain/usecases/category/get_category_hierarchy_usecase.dart';
+import '../../domain/usecases/category/deactivate_category_usecase.dart';
+import '../../domain/usecases/transaction/create_expense_usecase.dart';
+import '../../domain/usecases/transaction/create_income_usecase.dart';
+import '../../domain/usecases/transaction/create_transfer_usecase.dart';
+import '../../domain/usecases/transaction/get_monthly_transactions_usecase.dart';
+import '../../domain/usecases/transaction/get_transactions_by_account_usecase.dart';
+import '../../domain/usecases/transaction/get_transactions_by_category_usecase.dart';
+import '../../domain/usecases/transaction/calculate_monthly_expenses_usecase.dart';
+import '../../domain/usecases/transaction/calculate_monthly_income_usecase.dart';
+import '../../domain/usecases/budget/create_budget_usecase.dart';
+import '../../domain/usecases/budget/get_user_budgets_usecase.dart';
+import '../../domain/usecases/budget/get_budget_progress_usecase.dart';
+import '../../domain/usecases/budget/check_budget_alert_usecase.dart';
+import '../../domain/usecases/budget/deactivate_budget_usecase.dart';
+import '../../presentation/bloc/user/user_bloc.dart';
+import '../../presentation/bloc/account/account_bloc.dart';
+import '../../presentation/bloc/transaction/transaction_bloc.dart';
+import '../../presentation/bloc/budget/budget_bloc.dart';
+
+/// Service locator instance
+final sl = GetIt.instance;
+
+/// Initialize dependency injection
+Future<void> init() async {
+  //! Features - Blocs
+  sl.registerFactory(
+    () => UserBloc(
+      getCurrentUser: sl(),
+      createUser: sl(),
+      updateUserProfile: sl(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => AccountBloc(
+      createAccount: sl(),
+      getUserAccounts: sl(),
+      updateAccountBalance: sl(),
+      getTotalBalance: sl(),
+      deactivateAccount: sl(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => TransactionBloc(
+      createExpense: sl(),
+      createIncome: sl(),
+      createTransfer: sl(),
+      getMonthlyTransactions: sl(),
+      getTransactionsByAccount: sl(),
+      getTransactionsByCategory: sl(),
+      calculateMonthlyExpenses: sl(),
+      calculateMonthlyIncome: sl(),
+      transactionRepository: sl(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => BudgetBloc(
+      createBudget: sl(),
+      getUserBudgets: sl(),
+      getBudgetProgress: sl(),
+      checkBudgetAlerts: sl(),
+      deactivateBudget: sl(),
+    ),
+  );
+
+  //! Use cases - User
+  sl.registerLazySingleton(() => GetCurrentUserUseCase(sl()));
+  sl.registerLazySingleton(() => CreateUserUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateUserProfileUseCase(sl()));
+
+  //! Use cases - Account
+  sl.registerLazySingleton(() => CreateAccountUseCase(sl()));
+  sl.registerLazySingleton(() => GetUserAccountsUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateAccountBalanceUseCase(sl()));
+  sl.registerLazySingleton(() => GetTotalBalanceUseCase(sl()));
+  sl.registerLazySingleton(() => DeactivateAccountUseCase(sl()));
+
+  //! Use cases - Category
+  sl.registerLazySingleton(() => CreateCategoryUseCase(sl()));
+  sl.registerLazySingleton(() => GetUserCategoriesUseCase(sl()));
+  sl.registerLazySingleton(() => GetCategoryHierarchyUseCase(sl()));
+  sl.registerLazySingleton(() => DeactivateCategoryUseCase(sl()));
+
+  //! Use cases - Transaction
+  sl.registerLazySingleton(() => CreateExpenseUseCase(
+        transactionRepository: sl(),
+        accountRepository: sl(),
+      ));
+  sl.registerLazySingleton(() => CreateIncomeUseCase(
+        transactionRepository: sl(),
+        accountRepository: sl(),
+      ));
+  sl.registerLazySingleton(() => CreateTransferUseCase(
+        transactionRepository: sl(),
+        accountRepository: sl(),
+      ));
+  sl.registerLazySingleton(() => GetMonthlyTransactionsUseCase(sl()));
+  sl.registerLazySingleton(() => GetTransactionsByAccountUseCase(sl()));
+  sl.registerLazySingleton(() => GetTransactionsByCategoryUseCase(sl()));
+  sl.registerLazySingleton(() => CalculateMonthlyExpensesUseCase(sl()));
+  sl.registerLazySingleton(() => CalculateMonthlyIncomeUseCase(sl()));
+
+  //! Use cases - Budget
+  sl.registerLazySingleton(() => CreateBudgetUseCase(sl()));
+  sl.registerLazySingleton(() => GetUserBudgetsUseCase(sl()));
+  sl.registerLazySingleton(() => GetBudgetProgressUseCase(
+        budgetRepository: sl(),
+        transactionRepository: sl(),
+      ));
+  sl.registerLazySingleton(() => CheckBudgetAlertUseCase(
+        budgetRepository: sl(),
+        transactionRepository: sl(),
+      ));
+  sl.registerLazySingleton(() => DeactivateBudgetUseCase(sl()));
+
+  //! Repository
+  sl.registerLazySingleton<UserRepository>(
+    () => UserRepositoryImpl(databaseHelper: sl()),
+  );
+  sl.registerLazySingleton<AccountRepository>(
+    () => AccountRepositoryImpl(databaseHelper: sl()),
+  );
+  sl.registerLazySingleton<CategoryRepository>(
+    () => CategoryRepositoryImpl(databaseHelper: sl()),
+  );
+  sl.registerLazySingleton<TransactionRepository>(
+    () => TransactionRepositoryImpl(databaseHelper: sl()),
+  );
+  sl.registerLazySingleton<BudgetRepository>(
+    () => BudgetRepositoryImpl(databaseHelper: sl()),
+  );
+
+  //! Data sources
+  sl.registerLazySingleton(() => DatabaseHelper.instance);
+}

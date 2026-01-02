@@ -1,7 +1,7 @@
 name: personal_finance
 description: A new Flutter project.
 publish_to: 'none'
-version: 0.6.3
+version: 0.7.0
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -14,6 +14,7 @@ dependencies:
   # State Management
   flutter_bloc: ^8.1.3
   bloc: ^8.1.2
+  get_it: ^7.6.4
   
   # Utilidades
   equatable: ^2.0.5
