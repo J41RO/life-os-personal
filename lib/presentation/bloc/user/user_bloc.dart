@@ -9,7 +9,11 @@ import 'user_state.dart';
 class UserBloc extends Bloc<UserEvent, UserState> {
   /// Use cases
   final GetCurrentUserUseCase getCurrentUser;
+
+  /// Create user use case
   final CreateUserUseCase createUser;
+
+  /// Update user profile use case
   final UpdateUserProfileUseCase updateUserProfile;
 
   /// Constructor
