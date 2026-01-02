@@ -64,8 +64,7 @@ class _HomeViewState extends State<HomeView> {
       // Cargar cuentas
       context.read<AccountBloc>().add(GetUserAccountsEvent(userId: userId));
 
-      // Cargar balance total
-      context.read<AccountBloc>().add(GetTotalBalanceEvent(userId: userId));
+      // Balance Total se calculará de las cuentas cargadas
 
       // Cargar transacciones del mes actual
       final now = DateTime.now();
@@ -201,17 +200,47 @@ class _HomeViewState extends State<HomeView> {
                               const SizedBox(height: 16),
                               ElevatedButton.icon(
                                 onPressed: () async {
-                                  final result =
-                                      await Navigator.of(context).push(
+                                  final result = await Navigator.of(context)
+                                      .push<Map<String, dynamic>>(
                                     MaterialPageRoute(
                                       builder: (_) =>
-                                          const CreateAccountScreen(),
+                                          BlocBuilder<UserBloc, UserState>(
+                                        builder: (context, state) {
+                                          final currency = state is UserLoaded
+                                              ? state.user.currency
+                                              : 'COP';
+                                          return CreateAccountScreen(
+                                              currency: currency);
+                                        },
+                                      ),
                                     ),
                                   );
 
-                                  if (result == true && mounted) {
-                                    // Recargar datos
-                                    _refreshData();
+                                  if (result != null && mounted) {
+                                    // Crear la cuenta con los datos retornados
+                                    final userState =
+                                        context.read<UserBloc>().state;
+                                    if (userState is UserLoaded) {
+                                      context.read<AccountBloc>().add(
+                                            CreateAccountEvent(
+                                              userId: userState.user.id!,
+                                              name: result['name'] as String,
+                                              type: result['type'] as String,
+                                              initialBalance:
+                                                  result['initialBalance']
+                                                      as double,
+                                              currency:
+                                                  result['currency'] as String,
+                                              icon: result['icon'] as String,
+                                              color: result['color'] as String,
+                                            ),
+                                          );
+
+                                      // Esperar a que se cree y recargar
+                                      await Future.delayed(
+                                          const Duration(milliseconds: 500));
+                                      _refreshData();
+                                    }
                                   }
                                 },
                                 icon: const Icon(Icons.add),
@@ -386,14 +415,36 @@ class _HomeViewState extends State<HomeView> {
             onPressed: () async {
               if (!hasCuentas) {
                 // Si no hay cuentas, ir a crear cuenta
-                final result = await Navigator.of(context).push(
+                final userState = context.read<UserBloc>().state;
+                final currency =
+                    userState is UserLoaded ? userState.user.currency : 'COP';
+
+                final result =
+                    await Navigator.of(context).push<Map<String, dynamic>>(
                   MaterialPageRoute(
-                    builder: (_) => const CreateAccountScreen(),
+                    builder: (_) => CreateAccountScreen(currency: currency),
                   ),
                 );
 
-                if (result == true && mounted) {
-                  _refreshData();
+                if (result != null && mounted) {
+                  // Mismo código de arriba
+                  final currentUserState = context.read<UserBloc>().state;
+                  if (currentUserState is UserLoaded) {
+                    context.read<AccountBloc>().add(
+                          CreateAccountEvent(
+                            userId: currentUserState.user.id!,
+                            name: result['name'] as String,
+                            type: result['type'] as String,
+                            initialBalance: result['initialBalance'] as double,
+                            currency: result['currency'] as String,
+                            icon: result['icon'] as String,
+                            color: result['color'] as String,
+                          ),
+                        );
+
+                    await Future.delayed(const Duration(milliseconds: 500));
+                    _refreshData();
+                  }
                 }
               } else {
                 // Si hay cuentas, crear transacción
