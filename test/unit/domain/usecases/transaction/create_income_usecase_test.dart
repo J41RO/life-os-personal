@@ -1,0 +1,98 @@
+import 'package:dartz/dartz.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
+import 'package:mockito/annotations.dart';
+import 'package:personal_finance/domain/entities/account_entity.dart';
+import 'package:personal_finance/domain/entities/transaction_entity.dart';
+import 'package:personal_finance/domain/repositories/account_repository.dart';
+import 'package:personal_finance/domain/repositories/transaction_repository.dart';
+import 'package:personal_finance/domain/usecases/transaction/create_income_usecase.dart';
+
+import 'create_income_usecase_test.mocks.dart';
+
+@GenerateMocks([TransactionRepository, AccountRepository])
+void main() {
+  late CreateIncomeUseCase useCase;
+  late MockTransactionRepository mockTransactionRepo;
+  late MockAccountRepository mockAccountRepo;
+
+  setUp(() {
+    mockTransactionRepo = MockTransactionRepository();
+    mockAccountRepo = MockAccountRepository();
+    useCase = CreateIncomeUseCase(
+      transactionRepository: mockTransactionRepo,
+      accountRepository: mockAccountRepo,
+    );
+  });
+
+  group('CreateIncomeUseCase', () {
+    const userId = 1;
+    const accountId = 1;
+    const amount = 100.0;
+
+    final testAccount = AccountEntity(
+      id: accountId,
+      userId: userId,
+      name: 'Test Account',
+      type: 'bank',
+      balance: 1000.0,
+      initialBalance: 1000.0,
+      currency: 'COP',
+      isActive: true,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+
+    test('should create income and increase balance', () async {
+      when(mockAccountRepo.getAccount(accountId))
+          .thenAnswer((_) async => Right(testAccount));
+      when(mockTransactionRepo.createTransaction(any)).thenAnswer((_) async =>
+          Right(TransactionEntity(
+              id: 1,
+              userId: userId,
+              accountId: accountId,
+              categoryId: 1,
+              type: 'income',
+              amount: amount,
+              transactionDate: DateTime.now(),
+              isRecurring: false,
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now())));
+      when(mockAccountRepo.updateBalance(accountId, 1100.0)).thenAnswer(
+          (_) async => Right(testAccount.copyWith(balance: 1100.0)));
+
+      final result = await useCase(
+        userId: userId,
+        accountId: accountId,
+        categoryId: 1,
+        amount: amount,
+        transactionDate: DateTime.now().subtract(const Duration(minutes: 1)),
+      );
+
+      expect(result.isRight(), true);
+      verify(mockAccountRepo.updateBalance(accountId, 1100.0));
+    });
+
+    test('should fail when amount is <= 0', () async {
+      final result = await useCase(
+        userId: userId,
+        accountId: accountId,
+        categoryId: 1,
+        amount: 0,
+        transactionDate: DateTime.now(),
+      );
+      expect(result.isLeft(), true);
+    });
+
+    test('should fail when date is in future', () async {
+      final result = await useCase(
+        userId: userId,
+        accountId: accountId,
+        categoryId: 1,
+        amount: amount,
+        transactionDate: DateTime.now().add(const Duration(days: 1)),
+      );
+      expect(result.isLeft(), true);
+    });
+  });
+}
