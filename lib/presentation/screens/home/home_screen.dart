@@ -14,6 +14,7 @@ import '../../widgets/balance_card.dart';
 import '../../widgets/account_card.dart';
 import '../../widgets/month_summary_card.dart';
 import '../../widgets/transaction_list_item.dart';
+import '../account/create_account_screen.dart';
 
 /// Main Dashboard Screen
 class HomeScreen extends StatelessWidget {
@@ -199,14 +200,19 @@ class _HomeViewState extends State<HomeView> {
                               ),
                               const SizedBox(height: 16),
                               ElevatedButton.icon(
-                                onPressed: () {
-                                  // TODO: Crear cuenta
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content:
-                                          Text('Crear cuenta próximamente'),
+                                onPressed: () async {
+                                  final result =
+                                      await Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const CreateAccountScreen(),
                                     ),
                                   );
+
+                                  if (result == true && mounted) {
+                                    // Recargar datos
+                                    _refreshData();
+                                  }
                                 },
                                 icon: const Icon(Icons.add),
                                 label: const Text('Crear Cuenta'),
@@ -370,15 +376,38 @@ class _HomeViewState extends State<HomeView> {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // TODO: Crear transacción
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Crear transacción próximamente')),
+      floatingActionButton: BlocBuilder<AccountBloc, AccountState>(
+        builder: (context, state) {
+          // Verificar si hay cuentas
+          final hasCuentas =
+              state is AccountsLoaded && state.accounts.isNotEmpty;
+
+          return FloatingActionButton.extended(
+            onPressed: () async {
+              if (!hasCuentas) {
+                // Si no hay cuentas, ir a crear cuenta
+                final result = await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const CreateAccountScreen(),
+                  ),
+                );
+
+                if (result == true && mounted) {
+                  _refreshData();
+                }
+              } else {
+                // Si hay cuentas, crear transacción
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Crear transacción próximamente'),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.add),
+            label: Text(hasCuentas ? 'Nueva Transacción' : 'Crear Cuenta'),
           );
         },
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva Transacción'),
       ),
     );
   }
