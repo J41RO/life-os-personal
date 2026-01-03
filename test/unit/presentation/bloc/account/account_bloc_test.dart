@@ -118,6 +118,13 @@ void main() {
             icon: anyNamed('icon'),
             color: anyNamed('color'),
           )).thenAnswer((_) async => Right(testAccount));
+
+          // Stub GetUserAccounts because it is triggered automatically
+          when(mockGetUserAccounts.call(
+            userId: anyNamed('userId'),
+            activeOnly: anyNamed('activeOnly'),
+          )).thenAnswer((_) async => Right([testAccount]));
+
           return bloc;
         },
         act: (bloc) => bloc.add(const CreateAccountEvent(
@@ -130,6 +137,8 @@ void main() {
         expect: () => [
           const AccountLoading(),
           AccountCreated(testAccount),
+          const AccountLoading(),
+          AccountsLoaded([testAccount]),
         ],
       );
     });

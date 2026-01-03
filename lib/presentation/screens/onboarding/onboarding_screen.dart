@@ -169,6 +169,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                         const SizedBox(height: 48),
                         // Nombre completo
                         TextFormField(
+                          key: const Key('onboarding_name'),
                           controller: _nameController,
                           decoration: const InputDecoration(
                             labelText: 'Nombre completo',
@@ -190,6 +191,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                         const SizedBox(height: 16),
                         // Fecha de nacimiento
                         InkWell(
+                          key: const Key('onboarding_date_picker'),
                           onTap: isLoading ? null : () => _selectDate(context),
                           child: InputDecorator(
                             decoration: const InputDecoration(
@@ -253,6 +255,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                         const SizedBox(height: 32),
                         // Botón crear perfil
                         ElevatedButton(
+                          key: const Key('onboarding_submit'),
                           onPressed: isLoading ? null : _createUser,
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),

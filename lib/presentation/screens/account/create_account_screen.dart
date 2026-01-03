@@ -143,6 +143,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
 
               // Nombre
               TextFormField(
+                key: const Key('create_account_name'),
                 controller: _nameController,
                 decoration: const InputDecoration(
                   labelText: 'Nombre de la cuenta',
@@ -164,6 +165,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
 
               // Tipo de cuenta
               DropdownButtonFormField<String>(
+                key: const Key('create_account_type'),
                 value: _selectedType,
                 decoration: const InputDecoration(
                   labelText: 'Tipo de cuenta',
@@ -196,6 +198,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
 
               // Balance inicial
               TextFormField(
+                key: const Key('create_account_balance'),
                 controller: _balanceController,
                 decoration: InputDecoration(
                   labelText: 'Balance inicial',
@@ -306,6 +309,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
 
               // Botón crear
               ElevatedButton(
+                key: const Key('create_account_submit'),
                 onPressed: _createAccount,
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),

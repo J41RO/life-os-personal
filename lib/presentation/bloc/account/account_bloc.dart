@@ -74,7 +74,10 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
 
     result.fold(
       (failure) => emit(AccountError(failure.message)),
-      (account) => emit(AccountCreated(account)),
+      (account) {
+        emit(AccountCreated(account));
+        add(GetUserAccountsEvent(userId: event.userId));
+      },
     );
   }
 
