@@ -209,6 +209,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                         const SizedBox(height: 16),
                         // País
                         DropdownButtonFormField<String>(
+                          // ignore: deprecated_member_use
                           value: _selectedCountry,
                           decoration: const InputDecoration(
                             labelText: 'País',
@@ -232,6 +233,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                         const SizedBox(height: 16),
                         // Moneda
                         DropdownButtonFormField<String>(
+                          // ignore: deprecated_member_use
                           value: _selectedCurrency,
                           decoration: const InputDecoration(
                             labelText: 'Moneda',

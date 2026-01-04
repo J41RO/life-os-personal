@@ -51,7 +51,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     required this.calculateMonthlyExpenses,
     required this.calculateMonthlyIncome,
     required this.transactionRepository,
-  }) : super(const TransactionInitial()) {
+  }) : super(const TransactionState()) {
     on<CreateExpenseEvent>(_onCreateExpense);
     on<CreateIncomeEvent>(_onCreateIncome);
     on<CreateTransferEvent>(_onCreateTransfer);
@@ -68,7 +68,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     CreateExpenseEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
+    emit(state.copyWith(status: TransactionStatus.loading));
 
     final result = await createExpense(
       userId: event.userId,
@@ -83,11 +83,23 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
-      (transaction) => emit(TransactionCreated(
-        transaction: transaction,
-        type: 'expense',
+      (failure) => emit(state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: failure.message,
       )),
+      (transaction) {
+        emit(state.copyWith(
+          status: TransactionStatus.success,
+          lastCreatedTransaction: transaction,
+        ));
+
+        // Auto-reload monthly transactions
+        add(GetMonthlyTransactionsEvent(
+          userId: event.userId,
+          year: event.transactionDate.year,
+          month: event.transactionDate.month,
+        ));
+      },
     );
   }
 
@@ -95,7 +107,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     CreateIncomeEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
+    emit(state.copyWith(status: TransactionStatus.loading));
 
     final result = await createIncome(
       userId: event.userId,
@@ -110,11 +122,23 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
-      (transaction) => emit(TransactionCreated(
-        transaction: transaction,
-        type: 'income',
+      (failure) => emit(state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: failure.message,
       )),
+      (transaction) {
+        emit(state.copyWith(
+          status: TransactionStatus.success,
+          lastCreatedTransaction: transaction,
+        ));
+
+        // Auto-reload monthly transactions
+        add(GetMonthlyTransactionsEvent(
+          userId: event.userId,
+          year: event.transactionDate.year,
+          month: event.transactionDate.month,
+        ));
+      },
     );
   }
 
@@ -122,7 +146,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     CreateTransferEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
+    emit(state.copyWith(status: TransactionStatus.loading));
 
     final result = await createTransfer(
       userId: event.userId,
@@ -136,11 +160,23 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
-      (transaction) => emit(TransactionCreated(
-        transaction: transaction,
-        type: 'transfer',
+      (failure) => emit(state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: failure.message,
       )),
+      (transaction) {
+        emit(state.copyWith(
+          status: TransactionStatus.success,
+          lastCreatedTransaction: transaction,
+        ));
+
+        // Auto-reload monthly transactions
+        add(GetMonthlyTransactionsEvent(
+          userId: event.userId,
+          year: event.transactionDate.year,
+          month: event.transactionDate.month,
+        ));
+      },
     );
   }
 
@@ -148,7 +184,10 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     GetMonthlyTransactionsEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
+    // Solo cambiar a loading si es la primera carga para evitar parpadeos
+    if (state.status == TransactionStatus.initial) {
+      emit(state.copyWith(status: TransactionStatus.loading));
+    }
 
     final result = await getMonthlyTransactions(
       userId: event.userId,
@@ -157,17 +196,15 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
+      (failure) => emit(state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: failure.message,
+      )),
       (transactions) {
-        if (transactions.isEmpty) {
-          emit(const TransactionsEmpty());
-        } else {
-          emit(MonthlyTransactionsLoaded(
-            transactions: transactions,
-            year: event.year,
-            month: event.month,
-          ));
-        }
+        emit(state.copyWith(
+          status: TransactionStatus.success,
+          transactions: transactions,
+        ));
       },
     );
   }
@@ -176,20 +213,22 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     GetTransactionsByAccountEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
+    emit(state.copyWith(status: TransactionStatus.loading));
 
     final result = await getTransactionsByAccount(
       accountId: event.accountId,
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
+      (failure) => emit(state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: failure.message,
+      )),
       (transactions) {
-        if (transactions.isEmpty) {
-          emit(const TransactionsEmpty());
-        } else {
-          emit(TransactionsLoaded(transactions));
-        }
+        emit(state.copyWith(
+          status: TransactionStatus.success,
+          transactions: transactions,
+        ));
       },
     );
   }
@@ -198,20 +237,22 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     GetTransactionsByCategoryEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
+    emit(state.copyWith(status: TransactionStatus.loading));
 
     final result = await getTransactionsByCategory(
       categoryId: event.categoryId,
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
+      (failure) => emit(state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: failure.message,
+      )),
       (transactions) {
-        if (transactions.isEmpty) {
-          emit(const TransactionsEmpty());
-        } else {
-          emit(TransactionsLoaded(transactions));
-        }
+        emit(state.copyWith(
+          status: TransactionStatus.success,
+          transactions: transactions,
+        ));
       },
     );
   }
@@ -220,8 +261,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     CalculateMonthlyExpensesEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
-
+    // No emitir loading acá para no interrumpir otras visualizaciones
     final result = await calculateMonthlyExpenses(
       userId: event.userId,
       year: event.year,
@@ -229,11 +269,9 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
-      (totalExpenses) => emit(MonthlyExpensesCalculated(
-        totalExpenses: totalExpenses,
-        year: event.year,
-        month: event.month,
+      (failure) => emit(state.copyWith(errorMessage: failure.message)),
+      (totalExpenses) => emit(state.copyWith(
+        monthlyExpenses: totalExpenses,
       )),
     );
   }
@@ -242,8 +280,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     CalculateMonthlyIncomeEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
-
+    // No emitir loading acá para no interrumpir otras visualizaciones
     final result = await calculateMonthlyIncome(
       userId: event.userId,
       year: event.year,
@@ -251,11 +288,9 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
-      (totalIncome) => emit(MonthlyIncomeCalculated(
-        totalIncome: totalIncome,
-        year: event.year,
-        month: event.month,
+      (failure) => emit(state.copyWith(errorMessage: failure.message)),
+      (totalIncome) => emit(state.copyWith(
+        monthlyIncome: totalIncome,
       )),
     );
   }
@@ -264,7 +299,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     GetTransactionsByTypeEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
+    emit(state.copyWith(status: TransactionStatus.loading));
 
     final result = await transactionRepository.getTransactionsByType(
       event.userId,
@@ -272,13 +307,15 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
+      (failure) => emit(state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: failure.message,
+      )),
       (transactions) {
-        if (transactions.isEmpty) {
-          emit(const TransactionsEmpty());
-        } else {
-          emit(TransactionsLoaded(transactions));
-        }
+        emit(state.copyWith(
+          status: TransactionStatus.success,
+          transactions: transactions,
+        ));
       },
     );
   }
@@ -287,15 +324,28 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     DeleteTransactionEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    emit(const TransactionLoading());
+    emit(state.copyWith(status: TransactionStatus.loading));
 
     final result = await transactionRepository.deleteTransaction(
       event.transactionId,
     );
 
     result.fold(
-      (failure) => emit(TransactionError(failure.message)),
-      (_) => emit(TransactionDeleted(event.transactionId)),
+      (failure) => emit(state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: failure.message,
+      )),
+      (_) {
+        // Remover transacción de la lista local para feedback instantáneo
+        final updatedTransactions = state.transactions
+            .where((t) => t.id != event.transactionId)
+            .toList();
+
+        emit(state.copyWith(
+          status: TransactionStatus.success,
+          transactions: updatedTransactions,
+        ));
+      },
     );
   }
 }

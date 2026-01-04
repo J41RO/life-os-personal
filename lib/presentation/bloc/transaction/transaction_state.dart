@@ -1,149 +1,80 @@
 import 'package:equatable/equatable.dart';
 import '../../../domain/entities/transaction_entity.dart';
 
-/// Base class for Transaction state
-abstract class TransactionState extends Equatable {
-  /// Constructor
-  const TransactionState();
+/// Status of the transaction operation.
+enum TransactionStatus {
+  /// Initial state, no action taken yet.
+  initial,
 
-  @override
-  List<Object?> get props => [];
+  /// Operation is in progress.
+  loading,
+
+  /// Operation completed successfully.
+  success,
+
+  /// Operation failed.
+  failure
 }
 
-/// Initial state
-class TransactionInitial extends TransactionState {
-  /// Constructor
-  const TransactionInitial();
-}
+/// Represents the state of the transaction management system.
+class TransactionState extends Equatable {
+  /// The current status of the transaction operation.
+  final TransactionStatus status;
 
-/// Loading state
-class TransactionLoading extends TransactionState {
-  /// Constructor
-  const TransactionLoading();
-}
-
-/// State when transaction is created
-class TransactionCreated extends TransactionState {
-  /// Created transaction
-  final TransactionEntity transaction;
-
-  /// Transaction type
-  final String type; // expense, income, transfer
-
-  /// Constructor
-  const TransactionCreated({
-    required this.transaction,
-    required this.type,
-  });
-
-  @override
-  List<Object?> get props => [transaction, type];
-}
-
-/// State when transactions are loaded
-class TransactionsLoaded extends TransactionState {
-  /// List of transactions
+  /// The list of transactions, typically for the current month or filtered view.
   final List<TransactionEntity> transactions;
 
-  /// Constructor
-  const TransactionsLoaded(this.transactions);
+  /// The total expenses calculated for the current period.
+  final double monthlyExpenses;
 
-  @override
-  List<Object?> get props => [transactions];
-}
+  /// The total income calculated for the current period.
+  final double monthlyIncome;
 
-/// State when monthly transactions are loaded
-class MonthlyTransactionsLoaded extends TransactionState {
-  /// List of transactions
-  final List<TransactionEntity> transactions;
+  /// Error message in case of failure.
+  final String errorMessage;
 
-  /// Year
-  final int year;
+  /// The most recently created transaction, used for triggering one-time UI events like SnackBars.
+  final TransactionEntity? lastCreatedTransaction;
 
-  /// Month
-  final int month;
-
-  /// Constructor
-  const MonthlyTransactionsLoaded({
-    required this.transactions,
-    required this.year,
-    required this.month,
+  /// Creates a [TransactionState].
+  const TransactionState({
+    this.status = TransactionStatus.initial,
+    this.transactions = const [],
+    this.monthlyExpenses = 0.0,
+    this.monthlyIncome = 0.0,
+    this.errorMessage = '',
+    this.lastCreatedTransaction,
   });
 
-  @override
-  List<Object?> get props => [transactions, year, month];
-}
-
-/// State when monthly expenses are calculated
-class MonthlyExpensesCalculated extends TransactionState {
-  /// Total expenses
-  final double totalExpenses;
-
-  /// Year
-  final int year;
-
-  /// Month
-  final int month;
-
-  /// Constructor
-  const MonthlyExpensesCalculated({
-    required this.totalExpenses,
-    required this.year,
-    required this.month,
-  });
+  /// Creates a copy of the current state with optional property updates.
+  TransactionState copyWith({
+    TransactionStatus? status,
+    List<TransactionEntity>? transactions,
+    double? monthlyExpenses,
+    double? monthlyIncome,
+    String? errorMessage,
+    TransactionEntity? lastCreatedTransaction,
+  }) {
+    return TransactionState(
+      status: status ?? this.status,
+      transactions: transactions ?? this.transactions,
+      monthlyExpenses: monthlyExpenses ?? this.monthlyExpenses,
+      monthlyIncome: monthlyIncome ?? this.monthlyIncome,
+      errorMessage: errorMessage ?? this.errorMessage,
+      lastCreatedTransaction:
+          lastCreatedTransaction, // Nullable override logic can be tricky, assuming we want to replace
+    );
+  }
 
   @override
-  List<Object?> get props => [totalExpenses, year, month];
-}
 
-/// State when monthly income is calculated
-class MonthlyIncomeCalculated extends TransactionState {
-  /// Total income
-  final double totalIncome;
-
-  /// Year
-  final int year;
-
-  /// Month
-  final int month;
-
-  /// Constructor
-  const MonthlyIncomeCalculated({
-    required this.totalIncome,
-    required this.year,
-    required this.month,
-  });
-
-  @override
-  List<Object?> get props => [totalIncome, year, month];
-}
-
-/// State when transaction is deleted
-class TransactionDeleted extends TransactionState {
-  /// Deleted transaction ID
-  final int transactionId;
-
-  /// Constructor
-  const TransactionDeleted(this.transactionId);
-
-  @override
-  List<Object?> get props => [transactionId];
-}
-
-/// Error state
-class TransactionError extends TransactionState {
-  /// Error message
-  final String message;
-
-  /// Constructor
-  const TransactionError(this.message);
-
-  @override
-  List<Object?> get props => [message];
-}
-
-/// State when no transactions found
-class TransactionsEmpty extends TransactionState {
-  /// Constructor
-  const TransactionsEmpty();
+  /// List of properties used for equality comparison.
+  List<Object?> get props => [
+        status,
+        transactions,
+        monthlyExpenses,
+        monthlyIncome,
+        errorMessage,
+        lastCreatedTransaction,
+      ];
 }

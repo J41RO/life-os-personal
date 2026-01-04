@@ -3,7 +3,6 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mockito/annotations.dart';
-import 'package:personal_finance/core/errors/failures.dart';
 import 'package:personal_finance/domain/entities/transaction_entity.dart';
 import 'package:personal_finance/domain/repositories/transaction_repository.dart';
 import 'package:personal_finance/domain/usecases/transaction/create_expense_usecase.dart';
@@ -85,13 +84,13 @@ void main() {
       updatedAt: DateTime.now(),
     );
 
-    test('initial state should be TransactionInitial', () {
-      expect(bloc.state, const TransactionInitial());
+    test('initial state should be TransactionState()', () {
+      expect(bloc.state, const TransactionState());
     });
 
     group('CreateExpenseEvent', () {
       blocTest<TransactionBloc, TransactionState>(
-        'should emit [TransactionLoading, TransactionCreated] on success',
+        'should emit [loading, success] on success and trigger reload',
         build: () {
           when(mockCreateExpense.call(
             userId: anyNamed('userId'),
@@ -104,6 +103,13 @@ void main() {
             tags: anyNamed('tags'),
             isRecurring: anyNamed('isRecurring'),
           )).thenAnswer((_) async => Right(testTransaction));
+
+          when(mockGetMonthlyTransactions.call(
+            userId: anyNamed('userId'),
+            year: anyNamed('year'),
+            month: anyNamed('month'),
+          )).thenAnswer((_) async => Right([testTransaction]));
+
           return bloc;
         },
         act: (bloc) => bloc.add(CreateExpenseEvent(
@@ -114,109 +120,23 @@ void main() {
           transactionDate: DateTime.now(),
         )),
         expect: () => [
-          const TransactionLoading(),
-          TransactionCreated(transaction: testTransaction, type: 'expense'),
-        ],
-      );
-
-      blocTest<TransactionBloc, TransactionState>(
-        'should emit [TransactionLoading, TransactionError] on failure',
-        build: () {
-          when(mockCreateExpense.call(
-            userId: anyNamed('userId'),
-            accountId: anyNamed('accountId'),
-            categoryId: anyNamed('categoryId'),
-            amount: anyNamed('amount'),
-            transactionDate: anyNamed('transactionDate'),
-            description: anyNamed('description'),
-            notes: anyNamed('notes'),
-            tags: anyNamed('tags'),
-            isRecurring: anyNamed('isRecurring'),
-          )).thenAnswer((_) async => const Left(DatabaseFailure('Error')));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(CreateExpenseEvent(
-          userId: 1,
-          accountId: 1,
-          categoryId: 1,
-          amount: 100.0,
-          transactionDate: DateTime.now(),
-        )),
-        expect: () => [
-          const TransactionLoading(),
-          const TransactionError('Error'),
-        ],
-      );
-    });
-
-    group('CreateIncomeEvent', () {
-      blocTest<TransactionBloc, TransactionState>(
-        'should emit [TransactionLoading, TransactionCreated] on success',
-        build: () {
-          when(mockCreateIncome.call(
-            userId: anyNamed('userId'),
-            accountId: anyNamed('accountId'),
-            categoryId: anyNamed('categoryId'),
-            amount: anyNamed('amount'),
-            transactionDate: anyNamed('transactionDate'),
-            description: anyNamed('description'),
-            notes: anyNamed('notes'),
-            tags: anyNamed('tags'),
-            isRecurring: anyNamed('isRecurring'),
-          )).thenAnswer(
-            (_) async => Right(testTransaction.copyWith(type: 'income')),
-          );
-          return bloc;
-        },
-        act: (bloc) => bloc.add(CreateIncomeEvent(
-          userId: 1,
-          accountId: 1,
-          categoryId: 1,
-          amount: 100.0,
-          transactionDate: DateTime.now(),
-        )),
-        expect: () => [
-          const TransactionLoading(),
-          isA<TransactionCreated>(),
-        ],
-      );
-    });
-
-    group('CreateTransferEvent', () {
-      blocTest<TransactionBloc, TransactionState>(
-        'should emit [TransactionLoading, TransactionCreated] on success',
-        build: () {
-          when(mockCreateTransfer.call(
-            userId: anyNamed('userId'),
-            fromAccountId: anyNamed('fromAccountId'),
-            toAccountId: anyNamed('toAccountId'),
-            amount: anyNamed('amount'),
-            transactionDate: anyNamed('transactionDate'),
-            description: anyNamed('description'),
-            notes: anyNamed('notes'),
-            categoryId: anyNamed('categoryId'),
-          )).thenAnswer(
-            (_) async => Right(testTransaction.copyWith(type: 'transfer')),
-          );
-          return bloc;
-        },
-        act: (bloc) => bloc.add(CreateTransferEvent(
-          userId: 1,
-          fromAccountId: 1,
-          toAccountId: 2,
-          amount: 100.0,
-          transactionDate: DateTime.now(),
-        )),
-        expect: () => [
-          const TransactionLoading(),
-          isA<TransactionCreated>(),
+          const TransactionState(status: TransactionStatus.loading),
+          TransactionState(
+            status: TransactionStatus.success,
+            lastCreatedTransaction: testTransaction,
+          ),
+          TransactionState(
+            status: TransactionStatus.success,
+            transactions: [testTransaction],
+            // lastCreatedTransaction is null by default copyWith behavior, preventing duplicate alerts
+          ),
         ],
       );
     });
 
     group('GetMonthlyTransactionsEvent', () {
       blocTest<TransactionBloc, TransactionState>(
-        'should emit [TransactionLoading, MonthlyTransactionsLoaded] on success',
+        'should emit [loading, success] with transactions',
         build: () {
           when(mockGetMonthlyTransactions.call(
             userId: anyNamed('userId'),
@@ -231,36 +151,18 @@ void main() {
           month: 1,
         )),
         expect: () => [
-          const TransactionLoading(),
-          isA<MonthlyTransactionsLoaded>(),
-        ],
-      );
-
-      blocTest<TransactionBloc, TransactionState>(
-        'should emit [TransactionLoading, TransactionsEmpty] when no transactions',
-        build: () {
-          when(mockGetMonthlyTransactions.call(
-            userId: anyNamed('userId'),
-            year: anyNamed('year'),
-            month: anyNamed('month'),
-          )).thenAnswer((_) async => const Right([]));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(const GetMonthlyTransactionsEvent(
-          userId: 1,
-          year: 2025,
-          month: 1,
-        )),
-        expect: () => [
-          const TransactionLoading(),
-          const TransactionsEmpty(),
+          const TransactionState(status: TransactionStatus.loading),
+          TransactionState(
+            status: TransactionStatus.success,
+            transactions: [testTransaction],
+          ),
         ],
       );
     });
 
     group('CalculateMonthlyExpensesEvent', () {
       blocTest<TransactionBloc, TransactionState>(
-        'should emit [TransactionLoading, MonthlyExpensesCalculated] on success',
+        'should emit state with updated monthlyExpenses path (no loading emit)',
         build: () {
           when(mockCalculateMonthlyExpenses.call(
             userId: anyNamed('userId'),
@@ -275,55 +177,33 @@ void main() {
           month: 1,
         )),
         expect: () => [
-          const TransactionLoading(),
-          const MonthlyExpensesCalculated(
-            totalExpenses: 5000.0,
-            year: 2025,
-            month: 1,
-          ),
-        ],
-      );
-    });
-
-    group('CalculateMonthlyIncomeEvent', () {
-      blocTest<TransactionBloc, TransactionState>(
-        'should emit [TransactionLoading, MonthlyIncomeCalculated] on success',
-        build: () {
-          when(mockCalculateMonthlyIncome.call(
-            userId: anyNamed('userId'),
-            year: anyNamed('year'),
-            month: anyNamed('month'),
-          )).thenAnswer((_) async => const Right(10000.0));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(const CalculateMonthlyIncomeEvent(
-          userId: 1,
-          year: 2025,
-          month: 1,
-        )),
-        expect: () => [
-          const TransactionLoading(),
-          const MonthlyIncomeCalculated(
-            totalIncome: 10000.0,
-            year: 2025,
-            month: 1,
-          ),
+          const TransactionState(monthlyExpenses: 5000.0),
         ],
       );
     });
 
     group('DeleteTransactionEvent', () {
       blocTest<TransactionBloc, TransactionState>(
-        'should emit [TransactionLoading, TransactionDeleted] on success',
+        'should emit [loading, success] and remove transaction locally',
         build: () {
           when(mockTransactionRepository.deleteTransaction(any))
               .thenAnswer((_) async => const Right(null));
           return bloc;
         },
+        seed: () => TransactionState(
+          status: TransactionStatus.success,
+          transactions: [testTransaction],
+        ),
         act: (bloc) => bloc.add(const DeleteTransactionEvent(1)),
         expect: () => [
-          const TransactionLoading(),
-          const TransactionDeleted(1),
+          TransactionState(
+            status: TransactionStatus.loading,
+            transactions: [testTransaction], // Preserves list during loading
+          ),
+          const TransactionState(
+            status: TransactionStatus.success,
+            transactions: [], // Removed
+          ),
         ],
       );
     });

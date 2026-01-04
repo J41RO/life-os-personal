@@ -393,7 +393,7 @@ class _CategoryCardState extends State<_CategoryCard> {
               height: 48,
               decoration: BoxDecoration(
                 color: _hexToColor(widget.category.color ?? '#9E9E9E')
-                    .withOpacity(0.2),
+                    .withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
@@ -439,7 +439,7 @@ class _CategoryCardState extends State<_CategoryCard> {
           ),
           if (_isExpanded && hasSubcategories)
             Container(
-              color: Colors.grey.withOpacity(0.1),
+              color: Colors.grey.withValues(alpha: 0.1),
               padding: const EdgeInsets.only(left: 32, right: 8, bottom: 8),
               child: Column(
                 children: widget.subcategories.map((sub) {

@@ -16,6 +16,7 @@ import '../../widgets/month_summary_card.dart';
 import '../../widgets/transaction_list_item.dart';
 import '../account/create_account_screen.dart';
 import '../category/categories_list_screen.dart';
+import '../transaction/create_transaction_screen.dart';
 
 /// Main Dashboard Screen
 class HomeScreen extends StatelessWidget {
@@ -244,8 +245,9 @@ class _HomeViewState extends State<HomeView> {
                                       ),
                                     );
 
-                                    if (result != null && mounted) {
+                                    if (result != null && context.mounted) {
                                       // Crear la cuenta con los datos retornados
+                                      // ignore: use_build_context_synchronously
                                       final userState =
                                           context.read<UserBloc>().state;
                                       if (userState is UserLoaded) {
@@ -308,13 +310,6 @@ class _HomeViewState extends State<HomeView> {
                 const SizedBox(height: 8),
                 BlocBuilder<TransactionBloc, TransactionState>(
                   builder: (context, state) {
-                    double expenses = 0;
-                    double income = 0;
-
-                    if (state is MonthlyExpensesCalculated) {
-                      expenses = state.totalExpenses;
-                    }
-
                     return BlocBuilder<UserBloc, UserState>(
                       builder: (context, userState) {
                         final currency = userState is UserLoaded
@@ -326,7 +321,7 @@ class _HomeViewState extends State<HomeView> {
                             Expanded(
                               child: MonthSummaryCard(
                                 title: 'Gastos',
-                                amount: expenses,
+                                amount: state.monthlyExpenses,
                                 currency: currency,
                                 icon: Icons.trending_down,
                                 color: Colors.red,
@@ -336,7 +331,7 @@ class _HomeViewState extends State<HomeView> {
                             Expanded(
                               child: MonthSummaryCard(
                                 title: 'Ingresos',
-                                amount: income,
+                                amount: state.monthlyIncome,
                                 currency: currency,
                                 icon: Icons.trending_up,
                                 color: Colors.green,
@@ -377,71 +372,114 @@ class _HomeViewState extends State<HomeView> {
                 const SizedBox(height: 8),
                 BlocBuilder<TransactionBloc, TransactionState>(
                   builder: (context, state) {
-                    if (state is MonthlyTransactionsLoaded) {
-                      if (state.transactions.isEmpty) {
-                        return const Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.receipt_long_outlined,
-                                  size: 48,
-                                  color: Colors.grey,
+                    final recentTransactions =
+                        state.transactions.take(5).toList();
+
+                    if (state.transactions.isEmpty) {
+                      return const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.receipt_long_outlined,
+                                size: 48,
+                                color: Colors.grey,
+                              ),
+                              SizedBox(height: 16),
+                              Text(
+                                'No hay transacciones',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
                                 ),
-                                SizedBox(height: 16),
-                                Text(
-                                  'No hay transacciones',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SizedBox(height: 8),
-                                Text(
-                                  'Tus transacciones aparecerán aquí',
-                                  style: TextStyle(color: Colors.grey),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        );
-                      }
-
-                      // Mostrar solo las últimas 5
-                      final recentTransactions =
-                          state.transactions.take(5).toList();
-
-                      return Column(
-                        children: recentTransactions.map((transaction) {
-                          return TransactionListItem(transaction: transaction);
-                        }).toList(),
+                        ),
                       );
                     }
 
-                    if (state is TransactionLoading) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-
-                    return const SizedBox.shrink();
+                    return Column(
+                      children: recentTransactions.map((transaction) {
+                        return BlocBuilder<UserBloc, UserState>(
+                          builder: (context, userState) {
+                            final currency = userState is UserLoaded
+                                ? userState.user.currency
+                                : 'COP';
+                            return TransactionListItem(
+                              transaction: transaction,
+                              currency: currency,
+                            );
+                          },
+                        );
+                      }).toList(),
+                    );
                   },
                 ),
               ],
             ),
           ),
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content:
-                    Text('Crear transacción próximamente (En construcción)'),
-              ),
+        floatingActionButton: BlocBuilder<AccountBloc, AccountState>(
+          builder: (context, accountState) {
+            final hasCuentas = accountState is AccountsLoaded &&
+                accountState.accounts.any((a) => a.isActive);
+
+            return FloatingActionButton.extended(
+              onPressed: () async {
+                if (!hasCuentas) {
+                  final userBloc = context.read<UserBloc>(); // Capture
+                  final accountBloc = context.read<AccountBloc>(); // Capture
+                  final userState = userBloc.state;
+
+                  if (userState is UserLoaded) {
+                    final result =
+                        await Navigator.of(context).push<Map<String, dynamic>>(
+                      MaterialPageRoute(
+                        builder: (_) => CreateAccountScreen(
+                          currency: userState.user.currency,
+                        ),
+                      ),
+                    );
+
+                    if (result != null && context.mounted) {
+                      // Crear la cuenta con los datos retornados
+                      // ignore: use_build_context_synchronously
+                      accountBloc.add(
+                        CreateAccountEvent(
+                          userId: userState.user.id!,
+                          name: result['name'] as String,
+                          type: result['type'] as String,
+                          initialBalance: result['initialBalance'] as double,
+                          currency: result['currency'] as String,
+                          icon: result['icon'] as String,
+                          color: result['color'] as String,
+                        ),
+                      );
+                    }
+                  }
+                } else {
+                  // Navegar a crear transacción
+                  final userBloc = context.read<UserBloc>();
+                  final result = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider.value(
+                        value: userBloc,
+                        child: const CreateTransactionScreen(),
+                      ),
+                    ),
+                  );
+
+                  if (result == true && mounted) {
+                    _refreshData();
+                  }
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: Text(hasCuentas ? 'Nueva Transacción' : 'Crear Cuenta'),
             );
           },
-          key: const Key('home_fab'),
-          icon: const Icon(Icons.add),
-          label: const Text('Nueva Transacción'),
         ),
       ),
     );

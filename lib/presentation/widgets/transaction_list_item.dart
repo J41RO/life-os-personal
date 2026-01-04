@@ -7,49 +7,15 @@ class TransactionListItem extends StatelessWidget {
   /// The transaction entity
   final TransactionEntity transaction;
 
+  /// The currency symbol to display
+  final String currency;
+
   /// Constructor
   const TransactionListItem({
     super.key,
     required this.transaction,
+    this.currency = 'COP',
   });
-
-  IconData _getTransactionIcon(String type) {
-    switch (type.toLowerCase()) {
-      case 'expense':
-        return Icons.remove_circle_outline;
-      case 'income':
-        return Icons.add_circle_outline;
-      case 'transfer':
-        return Icons.swap_horiz;
-      default:
-        return Icons.circle_outlined;
-    }
-  }
-
-  Color _getTransactionColor(String type) {
-    switch (type.toLowerCase()) {
-      case 'expense':
-        return Colors.red;
-      case 'income':
-        return Colors.green;
-      case 'transfer':
-        return Colors.blue;
-      default:
-        return Colors.grey;
-    }
-  }
-
-  String _formatCurrency(double amount) {
-    try {
-      final formatter = NumberFormat.currency(
-        symbol: '',
-        decimalDigits: 0,
-      );
-      return formatter.format(amount);
-    } catch (e) {
-      return amount.toStringAsFixed(0);
-    }
-  }
 
   String _formatDate(DateTime date) {
     final now = DateTime.now();
@@ -66,35 +32,84 @@ class TransactionListItem extends StatelessWidget {
     }
   }
 
+  IconData _getIcon() {
+    switch (transaction.type) {
+      case 'expense':
+        return Icons.trending_down;
+      case 'income':
+        return Icons.trending_up;
+      case 'transfer':
+        return Icons.sync_alt;
+      default:
+        return Icons.attach_money;
+    }
+  }
+
+  Color _getColor() {
+    switch (transaction.type) {
+      case 'expense':
+        return Colors.red;
+      case 'income':
+        return Colors.green;
+      case 'transfer':
+        return Colors.blue;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  String _formatAmount(double amount) {
+    final formatter = NumberFormat.currency(
+      symbol: '',
+      decimalDigits: 0,
+    );
+    final prefix = transaction.type == 'expense' ? '-' : '+';
+    return '$prefix${formatter.format(amount)} $currency';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final color = _getTransactionColor(transaction.type);
-    final isExpense = transaction.type.toLowerCase() == 'expense';
-
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: color.withOpacity(0.1),
-          child: Icon(
-            _getTransactionIcon(transaction.type),
-            color: color,
-          ),
+          backgroundColor: _getColor().withValues(alpha: 0.1),
+          child: Icon(_getIcon(), color: _getColor()),
         ),
         title: Text(
-          transaction.description ?? 'Transacción',
+          transaction.notes?.isNotEmpty == true
+              ? transaction.notes!
+              : _getDefaultTitle(),
           style: const TextStyle(fontWeight: FontWeight.w500),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text(_formatDate(transaction.transactionDate)),
+        subtitle: Text(
+          _formatDate(transaction.transactionDate),
+          style: const TextStyle(fontSize: 12),
+        ),
         trailing: Text(
-          '${isExpense ? '-' : '+'}\$${_formatCurrency(transaction.amount)}',
+          _formatAmount(transaction.amount),
           style: TextStyle(
-            fontSize: 16,
             fontWeight: FontWeight.bold,
-            color: color,
+            color: _getColor(),
+            fontSize: 16,
           ),
         ),
       ),
     );
+  }
+
+  String _getDefaultTitle() {
+    switch (transaction.type) {
+      case 'expense':
+        return 'Gasto';
+      case 'income':
+        return 'Ingreso';
+      case 'transfer':
+        return 'Transferencia';
+      default:
+        return 'Transacción';
+    }
   }
 }

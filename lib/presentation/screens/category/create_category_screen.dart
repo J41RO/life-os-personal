@@ -254,9 +254,8 @@ class _CreateCategoryViewState extends State<CreateCategoryView> {
             );
 
             Future.delayed(const Duration(milliseconds: 500), () {
-              if (mounted) {
-                Navigator.of(context).pop(true);
-              }
+              if (!context.mounted) return;
+              Navigator.of(context).pop(true);
             });
           } else if (state is CategoryError) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -279,7 +278,7 @@ class _CreateCategoryViewState extends State<CreateCategoryView> {
                 children: [
                   if (isSubcategory)
                     Card(
-                      color: Colors.blue.withOpacity(0.1),
+                      color: Colors.blue.withValues(alpha: 0.1),
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Row(
@@ -375,7 +374,8 @@ class _CreateCategoryViewState extends State<CreateCategoryView> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: _hexToColor(_selectedColor).withOpacity(0.2),
+                          color: _hexToColor(_selectedColor)
+                              .withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -445,12 +445,13 @@ class _CreateCategoryViewState extends State<CreateCategoryView> {
                           child: Container(
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? _hexToColor(_selectedColor).withOpacity(0.2)
+                                  ? _hexToColor(_selectedColor)
+                                      .withValues(alpha: 0.2)
                                   : Colors.transparent,
                               border: Border.all(
                                 color: isSelected
                                     ? _hexToColor(_selectedColor)
-                                    : Colors.grey.withOpacity(0.3),
+                                    : Colors.grey.withValues(alpha: 0.3),
                                 width: 2,
                               ),
                               borderRadius: BorderRadius.circular(8),

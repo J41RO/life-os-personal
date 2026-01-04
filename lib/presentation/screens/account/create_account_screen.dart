@@ -166,6 +166,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
               // Tipo de cuenta
               DropdownButtonFormField<String>(
                 key: const Key('create_account_type'),
+                // ignore: deprecated_member_use
                 value: _selectedType,
                 decoration: const InputDecoration(
                   labelText: 'Tipo de cuenta',
@@ -253,7 +254,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: _hexToColor(_selectedColor).withOpacity(0.1),
+                      color: _hexToColor(_selectedColor).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
