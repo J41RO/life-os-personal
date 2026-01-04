@@ -37,6 +37,7 @@ import '../../domain/usecases/budget/check_budget_alert_usecase.dart';
 import '../../domain/usecases/budget/deactivate_budget_usecase.dart';
 import '../../presentation/bloc/user/user_bloc.dart';
 import '../../presentation/bloc/account/account_bloc.dart';
+import '../../presentation/bloc/category/category_bloc.dart';
 import '../../presentation/bloc/transaction/transaction_bloc.dart';
 import '../../presentation/bloc/budget/budget_bloc.dart';
 
@@ -61,6 +62,15 @@ Future<void> init() async {
       updateAccountBalance: sl(),
       getTotalBalance: sl(),
       deactivateAccount: sl(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => CategoryBloc(
+      createCategory: sl(),
+      getUserCategories: sl(),
+      getCategoryHierarchy: sl(),
+      deactivateCategory: sl(),
     ),
   );
 

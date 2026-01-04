@@ -49,7 +49,8 @@ class CreateCategoryUseCase {
         final nameExists = categories.any(
           (cat) =>
               cat.name.toLowerCase() == name.trim().toLowerCase() &&
-              cat.type == type,
+              cat.type == type &&
+              cat.isActive, // Sólo validar contra categorías activas
         );
 
         if (nameExists) {

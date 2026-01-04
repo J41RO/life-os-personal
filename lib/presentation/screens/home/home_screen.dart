@@ -15,6 +15,7 @@ import '../../widgets/account_card.dart';
 import '../../widgets/month_summary_card.dart';
 import '../../widgets/transaction_list_item.dart';
 import '../account/create_account_screen.dart';
+import '../category/categories_list_screen.dart';
 
 /// Main Dashboard Screen
 class HomeScreen extends StatelessWidget {
@@ -110,6 +111,21 @@ class _HomeViewState extends State<HomeView> {
             },
           ),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.category),
+              onPressed: () {
+                final userBloc = context.read<UserBloc>();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => BlocProvider.value(
+                      value: userBloc,
+                      child: const CategoriesListScreen(),
+                    ),
+                  ),
+                );
+              },
+              tooltip: 'Categorías',
+            ),
             IconButton(
               icon: const Icon(Icons.settings),
               onPressed: () {
