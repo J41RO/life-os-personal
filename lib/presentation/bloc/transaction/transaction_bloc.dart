@@ -205,6 +205,18 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           status: TransactionStatus.success,
           transactions: transactions,
         ));
+
+        // Calcular gastos e ingresos del mes
+        add(CalculateMonthlyExpensesEvent(
+          userId: event.userId,
+          year: event.year,
+          month: event.month,
+        ));
+        add(CalculateMonthlyIncomeEvent(
+          userId: event.userId,
+          year: event.year,
+          month: event.month,
+        ));
       },
     );
   }

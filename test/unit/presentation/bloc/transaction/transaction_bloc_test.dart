@@ -53,6 +53,19 @@ void main() {
     mockCalculateMonthlyIncome = MockCalculateMonthlyIncomeUseCase();
     mockTransactionRepository = MockTransactionRepository();
 
+    // Default stubs to prevent MissingStubError in tests that trigger calculations implicitly
+    when(mockCalculateMonthlyExpenses.call(
+      userId: anyNamed('userId'),
+      year: anyNamed('year'),
+      month: anyNamed('month'),
+    )).thenAnswer((_) async => const Right(0.0));
+
+    when(mockCalculateMonthlyIncome.call(
+      userId: anyNamed('userId'),
+      year: anyNamed('year'),
+      month: anyNamed('month'),
+    )).thenAnswer((_) async => const Right(0.0));
+
     bloc = TransactionBloc(
       createExpense: mockCreateExpense,
       createIncome: mockCreateIncome,
@@ -143,6 +156,18 @@ void main() {
             year: anyNamed('year'),
             month: anyNamed('month'),
           )).thenAnswer((_) async => Right([testTransaction]));
+
+          when(mockCalculateMonthlyExpenses.call(
+            userId: anyNamed('userId'),
+            year: anyNamed('year'),
+            month: anyNamed('month'),
+          )).thenAnswer((_) async => const Right(100.0));
+
+          when(mockCalculateMonthlyIncome.call(
+            userId: anyNamed('userId'),
+            year: anyNamed('year'),
+            month: anyNamed('month'),
+          )).thenAnswer((_) async => const Right(200.0));
           return bloc;
         },
         act: (bloc) => bloc.add(const GetMonthlyTransactionsEvent(
@@ -150,11 +175,23 @@ void main() {
           year: 2025,
           month: 1,
         )),
+        wait: const Duration(milliseconds: 500),
         expect: () => [
           const TransactionState(status: TransactionStatus.loading),
           TransactionState(
             status: TransactionStatus.success,
             transactions: [testTransaction],
+          ),
+          TransactionState(
+            status: TransactionStatus.success,
+            transactions: [testTransaction],
+            monthlyExpenses: 100.0,
+          ),
+          TransactionState(
+            status: TransactionStatus.success,
+            transactions: [testTransaction],
+            monthlyExpenses: 100.0,
+            monthlyIncome: 200.0,
           ),
         ],
       );
