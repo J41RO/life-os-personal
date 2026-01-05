@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'dart:io' show Platform;
 import 'core/di/injection_container.dart' as di;
 import 'presentation/screens/splash/splash_screen.dart';
@@ -15,6 +16,9 @@ void main() async {
 
   // Initialize dependency injection
   await di.init();
+
+  // Initialize date formatting
+  await initializeDateFormatting('es', null);
 
   runApp(const MyApp());
 }

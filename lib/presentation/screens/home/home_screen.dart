@@ -16,6 +16,7 @@ import '../../widgets/month_summary_card.dart';
 import '../../widgets/transaction_list_item.dart';
 import '../account/create_account_screen.dart';
 import '../category/categories_list_screen.dart';
+import '../transaction/transactions_list_screen.dart';
 import '../transaction/create_transaction_screen.dart';
 
 /// Main Dashboard Screen
@@ -357,11 +358,19 @@ class _HomeViewState extends State<HomeView> {
                     ),
                     TextButton(
                       onPressed: () {
-                        // TODO: Ver todas las transacciones
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content:
-                                Text('Lista de transacciones próximamente'),
+                        // Capture existing Blocs to pass to the new route
+                        final userBloc = context.read<UserBloc>();
+                        final transactionBloc = context.read<TransactionBloc>();
+
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => MultiBlocProvider(
+                              providers: [
+                                BlocProvider.value(value: userBloc),
+                                BlocProvider.value(value: transactionBloc),
+                              ],
+                              child: const TransactionsListScreen(),
+                            ),
                           ),
                         );
                       },
