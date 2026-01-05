@@ -18,6 +18,7 @@ import '../account/create_account_screen.dart';
 import '../category/categories_list_screen.dart';
 import '../transaction/transactions_list_screen.dart';
 import '../transaction/create_transaction_screen.dart';
+import '../settings/settings_screen.dart';
 
 /// Main Dashboard Screen
 class HomeScreen extends StatelessWidget {
@@ -131,9 +132,14 @@ class _HomeViewState extends State<HomeView> {
             IconButton(
               icon: const Icon(Icons.settings),
               onPressed: () {
-                // TODO: Ir a settings
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Settings próximamente')),
+                final userBloc = context.read<UserBloc>();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => BlocProvider.value(
+                      value: userBloc,
+                      child: const SettingsScreen(),
+                    ),
+                  ),
                 );
               },
             ),
