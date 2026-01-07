@@ -10,6 +10,8 @@ import 'package:personal_finance/domain/usecases/account/get_user_accounts_useca
 import 'package:personal_finance/domain/usecases/account/update_account_balance_usecase.dart';
 import 'package:personal_finance/domain/usecases/account/get_total_balance_usecase.dart';
 import 'package:personal_finance/domain/usecases/account/deactivate_account_usecase.dart';
+import 'package:personal_finance/domain/usecases/account/update_account_usecase.dart';
+import 'package:personal_finance/domain/usecases/account/delete_account_usecase.dart';
 import 'package:personal_finance/presentation/bloc/account/account_bloc.dart';
 import 'package:personal_finance/presentation/bloc/account/account_event.dart';
 import 'package:personal_finance/presentation/bloc/account/account_state.dart';
@@ -22,6 +24,8 @@ import 'account_bloc_test.mocks.dart';
   UpdateAccountBalanceUseCase,
   GetTotalBalanceUseCase,
   DeactivateAccountUseCase,
+  UpdateAccountUseCase,
+  DeleteAccountUseCase,
 ])
 void main() {
   late AccountBloc bloc;
@@ -30,6 +34,8 @@ void main() {
   late MockUpdateAccountBalanceUseCase mockUpdateAccountBalance;
   late MockGetTotalBalanceUseCase mockGetTotalBalance;
   late MockDeactivateAccountUseCase mockDeactivateAccount;
+  late MockUpdateAccountUseCase mockUpdateAccount;
+  late MockDeleteAccountUseCase mockDeleteAccount;
 
   setUp(() {
     mockCreateAccount = MockCreateAccountUseCase();
@@ -37,6 +43,8 @@ void main() {
     mockUpdateAccountBalance = MockUpdateAccountBalanceUseCase();
     mockGetTotalBalance = MockGetTotalBalanceUseCase();
     mockDeactivateAccount = MockDeactivateAccountUseCase();
+    mockUpdateAccount = MockUpdateAccountUseCase();
+    mockDeleteAccount = MockDeleteAccountUseCase();
 
     bloc = AccountBloc(
       createAccount: mockCreateAccount,
@@ -44,6 +52,8 @@ void main() {
       updateAccountBalance: mockUpdateAccountBalance,
       getTotalBalance: mockGetTotalBalance,
       deactivateAccount: mockDeactivateAccount,
+      updateAccount: mockUpdateAccount,
+      deleteAccount: mockDeleteAccount,
     );
   });
 
@@ -194,6 +204,60 @@ void main() {
         expect: () => [
           const AccountLoading(),
           AccountDeactivated(testAccount),
+        ],
+      );
+    });
+
+    group('UpdateAccountEvent', () {
+      blocTest<AccountBloc, AccountState>(
+        'should emit [AccountLoading, AccountUpdated, AccountLoading, AccountsLoaded] on success',
+        build: () {
+          when(mockUpdateAccount.call(any))
+              .thenAnswer((_) async => Right(testAccount));
+
+          when(mockGetUserAccounts.call(
+            userId: anyNamed('userId'),
+            activeOnly: anyNamed('activeOnly'),
+          )).thenAnswer((_) async => Right([testAccount]));
+
+          return bloc;
+        },
+        act: (bloc) => bloc.add(UpdateAccountEvent(
+          account: testAccount,
+          userId: 1,
+        )),
+        expect: () => [
+          const AccountLoading(),
+          AccountUpdated(testAccount),
+          const AccountLoading(),
+          AccountsLoaded([testAccount]),
+        ],
+      );
+    });
+
+    group('DeleteAccountEvent', () {
+      blocTest<AccountBloc, AccountState>(
+        'should emit [AccountLoading, AccountDeleted, AccountLoading, AccountsLoaded] on success',
+        build: () {
+          when(mockDeleteAccount.call(any))
+              .thenAnswer((_) async => const Right(null));
+
+          when(mockGetUserAccounts.call(
+            userId: anyNamed('userId'),
+            activeOnly: anyNamed('activeOnly'),
+          )).thenAnswer((_) async => Right([testAccount]));
+
+          return bloc;
+        },
+        act: (bloc) => bloc.add(const DeleteAccountEvent(
+          accountId: 1,
+          userId: 1,
+        )),
+        expect: () => [
+          const AccountLoading(),
+          const AccountDeleted(),
+          const AccountLoading(),
+          AccountsLoaded([testAccount]),
         ],
       );
     });

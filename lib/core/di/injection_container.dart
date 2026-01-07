@@ -19,6 +19,8 @@ import '../../domain/usecases/account/get_user_accounts_usecase.dart';
 import '../../domain/usecases/account/update_account_balance_usecase.dart';
 import '../../domain/usecases/account/get_total_balance_usecase.dart';
 import '../../domain/usecases/account/deactivate_account_usecase.dart';
+import '../../domain/usecases/account/update_account_usecase.dart';
+import '../../domain/usecases/account/delete_account_usecase.dart';
 import '../../domain/usecases/category/create_category_usecase.dart';
 import '../../domain/usecases/category/get_user_categories_usecase.dart';
 import '../../domain/usecases/category/get_category_hierarchy_usecase.dart';
@@ -64,6 +66,8 @@ Future<void> init() async {
       updateAccountBalance: sl(),
       getTotalBalance: sl(),
       deactivateAccount: sl(),
+      updateAccount: sl(),
+      deleteAccount: sl(),
     ),
   );
 
@@ -112,6 +116,8 @@ Future<void> init() async {
   sl.registerLazySingleton(() => UpdateAccountBalanceUseCase(sl()));
   sl.registerLazySingleton(() => GetTotalBalanceUseCase(sl()));
   sl.registerLazySingleton(() => DeactivateAccountUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateAccountUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteAccountUseCase(sl()));
 
   //! Use cases - Category
   sl.registerLazySingleton(() => CreateCategoryUseCase(sl()));

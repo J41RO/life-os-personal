@@ -15,12 +15,16 @@ import 'package:personal_finance/domain/usecases/account/create_account_usecase.
     as _i4;
 import 'package:personal_finance/domain/usecases/account/deactivate_account_usecase.dart'
     as _i11;
+import 'package:personal_finance/domain/usecases/account/delete_account_usecase.dart'
+    as _i13;
 import 'package:personal_finance/domain/usecases/account/get_total_balance_usecase.dart'
     as _i10;
 import 'package:personal_finance/domain/usecases/account/get_user_accounts_usecase.dart'
     as _i8;
 import 'package:personal_finance/domain/usecases/account/update_account_balance_usecase.dart'
     as _i9;
+import 'package:personal_finance/domain/usecases/account/update_account_usecase.dart'
+    as _i12;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -302,4 +306,78 @@ class MockDeactivateAccountUseCase extends _i1.Mock
           ),
         )),
       ) as _i5.Future<_i3.Either<_i6.Failure, _i7.AccountEntity>>);
+}
+
+/// A class which mocks [UpdateAccountUseCase].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockUpdateAccountUseCase extends _i1.Mock
+    implements _i12.UpdateAccountUseCase {
+  MockUpdateAccountUseCase() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i2.AccountRepository get repository => (super.noSuchMethod(
+        Invocation.getter(#repository),
+        returnValue: _FakeAccountRepository_0(
+          this,
+          Invocation.getter(#repository),
+        ),
+      ) as _i2.AccountRepository);
+
+  @override
+  _i5.Future<_i3.Either<_i6.Failure, _i7.AccountEntity>> call(
+          _i7.AccountEntity? account) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #call,
+          [account],
+        ),
+        returnValue:
+            _i5.Future<_i3.Either<_i6.Failure, _i7.AccountEntity>>.value(
+                _FakeEither_1<_i6.Failure, _i7.AccountEntity>(
+          this,
+          Invocation.method(
+            #call,
+            [account],
+          ),
+        )),
+      ) as _i5.Future<_i3.Either<_i6.Failure, _i7.AccountEntity>>);
+}
+
+/// A class which mocks [DeleteAccountUseCase].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockDeleteAccountUseCase extends _i1.Mock
+    implements _i13.DeleteAccountUseCase {
+  MockDeleteAccountUseCase() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i2.AccountRepository get repository => (super.noSuchMethod(
+        Invocation.getter(#repository),
+        returnValue: _FakeAccountRepository_0(
+          this,
+          Invocation.getter(#repository),
+        ),
+      ) as _i2.AccountRepository);
+
+  @override
+  _i5.Future<_i3.Either<_i6.Failure, void>> call(int? accountId) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #call,
+          [accountId],
+        ),
+        returnValue: _i5.Future<_i3.Either<_i6.Failure, void>>.value(
+            _FakeEither_1<_i6.Failure, void>(
+          this,
+          Invocation.method(
+            #call,
+            [accountId],
+          ),
+        )),
+      ) as _i5.Future<_i3.Either<_i6.Failure, void>>);
 }

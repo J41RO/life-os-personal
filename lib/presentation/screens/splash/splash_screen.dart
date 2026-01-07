@@ -69,18 +69,32 @@ class SplashView extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                const Spacer(),
                 Icon(
-                  Icons.rocket_launch,
+                  Icons
+                      .account_balance_wallet, // Updated icon to be more finance-related
                   size: 100,
                   color: Theme.of(context).colorScheme.primary,
                 ),
                 const SizedBox(height: 24),
                 const Text(
-                  'MisFinanzas Personal',
+                  'Life OS Finance Personal',
                   style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
                 const CircularProgressIndicator(),
+                const Spacer(),
+                const Text(
+                  'by MeStocker',
+                  style: TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'v1.0.0',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 24),
               ],
             ),
           );

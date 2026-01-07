@@ -15,6 +15,7 @@ import '../../widgets/account_card.dart';
 import '../../widgets/month_summary_card.dart';
 import '../../widgets/transaction_list_item.dart';
 import '../account/create_account_screen.dart';
+import '../account/account_details_screen.dart'; // Added
 import '../category/categories_list_screen.dart';
 import '../transaction/transactions_list_screen.dart';
 import '../transaction/create_transaction_screen.dart';
@@ -23,6 +24,7 @@ import '../settings/settings_screen.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/category/category_bloc.dart';
 import '../../../domain/entities/transaction_entity.dart';
+import '../../../domain/entities/account_entity.dart'; // Added
 import '../budget/budgets_list_screen.dart';
 
 /// Main Dashboard Screen
@@ -270,45 +272,8 @@ class _HomeViewState extends State<HomeView> {
                                 const SizedBox(height: 16),
                                 ElevatedButton.icon(
                                   key: const Key('home_empty_create_btn'),
-                                  onPressed: () async {
-                                    final userState =
-                                        context.read<UserBloc>().state;
-                                    final currency = userState is UserLoaded
-                                        ? userState.user.currency
-                                        : 'COP';
-
-                                    final result = await Navigator.of(context)
-                                        .push<Map<String, dynamic>>(
-                                      MaterialPageRoute(
-                                        builder: (_) => CreateAccountScreen(
-                                            currency: currency),
-                                      ),
-                                    );
-
-                                    if (result != null && context.mounted) {
-                                      // Crear la cuenta con los datos retornados
-                                      // ignore: use_build_context_synchronously
-                                      final userState =
-                                          context.read<UserBloc>().state;
-                                      if (userState is UserLoaded) {
-                                        context.read<AccountBloc>().add(
-                                              CreateAccountEvent(
-                                                userId: userState.user.id!,
-                                                name: result['name'] as String,
-                                                type: result['type'] as String,
-                                                initialBalance:
-                                                    result['initialBalance']
-                                                        as double,
-                                                currency: result['currency']
-                                                    as String,
-                                                icon: result['icon'] as String,
-                                                color:
-                                                    result['color'] as String,
-                                              ),
-                                            );
-                                      }
-                                    }
-                                  },
+                                  onPressed: () =>
+                                      _navigateToCreateAccount(context),
                                   icon: const Icon(Icons.add),
                                   label: const Text('Crear Cuenta'),
                                 ),
@@ -325,7 +290,11 @@ class _HomeViewState extends State<HomeView> {
                           itemCount: state.accounts.length,
                           itemBuilder: (context, index) {
                             final account = state.accounts[index];
-                            return AccountCard(account: account);
+                            return GestureDetector(
+                              onTap: () =>
+                                  _navigateToAccountDetails(context, account),
+                              child: AccountCard(account: account),
+                            );
                           },
                         ),
                       );
@@ -479,36 +448,7 @@ class _HomeViewState extends State<HomeView> {
             return FloatingActionButton.extended(
               onPressed: () async {
                 if (!hasCuentas) {
-                  final userBloc = context.read<UserBloc>(); // Capture
-                  final accountBloc = context.read<AccountBloc>(); // Capture
-                  final userState = userBloc.state;
-
-                  if (userState is UserLoaded) {
-                    final result =
-                        await Navigator.of(context).push<Map<String, dynamic>>(
-                      MaterialPageRoute(
-                        builder: (_) => CreateAccountScreen(
-                          currency: userState.user.currency,
-                        ),
-                      ),
-                    );
-
-                    if (result != null && context.mounted) {
-                      // Crear la cuenta con los datos retornados
-                      // ignore: use_build_context_synchronously
-                      accountBloc.add(
-                        CreateAccountEvent(
-                          userId: userState.user.id!,
-                          name: result['name'] as String,
-                          type: result['type'] as String,
-                          initialBalance: result['initialBalance'] as double,
-                          currency: result['currency'] as String,
-                          icon: result['icon'] as String,
-                          color: result['color'] as String,
-                        ),
-                      );
-                    }
-                  }
+                  await _navigateToCreateAccount(context);
                 } else {
                   // Navegar a crear transacción
                   final userBloc = context.read<UserBloc>();
@@ -533,6 +473,64 @@ class _HomeViewState extends State<HomeView> {
         ),
       ),
     );
+  }
+
+  Future<void> _navigateToCreateAccount(BuildContext context) async {
+    final userBloc = context.read<UserBloc>();
+    final accountBloc = context.read<AccountBloc>();
+    final userState = userBloc.state;
+
+    if (userState is UserLoaded) {
+      final result = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => BlocProvider.value(
+            value: accountBloc,
+            child: CreateAccountScreen(
+              currency: userState.user.currency,
+              userId: userState.user.id!,
+            ),
+          ),
+        ),
+      );
+
+      if (result == true && mounted) {
+        // Refresh handled by CreateAccountScreen dispatching event?
+        // CreateAccountScreen dispatches CreateAccountEvent.
+        // AccountBloc handles it and emits AccountCreated.
+        // It then usually should emit AccountsLoaded?
+        // Checking AccountBloc logic: _onUpdateAccount -> emits AccountUpdated -> emits GetUserAccountsEvent.
+        // _onCreateAccount (from before) -> emits AccountCreated -> Triggers reloading?
+        // Let's check AccountBloc logic again later if needed.
+        // Assuming it works like Update.
+        // But refreshing Home Data (Transactions etc) might be needed?
+        // Yes home might need refresh.
+        _refreshData();
+      }
+    }
+  }
+
+  Future<void> _navigateToAccountDetails(
+      BuildContext context, AccountEntity account) async {
+    final accountBloc = context.read<AccountBloc>();
+    final userBloc = context.read<UserBloc>();
+
+    // We pass UserBloc as well if needed, but AccountDetails mainly needs AccountBloc.
+    // However, if we edit, we might need other things?
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: accountBloc),
+            BlocProvider.value(value: userBloc),
+          ],
+          child: AccountDetailsScreen(account: account),
+        ),
+      ),
+    );
+
+    if (mounted) {
+      _refreshData();
+    }
   }
 
   Future<void> _navigateToDetails(

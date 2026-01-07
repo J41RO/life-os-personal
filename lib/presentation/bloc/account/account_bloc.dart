@@ -4,6 +4,8 @@ import '../../../domain/usecases/account/get_user_accounts_usecase.dart';
 import '../../../domain/usecases/account/update_account_balance_usecase.dart';
 import '../../../domain/usecases/account/get_total_balance_usecase.dart';
 import '../../../domain/usecases/account/deactivate_account_usecase.dart';
+import '../../../domain/usecases/account/update_account_usecase.dart';
+import '../../../domain/usecases/account/delete_account_usecase.dart';
 import 'account_event.dart';
 import 'account_state.dart';
 
@@ -24,6 +26,12 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
   /// Deactivate account use case
   final DeactivateAccountUseCase deactivateAccount;
 
+  /// Update account use case
+  final UpdateAccountUseCase updateAccount;
+
+  /// Delete account use case
+  final DeleteAccountUseCase deleteAccount;
+
   /// Constructor
   AccountBloc({
     required this.createAccount,
@@ -31,12 +39,16 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     required this.updateAccountBalance,
     required this.getTotalBalance,
     required this.deactivateAccount,
+    required this.updateAccount,
+    required this.deleteAccount,
   }) : super(const AccountInitial()) {
     on<GetUserAccountsEvent>(_onGetUserAccounts);
     on<CreateAccountEvent>(_onCreateAccount);
     on<UpdateAccountBalanceEvent>(_onUpdateAccountBalance);
     on<GetTotalBalanceEvent>(_onGetTotalBalance);
     on<DeactivateAccountEvent>(_onDeactivateAccount);
+    on<UpdateAccountEvent>(_onUpdateAccount);
+    on<DeleteAccountEvent>(_onDeleteAccount);
   }
 
   Future<void> _onGetUserAccounts(
@@ -126,6 +138,40 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
     result.fold(
       (failure) => emit(AccountError(failure.message)),
       (account) => emit(AccountDeactivated(account)),
+    );
+  }
+
+  Future<void> _onUpdateAccount(
+    UpdateAccountEvent event,
+    Emitter<AccountState> emit,
+  ) async {
+    emit(const AccountLoading());
+
+    final result = await updateAccount(event.account);
+
+    result.fold(
+      (failure) => emit(AccountError(failure.message)),
+      (account) {
+        emit(AccountUpdated(account));
+        add(GetUserAccountsEvent(userId: event.userId));
+      },
+    );
+  }
+
+  Future<void> _onDeleteAccount(
+    DeleteAccountEvent event,
+    Emitter<AccountState> emit,
+  ) async {
+    emit(const AccountLoading());
+
+    final result = await deleteAccount(event.accountId);
+
+    result.fold(
+      (failure) => emit(AccountError(failure.message)),
+      (_) {
+        emit(const AccountDeleted());
+        add(GetUserAccountsEvent(userId: event.userId));
+      },
     );
   }
 }

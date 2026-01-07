@@ -1,39 +1,114 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/di/injection_container.dart';
+// import '../../../core/di/injection_container.dart'; // Removed unused import
 import '../../bloc/account/account_bloc.dart';
+import '../../bloc/account/account_event.dart';
+import '../../bloc/account/account_state.dart';
+import '../../../domain/entities/account_entity.dart';
 
-/// Screen for creating a new account
-/// Screen for creating a new account
+/// Screen for creating or editing an account
 class CreateAccountScreen extends StatelessWidget {
-  /// The currency code to use
+  /// The currency code
   final String currency;
+
+  /// Account to edit (if any)
+  final AccountEntity? accountToEdit;
+
+  /// Whether we are in edit mode
+  final bool isEditMode;
+
+  /// User ID is required for creating an account if not in edit mode
+  final int? userId;
 
   /// Constructor
   const CreateAccountScreen({
     super.key,
     required this.currency,
+    this.accountToEdit,
+    this.isEditMode = false,
+    this.userId,
   });
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<AccountBloc>(),
-      child: CreateAccountView(currency: currency),
+    // If logic: If we have an existing bloc (from provider), use it.
+    // However, since we might navigate from Home (new bloc via factory) or Details (existing),
+    // and we want to perform operations.
+    // The safest way is to wrap in BlocConsumer.
+    // If navigating from Home, no AccountBloc is passed in the context by default unless we wrap it.
+    // HomeScreen currently wraps specific routes.
+    // We will assume the parent provides the Bloc. Or we provide one.
+    // Ideally, HomeScreen should provide the Main AccountBloc.
+    // If not provided, we create one (but that won't update the list in Home automatically unless we return true).
+
+    // Check if AccountBloc is available in context
+    try {
+      context.read<AccountBloc>();
+    } catch (_) {
+      // If not available, we should probably wrap it.
+      // But we can't wrap "this" inside "this".
+      // The caller is responsible for providing the Bloc.
+      // HomeScreen generally provides it via MultiBlocProvider at root?
+      // No, HomeScreen wraps HomeView in MultiBlocProvider.
+      // Navigation pushes a NEW route. The new route does NOT inherit the providers unless we pass them.
+      // So HomeScreen MUST pass the bloc.
+    }
+
+    return BlocConsumer<AccountBloc, AccountState>(
+      listener: (context, state) {
+        if (state is AccountCreated) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Cuenta creada exitosamente')),
+          );
+          Navigator.pop(context, true); // Return true to trigger refresh
+        } else if (state is AccountUpdated) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Cuenta actualizada exitosamente')),
+          );
+          Navigator.pop(context, true);
+        } else if (state is AccountError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        return CreateAccountView(
+          currency: currency,
+          accountToEdit: accountToEdit,
+          isEditMode: isEditMode,
+          userId: userId,
+        );
+      },
     );
   }
 }
 
-/// View content for Create Account
+/// View content for Create/Edit Account
 class CreateAccountView extends StatefulWidget {
   /// The currency code
   final String currency;
+
+  /// The account to edit (optional)
+  final AccountEntity? accountToEdit;
+
+  /// Whether we are in edit mode
+  final bool isEditMode;
+
+  /// The user ID (optional)
+  final int? userId;
 
   /// Constructor
   const CreateAccountView({
     super.key,
     required this.currency,
+    this.accountToEdit,
+    this.isEditMode = false,
+    this.userId,
   });
 
   @override
@@ -42,12 +117,12 @@ class CreateAccountView extends StatefulWidget {
 
 class _CreateAccountViewState extends State<CreateAccountView> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _balanceController = TextEditingController(text: '0');
+  late TextEditingController _nameController;
+  late TextEditingController _balanceController;
 
-  String _selectedType = 'bank';
-  String _selectedIcon = '🏦';
-  String _selectedColor = '#2196F3'; // Blue default
+  late String _selectedType;
+  late String _selectedIcon;
+  late String _selectedColor;
   late String _currency;
 
   final Map<String, String> _accountTypes = {
@@ -81,6 +156,22 @@ class _CreateAccountViewState extends State<CreateAccountView> {
   void initState() {
     super.initState();
     _currency = widget.currency;
+
+    if (widget.isEditMode && widget.accountToEdit != null) {
+      final account = widget.accountToEdit!;
+      _nameController = TextEditingController(text: account.name);
+      _balanceController = TextEditingController(
+          text: account.initialBalance.toStringAsFixed(0));
+      _selectedType = account.type;
+      _selectedIcon = account.icon ?? _accountIcons[account.type] ?? '🏦';
+      _selectedColor = account.color ?? '#2196F3';
+    } else {
+      _nameController = TextEditingController();
+      _balanceController = TextEditingController(text: '0');
+      _selectedType = 'bank';
+      _selectedIcon = '🏦';
+      _selectedColor = '#2196F3';
+    }
   }
 
   @override
@@ -90,40 +181,71 @@ class _CreateAccountViewState extends State<CreateAccountView> {
     super.dispose();
   }
 
-  void _createAccount() {
-    if (_formKey.currentState!.validate()) {
-      final navigator = Navigator.of(context);
+  Color _hexToColor(String hexString) {
+    try {
+      var hex = hexString.replaceFirst('#', '');
+      if (hex.length == 6) {
+        hex = 'FF$hex';
+      }
+      return Color(int.parse(hex, radix: 16));
+    } catch (e) {
+      return Colors.blue;
+    }
+  }
 
+  void _submitForm() {
+    if (_formKey.currentState!.validate()) {
       final balance = double.tryParse(
             _balanceController.text.replaceAll(',', ''),
           ) ??
           0;
 
-      // Retornar los datos para que HomeScreen cree la cuenta
-      navigator.pop({
-        'name': _nameController.text.trim(),
-        'type': _selectedType,
-        'initialBalance': balance,
-        'currency': _currency,
-        'icon': _selectedIcon,
-        'color': _selectedColor,
-      });
-    }
-  }
+      if (widget.isEditMode && widget.accountToEdit != null) {
+        // Edit Mode
+        final updatedAccount = widget.accountToEdit!.copyWith(
+          name: _nameController.text.trim(),
+          type: _selectedType,
+          initialBalance: balance,
+          icon: _selectedIcon,
+          color: _selectedColor,
+          // Currency usually not changeable
+        );
+        context.read<AccountBloc>().add(
+              UpdateAccountEvent(
+                account: updatedAccount,
+                userId: widget.accountToEdit!.userId,
+              ),
+            );
+      } else {
+        // Create Mode
+        if (widget.userId == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text('Error: User ID required for creation')),
+          );
+          return;
+        }
 
-  Color _hexToColor(String hexString) {
-    var hex = hexString.replaceFirst('#', '');
-    if (hex.length == 6) {
-      hex = 'FF$hex';
+        context.read<AccountBloc>().add(
+              CreateAccountEvent(
+                userId: widget.userId!,
+                name: _nameController.text.trim(),
+                type: _selectedType,
+                initialBalance: balance,
+                currency: widget.currency,
+                icon: _selectedIcon,
+                color: _selectedColor,
+              ),
+            );
+      }
     }
-    return Color(int.parse(hex, radix: 16));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nueva Cuenta'),
+        title: Text(widget.isEditMode ? 'Editar Cuenta' : 'Nueva Cuenta'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -212,6 +334,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,
                 ],
+                // Enabled even in Edit Mode as per requirement
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Por favor ingresa el balance inicial';
@@ -308,21 +431,24 @@ class _CreateAccountViewState extends State<CreateAccountView> {
               ),
               const SizedBox(height: 32),
 
-              // Botón crear
-              ElevatedButton(
-                key: const Key('create_account_submit'),
-                onPressed: _createAccount,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+              // Botón crear/guardar
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  key: const Key('create_account_submit'),
+                  onPressed: _submitForm,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
-                ),
-                child: const Text(
-                  'CREAR CUENTA',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                  child: Text(
+                    widget.isEditMode ? 'GUARDAR CAMBIOS' : 'CREAR CUENTA',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),

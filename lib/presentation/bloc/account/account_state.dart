@@ -93,3 +93,21 @@ class AccountError extends AccountState {
   @override
   List<Object?> get props => [message];
 }
+
+/// State when account is updated
+class AccountUpdated extends AccountState {
+  /// The updated account
+  final AccountEntity account;
+
+  /// Constructor
+  const AccountUpdated(this.account);
+
+  @override
+  List<Object?> get props => [account];
+}
+
+/// State when account is deleted
+class AccountDeleted extends AccountState {
+  /// Constructor
+  const AccountDeleted();
+}

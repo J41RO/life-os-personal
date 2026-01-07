@@ -108,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       // TODO: Implementar exportación real de datos
       final data = {
-        'version': '0.7.8',
+        'version': '1.0.0',
         'exportDate': DateTime.now().toIso8601String(),
         'currency': _selectedCurrency,
         'message': 'Export feature - Coming soon',
@@ -300,7 +300,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingCard(
             icon: Icons.info,
             title: 'Versión',
-            subtitle: 'v0.7.8',
+            subtitle: 'v1.0.0',
           ),
           const SizedBox(height: 8),
           _buildSettingCard(

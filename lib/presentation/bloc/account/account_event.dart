@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../domain/entities/account_entity.dart';
 
 /// Base class for Account events
 abstract class AccountEvent extends Equatable {
@@ -119,4 +120,40 @@ class DeactivateAccountEvent extends AccountEvent {
 
   @override
   List<Object?> get props => [accountId];
+}
+
+/// Event to update an account
+class UpdateAccountEvent extends AccountEvent {
+  /// The account to update
+  final AccountEntity account;
+
+  /// User ID for reloading
+  final int userId;
+
+  /// Constructor
+  const UpdateAccountEvent({
+    required this.account,
+    required this.userId,
+  });
+
+  @override
+  List<Object?> get props => [account, userId];
+}
+
+/// Event to delete an account
+class DeleteAccountEvent extends AccountEvent {
+  /// The ID of the account to delete
+  final int accountId;
+
+  /// User ID for reloading
+  final int userId;
+
+  /// Constructor
+  const DeleteAccountEvent({
+    required this.accountId,
+    required this.userId,
+  });
+
+  @override
+  List<Object?> get props => [accountId, userId];
 }
