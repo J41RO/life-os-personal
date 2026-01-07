@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/entities/transaction_entity.dart';
+import '../../core/utils/currency_formatter.dart';
 
 /// Widget for displaying a single transaction item in a list
 class TransactionListItem extends StatelessWidget {
@@ -59,12 +60,9 @@ class TransactionListItem extends StatelessWidget {
   }
 
   String _formatAmount(double amount) {
-    final formatter = NumberFormat.currency(
-      symbol: '',
-      decimalDigits: 0,
-    );
+    final formatted = CurrencyFormatter.format(amount, currency: currency);
     final prefix = transaction.type == 'expense' ? '-' : '+';
-    return '$prefix${formatter.format(amount)} $currency';
+    return '$prefix$formatted $currency';
   }
 
   @override

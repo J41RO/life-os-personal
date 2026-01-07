@@ -1,128 +1,113 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../domain/usecases/budget/create_budget_usecase.dart';
-import '../../../domain/usecases/budget/get_user_budgets_usecase.dart';
-import '../../../domain/usecases/budget/get_budget_progress_usecase.dart';
-import '../../../domain/usecases/budget/check_budget_alert_usecase.dart';
-import '../../../domain/usecases/budget/deactivate_budget_usecase.dart';
+import '../../../../domain/usecases/budget/calculate_budget_summary_usecase.dart';
+import '../../../../domain/usecases/budget/create_or_update_budget_usecase.dart';
+import '../../../../domain/usecases/budget/delete_budget_usecase.dart';
+import '../../../../domain/usecases/budget/get_monthly_budgets_usecase.dart';
 import 'budget_event.dart';
 import 'budget_state.dart';
 
-/// Bloc for managing budget state
 class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
-  /// Create budget use case
-  final CreateBudgetUseCase createBudget;
+  final GetMonthlyBudgetsUseCase getMonthlyBudgets;
+  final CreateOrUpdateBudgetUseCase createOrUpdateBudget;
+  final DeleteBudgetUseCase deleteBudget;
+  final CalculateBudgetSummaryUseCase calculateBudgetSummary;
 
-  /// Get user budgets use case
-  final GetUserBudgetsUseCase getUserBudgets;
-
-  /// Get budget progress use case
-  final GetBudgetProgressUseCase getBudgetProgress;
-
-  /// Check budget alerts use case
-  final CheckBudgetAlertUseCase checkBudgetAlerts;
-
-  /// Deactivate budget use case
-  final DeactivateBudgetUseCase deactivateBudget;
-
-  /// Constructor
   BudgetBloc({
-    required this.createBudget,
-    required this.getUserBudgets,
-    required this.getBudgetProgress,
-    required this.checkBudgetAlerts,
-    required this.deactivateBudget,
-  }) : super(const BudgetInitial()) {
-    on<CreateBudgetEvent>(_onCreateBudget);
-    on<GetUserBudgetsEvent>(_onGetUserBudgets);
-    on<GetBudgetProgressEvent>(_onGetBudgetProgress);
-    on<CheckBudgetAlertsEvent>(_onCheckBudgetAlerts);
-    on<DeactivateBudgetEvent>(_onDeactivateBudget);
+    required this.getMonthlyBudgets,
+    required this.createOrUpdateBudget,
+    required this.deleteBudget,
+    required this.calculateBudgetSummary,
+  }) : super(BudgetInitial()) {
+    on<GetMonthlyBudgetsEvent>(_onGetMonthlyBudgets);
+    on<CreateOrUpdateBudgetEvent>(_onCreateOrUpdateBudget);
+    on<DeleteBudgetEvent>(_onDeleteBudget);
+    on<CalculateBudgetSummaryEvent>(_onCalculateBudgetSummary);
   }
 
-  Future<void> _onCreateBudget(
-    CreateBudgetEvent event,
+  Future<void> _onGetMonthlyBudgets(
+    GetMonthlyBudgetsEvent event,
     Emitter<BudgetState> emit,
   ) async {
-    emit(const BudgetLoading());
+    emit(BudgetLoading());
 
-    final result = await createBudget(
+    final budgetsResult = await getMonthlyBudgets(
       userId: event.userId,
-      categoryId: event.categoryId,
-      amount: event.amount,
-      period: event.period,
-      startDate: event.startDate,
-      endDate: event.endDate,
+      year: event.year,
+      month: event.month,
     );
 
-    result.fold(
-      (failure) => emit(BudgetError(failure.message)),
-      (budget) => emit(BudgetCreated(budget)),
-    );
-  }
+    await budgetsResult.fold(
+      (failure) async => emit(BudgetError(failure.message)),
+      (budgets) async {
+        // After fetching budgets, fetch summary
+        final summaryResult = await calculateBudgetSummary(
+          userId: event.userId,
+          year: event.year,
+          month: event.month,
+        );
 
-  Future<void> _onGetUserBudgets(
-    GetUserBudgetsEvent event,
-    Emitter<BudgetState> emit,
-  ) async {
-    emit(const BudgetLoading());
-
-    final result = await getUserBudgets(
-      userId: event.userId,
-      period: event.period,
-      activeOnly: event.activeOnly,
-    );
-
-    result.fold(
-      (failure) => emit(BudgetError(failure.message)),
-      (budgets) {
-        if (budgets.isEmpty) {
-          emit(const BudgetsEmpty());
-        } else {
-          emit(BudgetsLoaded(budgets));
-        }
+        summaryResult.fold(
+          (failure) => emit(BudgetError(failure.message)),
+          (summary) => emit(
+            BudgetLoaded(
+              budgets: budgets,
+              totalBudgeted: summary['totalBudgeted'] ?? 0.0,
+              totalSpent: summary['totalSpent'] ?? 0.0,
+            ),
+          ),
+        );
       },
     );
   }
 
-  Future<void> _onGetBudgetProgress(
-    GetBudgetProgressEvent event,
+  Future<void> _onCreateOrUpdateBudget(
+    CreateOrUpdateBudgetEvent event,
     Emitter<BudgetState> emit,
   ) async {
-    emit(const BudgetLoading());
+    emit(BudgetLoading());
 
-    final result = await getBudgetProgress(budgetId: event.budgetId);
+    final result = await createOrUpdateBudget(
+      userId: event.userId,
+      categoryId: event.categoryId,
+      amount: event.amount,
+      month: event.month,
+      year: event.year,
+    );
 
     result.fold(
       (failure) => emit(BudgetError(failure.message)),
-      (progress) => emit(BudgetProgressLoaded(progress)),
+      (_) =>
+          emit(const BudgetActionSuccess('Presupuesto guardado exitosamente')),
     );
   }
 
-  Future<void> _onCheckBudgetAlerts(
-    CheckBudgetAlertsEvent event,
+  Future<void> _onDeleteBudget(
+    DeleteBudgetEvent event,
     Emitter<BudgetState> emit,
   ) async {
-    emit(const BudgetLoading());
+    emit(BudgetLoading());
 
-    final result = await checkBudgetAlerts(userId: event.userId);
+    final result = await deleteBudget(event.budgetId);
 
     result.fold(
       (failure) => emit(BudgetError(failure.message)),
-      (alerts) => emit(BudgetAlertsLoaded(alerts)),
+      (_) =>
+          emit(const BudgetActionSuccess('Presupuesto eliminado exitosamente')),
     );
   }
 
-  Future<void> _onDeactivateBudget(
-    DeactivateBudgetEvent event,
+  Future<void> _onCalculateBudgetSummary(
+    CalculateBudgetSummaryEvent event,
     Emitter<BudgetState> emit,
   ) async {
-    emit(const BudgetLoading());
-
-    final result = await deactivateBudget(budgetId: event.budgetId);
-
-    result.fold(
-      (failure) => emit(BudgetError(failure.message)),
-      (budget) => emit(BudgetDeactivated(budget)),
-    );
+    // This event might be redundant if GetMonthlyBudgets already includes summary,
+    // but useful if we need to refresh only the summary.
+    // implementing it similar to GetMonthlyBudgets but assuming current budgets state if possible.
+    // For simplicity, let's fetch budgets again to ensure consistency.
+    add(GetMonthlyBudgetsEvent(
+      userId: event.userId,
+      year: event.year,
+      month: event.month,
+    ));
   }
 }

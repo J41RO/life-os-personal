@@ -72,6 +72,7 @@ void main() {
 
   tearDown(() async {
     await dbHelper.close();
+    DatabaseHelper.setTestDatabasePath(null);
   });
 
   group('TransactionRepositoryImpl', () {

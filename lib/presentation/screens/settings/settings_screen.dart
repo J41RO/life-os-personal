@@ -9,7 +9,9 @@ import '../../bloc/user/user_bloc.dart';
 import '../../bloc/user/user_state.dart';
 import '../../../main.dart';
 
+/// Screen for managing application settings.
 class SettingsScreen extends StatefulWidget {
+  /// Creates a [SettingsScreen].
   const SettingsScreen({super.key});
 
   @override
@@ -80,6 +82,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _saveCurrency(String currency) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('currency', currency);
+
+    if (!mounted) return;
+
     setState(() {
       _selectedCurrency = currency;
     });

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../domain/entities/account_entity.dart';
+import '../../core/utils/currency_formatter.dart';
 
 /// Card widget to display summary of an account
 class AccountCard extends StatelessWidget {
@@ -32,13 +32,9 @@ class AccountCard extends StatelessWidget {
 
   String _formatCurrency(double amount) {
     try {
-      final formatter = NumberFormat.currency(
-        symbol: '',
-        decimalDigits: 0,
-      );
-      return formatter.format(amount);
+      return CurrencyFormatter.format(amount, currency: account.currency);
     } catch (e) {
-      return amount.toStringAsFixed(0);
+      return amount.toStringAsFixed(2);
     }
   }
 

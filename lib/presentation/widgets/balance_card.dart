@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../../core/utils/currency_formatter.dart';
 
 /// Card widget to display total balance
 class BalanceCard extends StatelessWidget {
@@ -18,11 +18,8 @@ class BalanceCard extends StatelessWidget {
 
   String _formatCurrency(double amount, String currency) {
     try {
-      final formatter = NumberFormat.currency(
-        symbol: '',
-        decimalDigits: 0,
-      );
-      return '${formatter.format(amount)} $currency';
+      final formatted = CurrencyFormatter.format(amount, currency: currency);
+      return '$formatted $currency';
     } catch (e) {
       return '$amount $currency';
     }

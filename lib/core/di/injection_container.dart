@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import '../../data/datasources/local/database_helper.dart';
+import '../../data/datasources/budget_local_datasource.dart';
 import '../../data/repositories/user_repository_impl.dart';
 import '../../data/repositories/account_repository_impl.dart';
 import '../../data/repositories/category_repository_impl.dart';
@@ -30,11 +31,10 @@ import '../../domain/usecases/transaction/get_transactions_by_account_usecase.da
 import '../../domain/usecases/transaction/get_transactions_by_category_usecase.dart';
 import '../../domain/usecases/transaction/calculate_monthly_expenses_usecase.dart';
 import '../../domain/usecases/transaction/calculate_monthly_income_usecase.dart';
-import '../../domain/usecases/budget/create_budget_usecase.dart';
-import '../../domain/usecases/budget/get_user_budgets_usecase.dart';
-import '../../domain/usecases/budget/get_budget_progress_usecase.dart';
-import '../../domain/usecases/budget/check_budget_alert_usecase.dart';
-import '../../domain/usecases/budget/deactivate_budget_usecase.dart';
+import '../../domain/usecases/budget/calculate_budget_summary_usecase.dart';
+import '../../domain/usecases/budget/create_or_update_budget_usecase.dart';
+import '../../domain/usecases/budget/delete_budget_usecase.dart';
+import '../../domain/usecases/budget/get_monthly_budgets_usecase.dart';
 import '../../presentation/bloc/user/user_bloc.dart';
 import '../../presentation/bloc/account/account_bloc.dart';
 import '../../presentation/bloc/category/category_bloc.dart';
@@ -90,11 +90,10 @@ Future<void> init() async {
 
   sl.registerFactory(
     () => BudgetBloc(
-      createBudget: sl(),
-      getUserBudgets: sl(),
-      getBudgetProgress: sl(),
-      checkBudgetAlerts: sl(),
-      deactivateBudget: sl(),
+      getMonthlyBudgets: sl(),
+      createOrUpdateBudget: sl(),
+      deleteBudget: sl(),
+      calculateBudgetSummary: sl(),
     ),
   );
 
@@ -136,17 +135,10 @@ Future<void> init() async {
   sl.registerLazySingleton(() => CalculateMonthlyIncomeUseCase(sl()));
 
   //! Use cases - Budget
-  sl.registerLazySingleton(() => CreateBudgetUseCase(sl()));
-  sl.registerLazySingleton(() => GetUserBudgetsUseCase(sl()));
-  sl.registerLazySingleton(() => GetBudgetProgressUseCase(
-        budgetRepository: sl(),
-        transactionRepository: sl(),
-      ));
-  sl.registerLazySingleton(() => CheckBudgetAlertUseCase(
-        budgetRepository: sl(),
-        transactionRepository: sl(),
-      ));
-  sl.registerLazySingleton(() => DeactivateBudgetUseCase(sl()));
+  sl.registerLazySingleton(() => CreateOrUpdateBudgetUseCase(sl()));
+  sl.registerLazySingleton(() => GetMonthlyBudgetsUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteBudgetUseCase(sl()));
+  sl.registerLazySingleton(() => CalculateBudgetSummaryUseCase(sl()));
 
   //! Repository
   sl.registerLazySingleton<UserRepository>(
@@ -162,7 +154,12 @@ Future<void> init() async {
     () => TransactionRepositoryImpl(databaseHelper: sl()),
   );
   sl.registerLazySingleton<BudgetRepository>(
-    () => BudgetRepositoryImpl(databaseHelper: sl()),
+    () => BudgetRepositoryImpl(localDataSource: sl()),
+  );
+
+  //! Data sources
+  sl.registerLazySingleton<BudgetLocalDataSource>(
+    () => BudgetLocalDataSourceImpl(databaseHelper: sl()),
   );
 
   //! Data sources

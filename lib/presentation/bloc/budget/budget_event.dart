@@ -1,109 +1,70 @@
 import 'package:equatable/equatable.dart';
 
-/// Base class for Budget events
 abstract class BudgetEvent extends Equatable {
-  /// Constructor
   const BudgetEvent();
 
   @override
   List<Object?> get props => [];
 }
 
-/// Event to create a budget
-class CreateBudgetEvent extends BudgetEvent {
-  /// User ID
+/// Event to load monthly budgets
+class GetMonthlyBudgetsEvent extends BudgetEvent {
   final int userId;
+  final int year;
+  final int month;
 
-  /// Category ID
+  const GetMonthlyBudgetsEvent({
+    required this.userId,
+    required this.year,
+    required this.month,
+  });
+
+  @override
+  List<Object?> get props => [userId, year, month];
+}
+
+/// Event to create or update a budget
+class CreateOrUpdateBudgetEvent extends BudgetEvent {
+  final int userId;
   final int categoryId;
-
-  /// Amount
   final double amount;
+  final int month;
+  final int year;
 
-  /// Period
-  final String period;
-
-  /// Start Date
-  final DateTime startDate;
-
-  /// End Date
-  final DateTime endDate;
-
-  /// Constructor
-  const CreateBudgetEvent({
+  const CreateOrUpdateBudgetEvent({
     required this.userId,
     required this.categoryId,
     required this.amount,
-    required this.period,
-    required this.startDate,
-    required this.endDate,
+    required this.month,
+    required this.year,
   });
 
   @override
-  List<Object?> get props => [
-        userId,
-        categoryId,
-        amount,
-        period,
-        startDate,
-        endDate,
-      ];
+  List<Object?> get props => [userId, categoryId, amount, month, year];
 }
 
-/// Event to get user budgets
-class GetUserBudgetsEvent extends BudgetEvent {
-  /// User ID
+/// Event to delete a budget
+class DeleteBudgetEvent extends BudgetEvent {
+  final int budgetId;
+
+  const DeleteBudgetEvent(this.budgetId);
+
+  @override
+  List<Object?> get props => [budgetId];
+}
+
+/// Event to calculate budget summary
+class CalculateBudgetSummaryEvent extends BudgetEvent {
   final int userId;
+  final int year;
+  final int month;
 
-  /// Period
-  final String? period;
-
-  /// Active only flag
-  final bool activeOnly;
-
-  /// Constructor
-  const GetUserBudgetsEvent({
+  const CalculateBudgetSummaryEvent({
     required this.userId,
-    this.period,
-    this.activeOnly = true,
+    required this.year,
+    required this.month,
   });
 
   @override
-  List<Object?> get props => [userId, period, activeOnly];
-}
-
-/// Event to get budget progress
-class GetBudgetProgressEvent extends BudgetEvent {
-  /// Budget ID
-  final int budgetId;
-
-  /// Constructor
-  const GetBudgetProgressEvent(this.budgetId);
-
-  @override
-  List<Object?> get props => [budgetId];
-}
-
-/// Event to check budget alerts
-class CheckBudgetAlertsEvent extends BudgetEvent {
-  /// User ID
-  final int userId;
-
-  /// Constructor
-  const CheckBudgetAlertsEvent(this.userId);
-
-  @override
-  List<Object?> get props => [userId];
-}
-
-/// Event to deactivate a budget
-class DeactivateBudgetEvent extends BudgetEvent {
-  /// Budget ID
-  final int budgetId;
-
-  /// Constructor
-  const DeactivateBudgetEvent(this.budgetId);
-
-  @override
-  List<Object?> get props => [budgetId];
+  List<Object?> get props => [userId, year, month];
 }

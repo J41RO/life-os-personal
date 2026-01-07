@@ -1,15 +1,14 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
 import 'package:mockito/annotations.dart';
+import 'package:mockito/mockito.dart';
 import 'package:personal_finance/core/errors/failures.dart';
 import 'package:personal_finance/domain/entities/budget_entity.dart';
-import 'package:personal_finance/domain/usecases/budget/create_budget_usecase.dart';
-import 'package:personal_finance/domain/usecases/budget/get_user_budgets_usecase.dart';
-import 'package:personal_finance/domain/usecases/budget/get_budget_progress_usecase.dart';
-import 'package:personal_finance/domain/usecases/budget/check_budget_alert_usecase.dart';
-import 'package:personal_finance/domain/usecases/budget/deactivate_budget_usecase.dart';
+import 'package:personal_finance/domain/usecases/budget/calculate_budget_summary_usecase.dart';
+import 'package:personal_finance/domain/usecases/budget/create_or_update_budget_usecase.dart';
+import 'package:personal_finance/domain/usecases/budget/delete_budget_usecase.dart';
+import 'package:personal_finance/domain/usecases/budget/get_monthly_budgets_usecase.dart';
 import 'package:personal_finance/presentation/bloc/budget/budget_bloc.dart';
 import 'package:personal_finance/presentation/bloc/budget/budget_event.dart';
 import 'package:personal_finance/presentation/bloc/budget/budget_state.dart';
@@ -17,33 +16,29 @@ import 'package:personal_finance/presentation/bloc/budget/budget_state.dart';
 import 'budget_bloc_test.mocks.dart';
 
 @GenerateMocks([
-  CreateBudgetUseCase,
-  GetUserBudgetsUseCase,
-  GetBudgetProgressUseCase,
-  CheckBudgetAlertUseCase,
-  DeactivateBudgetUseCase,
+  GetMonthlyBudgetsUseCase,
+  CreateOrUpdateBudgetUseCase,
+  DeleteBudgetUseCase,
+  CalculateBudgetSummaryUseCase,
 ])
 void main() {
   late BudgetBloc bloc;
-  late MockCreateBudgetUseCase mockCreateBudget;
-  late MockGetUserBudgetsUseCase mockGetUserBudgets;
-  late MockGetBudgetProgressUseCase mockGetBudgetProgress;
-  late MockCheckBudgetAlertUseCase mockCheckBudgetAlerts;
-  late MockDeactivateBudgetUseCase mockDeactivateBudget;
+  late MockGetMonthlyBudgetsUseCase mockGetMonthlyBudgets;
+  late MockCreateOrUpdateBudgetUseCase mockCreateOrUpdateBudget;
+  late MockDeleteBudgetUseCase mockDeleteBudget;
+  late MockCalculateBudgetSummaryUseCase mockCalculateBudgetSummary;
 
   setUp(() {
-    mockCreateBudget = MockCreateBudgetUseCase();
-    mockGetUserBudgets = MockGetUserBudgetsUseCase();
-    mockGetBudgetProgress = MockGetBudgetProgressUseCase();
-    mockCheckBudgetAlerts = MockCheckBudgetAlertUseCase();
-    mockDeactivateBudget = MockDeactivateBudgetUseCase();
+    mockGetMonthlyBudgets = MockGetMonthlyBudgetsUseCase();
+    mockCreateOrUpdateBudget = MockCreateOrUpdateBudgetUseCase();
+    mockDeleteBudget = MockDeleteBudgetUseCase();
+    mockCalculateBudgetSummary = MockCalculateBudgetSummaryUseCase();
 
     bloc = BudgetBloc(
-      createBudget: mockCreateBudget,
-      getUserBudgets: mockGetUserBudgets,
-      getBudgetProgress: mockGetBudgetProgress,
-      checkBudgetAlerts: mockCheckBudgetAlerts,
-      deactivateBudget: mockDeactivateBudget,
+      getMonthlyBudgets: mockGetMonthlyBudgets,
+      createOrUpdateBudget: mockCreateOrUpdateBudget,
+      deleteBudget: mockDeleteBudget,
+      calculateBudgetSummary: mockCalculateBudgetSummary,
     );
   });
 
@@ -51,170 +46,148 @@ void main() {
     bloc.close();
   });
 
-  group('BudgetBloc', () {
-    final testBudget = BudgetEntity(
-      id: 1,
-      userId: 1,
-      categoryId: 1,
-      amount: 1000000.0,
-      period: 'monthly',
-      startDate: DateTime(2025, 1, 1),
-      endDate: DateTime(2025, 1, 31),
-      isActive: true,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
+  const tUserId = 1;
+  const tYear = 2024;
+  const tMonth = 1;
+  const tAmount = 1000.0;
+  final tBudget = BudgetEntity(
+    id: 1,
+    userId: tUserId,
+    categoryId: 1,
+    amount: tAmount,
+    month: tMonth,
+    year: tYear,
+    createdAt: DateTime.now(),
+    updatedAt: DateTime.now(),
+  );
+
+  test('initial state should be BudgetInitial', () {
+    expect(bloc.state, BudgetInitial());
+  });
+
+  group('GetMonthlyBudgetsEvent', () {
+    blocTest<BudgetBloc, BudgetState>(
+      'should emit [BudgetLoading, BudgetLoaded] when data is fetched successfully',
+      build: () {
+        when(mockGetMonthlyBudgets(
+          userId: anyNamed('userId'),
+          year: anyNamed('year'),
+          month: anyNamed('month'),
+        )).thenAnswer((_) async => Right([tBudget]));
+
+        when(mockCalculateBudgetSummary(
+          userId: anyNamed('userId'),
+          year: anyNamed('year'),
+          month: anyNamed('month'),
+        )).thenAnswer((_) async => const Right({
+              'totalBudgeted': 1000.0,
+              'totalSpent': 500.0,
+            }));
+
+        return bloc;
+      },
+      act: (bloc) => bloc.add(const GetMonthlyBudgetsEvent(
+        userId: tUserId,
+        year: tYear,
+        month: tMonth,
+      )),
+      expect: () => [
+        BudgetLoading(),
+        isA<BudgetLoaded>()
+            .having((s) => s.budgets.length, 'budgets length', 1)
+            .having((s) => s.totalBudgeted, 'totalBudgeted', 1000.0)
+            .having((s) => s.totalSpent, 'totalSpent', 500.0),
+      ],
     );
 
-    test('initial state should be BudgetInitial', () {
-      expect(bloc.state, const BudgetInitial());
-    });
+    blocTest<BudgetBloc, BudgetState>(
+      'should emit [BudgetLoading, BudgetError] when fetching budgets fails',
+      build: () {
+        when(mockGetMonthlyBudgets(
+          userId: anyNamed('userId'),
+          year: anyNamed('year'),
+          month: anyNamed('month'),
+        )).thenAnswer(
+            (_) async => const Left(DatabaseFailure('Error fetching budgets')));
+        return bloc;
+      },
+      act: (bloc) => bloc.add(const GetMonthlyBudgetsEvent(
+        userId: tUserId,
+        year: tYear,
+        month: tMonth,
+      )),
+      expect: () => [
+        BudgetLoading(),
+        const BudgetError('Error fetching budgets'),
+      ],
+    );
+  });
 
-    group('CreateBudgetEvent', () {
-      blocTest<BudgetBloc, BudgetState>(
-        'should emit [BudgetLoading, BudgetCreated] on success',
-        build: () {
-          when(mockCreateBudget.call(
-            userId: anyNamed('userId'),
-            categoryId: anyNamed('categoryId'),
-            amount: anyNamed('amount'),
-            period: anyNamed('period'),
-            startDate: anyNamed('startDate'),
-            endDate: anyNamed('endDate'),
-          )).thenAnswer((_) async => Right(testBudget));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(CreateBudgetEvent(
-          userId: 1,
-          categoryId: 1,
-          amount: 1000000.0,
-          period: 'monthly',
-          startDate: DateTime(2025, 1, 1),
-          endDate: DateTime(2025, 1, 31),
-        )),
-        expect: () => [
-          const BudgetLoading(),
-          BudgetCreated(testBudget),
-        ],
-      );
+  group('CreateOrUpdateBudgetEvent', () {
+    blocTest<BudgetBloc, BudgetState>(
+      'should emit [BudgetLoading, BudgetActionSuccess] when budget is saved',
+      build: () {
+        when(mockCreateOrUpdateBudget(
+          userId: anyNamed('userId'),
+          categoryId: anyNamed('categoryId'),
+          amount: anyNamed('amount'),
+          month: anyNamed('month'),
+          year: anyNamed('year'),
+        )).thenAnswer((_) async => Right(tBudget));
+        return bloc;
+      },
+      act: (bloc) => bloc.add(const CreateOrUpdateBudgetEvent(
+        userId: tUserId,
+        categoryId: 1,
+        amount: 500.0,
+        month: tMonth,
+        year: tYear,
+      )),
+      expect: () => [
+        BudgetLoading(),
+        const BudgetActionSuccess('Presupuesto guardado exitosamente'),
+      ],
+    );
 
-      blocTest<BudgetBloc, BudgetState>(
-        'should emit [BudgetLoading, BudgetError] on failure',
-        build: () {
-          when(mockCreateBudget.call(
-            userId: anyNamed('userId'),
-            categoryId: anyNamed('categoryId'),
-            amount: anyNamed('amount'),
-            period: anyNamed('period'),
-            startDate: anyNamed('startDate'),
-            endDate: anyNamed('endDate'),
-          )).thenAnswer((_) async => const Left(ValidationFailure('Error')));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(CreateBudgetEvent(
-          userId: 1,
-          categoryId: 1,
-          amount: 1000000.0,
-          period: 'monthly',
-          startDate: DateTime(2025, 1, 1),
-          endDate: DateTime(2025, 1, 31),
-        )),
-        expect: () => [
-          const BudgetLoading(),
-          const BudgetError('Error'),
-        ],
-      );
-    });
+    blocTest<BudgetBloc, BudgetState>(
+      'should emit [BudgetLoading, BudgetError] when saving fails',
+      build: () {
+        when(mockCreateOrUpdateBudget(
+          userId: anyNamed('userId'),
+          categoryId: anyNamed('categoryId'),
+          amount: anyNamed('amount'),
+          month: anyNamed('month'),
+          year: anyNamed('year'),
+        )).thenAnswer(
+            (_) async => const Left(DatabaseFailure('Error saving budget')));
+        return bloc;
+      },
+      act: (bloc) => bloc.add(const CreateOrUpdateBudgetEvent(
+        userId: tUserId,
+        categoryId: 1,
+        amount: 500.0,
+        month: tMonth,
+        year: tYear,
+      )),
+      expect: () => [
+        BudgetLoading(),
+        const BudgetError('Error saving budget'),
+      ],
+    );
+  });
 
-    group('GetUserBudgetsEvent', () {
-      blocTest<BudgetBloc, BudgetState>(
-        'should emit [BudgetLoading, BudgetsLoaded] on success',
-        build: () {
-          when(mockGetUserBudgets.call(
-            userId: anyNamed('userId'),
-            period: anyNamed('period'),
-            activeOnly: anyNamed('activeOnly'),
-          )).thenAnswer((_) async => Right([testBudget]));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(const GetUserBudgetsEvent(userId: 1)),
-        expect: () => [
-          const BudgetLoading(),
-          BudgetsLoaded([testBudget]),
-        ],
-      );
-
-      blocTest<BudgetBloc, BudgetState>(
-        'should emit [BudgetLoading, BudgetsEmpty] when no budgets',
-        build: () {
-          when(mockGetUserBudgets.call(
-            userId: anyNamed('userId'),
-            period: anyNamed('period'),
-            activeOnly: anyNamed('activeOnly'),
-          )).thenAnswer((_) async => const Right([]));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(const GetUserBudgetsEvent(userId: 1)),
-        expect: () => [
-          const BudgetLoading(),
-          const BudgetsEmpty(),
-        ],
-      );
-    });
-
-    group('GetBudgetProgressEvent', () {
-      final testProgress = BudgetProgress(
-        budget: testBudget,
-        spent: 500000.0,
-        remaining: 500000.0,
-        percentageUsed: 50.0,
-        status: BudgetStatus.ok,
-      );
-
-      blocTest<BudgetBloc, BudgetState>(
-        'should emit [BudgetLoading, BudgetProgressLoaded] on success',
-        build: () {
-          when(mockGetBudgetProgress.call(budgetId: anyNamed('budgetId')))
-              .thenAnswer((_) async => Right(testProgress));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(const GetBudgetProgressEvent(1)),
-        expect: () => [
-          const BudgetLoading(),
-          BudgetProgressLoaded(testProgress),
-        ],
-      );
-    });
-
-    group('CheckBudgetAlertsEvent', () {
-      blocTest<BudgetBloc, BudgetState>(
-        'should emit [BudgetLoading, BudgetAlertsLoaded] on success',
-        build: () {
-          when(mockCheckBudgetAlerts.call(userId: anyNamed('userId')))
-              .thenAnswer((_) async => const Right([]));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(const CheckBudgetAlertsEvent(1)),
-        expect: () => [
-          const BudgetLoading(),
-          const BudgetAlertsLoaded([]),
-        ],
-      );
-    });
-
-    group('DeactivateBudgetEvent', () {
-      blocTest<BudgetBloc, BudgetState>(
-        'should emit [BudgetLoading, BudgetDeactivated] on success',
-        build: () {
-          when(mockDeactivateBudget.call(budgetId: anyNamed('budgetId')))
-              .thenAnswer((_) async => Right(testBudget));
-          return bloc;
-        },
-        act: (bloc) => bloc.add(const DeactivateBudgetEvent(1)),
-        expect: () => [
-          const BudgetLoading(),
-          BudgetDeactivated(testBudget),
-        ],
-      );
-    });
+  group('DeleteBudgetEvent', () {
+    blocTest<BudgetBloc, BudgetState>(
+      'should emit [BudgetLoading, BudgetActionSuccess] when budget is deleted',
+      build: () {
+        when(mockDeleteBudget(any)).thenAnswer((_) async => const Right(null));
+        return bloc;
+      },
+      act: (bloc) => bloc.add(const DeleteBudgetEvent(1)),
+      expect: () => [
+        BudgetLoading(),
+        const BudgetActionSuccess('Presupuesto eliminado exitosamente'),
+      ],
+    );
   });
 }

@@ -3,128 +3,118 @@ import '../../core/errors/exceptions.dart';
 import '../../core/errors/failures.dart';
 import '../../domain/entities/budget_entity.dart';
 import '../../domain/repositories/budget_repository.dart';
-import '../datasources/local/database_helper.dart';
+import '../datasources/budget_local_datasource.dart';
 import '../models/budget_model.dart';
 
-/// Implementation of BudgetRepository using SQLite
+/// Implementation of [BudgetRepository] using a local data source.
 class BudgetRepositoryImpl implements BudgetRepository {
-  /// Database helper instance
-  final DatabaseHelper databaseHelper;
+  /// The local data source for budget data.
+  final BudgetLocalDataSource localDataSource;
 
-  /// Constructor
-  BudgetRepositoryImpl({required this.databaseHelper});
+  /// Creates a [BudgetRepositoryImpl].
+  BudgetRepositoryImpl({required this.localDataSource});
 
   @override
-  Future<Either<Failure, BudgetEntity>> getBudget(int id) async {
+  Future<Either<Failure, BudgetEntity>> createBudget(
+    BudgetEntity budget,
+  ) async {
     try {
-      final db = await databaseHelper.database;
-      final results =
-          await db.query('budgets', where: 'id = ?', whereArgs: [id]);
-
-      if (results.isEmpty) {
-        return const Left(DatabaseFailure('Budget not found'));
-      }
-
-      final model = BudgetModel.fromMap(results.first);
-      return Right(model.toEntity());
+      final budgetModel = BudgetModel.fromEntity(budget);
+      final result = await localDataSource.createBudget(budgetModel);
+      return Right(result);
     } on DatabaseException catch (e) {
       return Left(DatabaseFailure(e.message));
     } catch (e) {
-      return Left(UnexpectedFailure('Failed to get budget: ${e.toString()}'));
+      return Left(DatabaseFailure(e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, BudgetEntity>> createBudget(
-      BudgetEntity budget) async {
+  Future<Either<Failure, List<BudgetEntity>>> getMonthlyBudgets({
+    required int userId,
+    required int year,
+    required int month,
+  }) async {
     try {
-      final db = await databaseHelper.database;
-      final model = BudgetModel.fromEntity(budget);
-      final map = model.toMap();
-
-      final id = await db.insert('budgets', map);
-      final createdBudget = budget.copyWith(id: id);
-      return Right(createdBudget);
+      final result = await localDataSource.getMonthlyBudgets(
+        userId,
+        year,
+        month,
+      );
+      return Right(result);
     } on DatabaseException catch (e) {
       return Left(DatabaseFailure(e.message));
     } catch (e) {
-      return Left(
-          UnexpectedFailure('Failed to create budget: ${e.toString()}'));
+      return Left(DatabaseFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, BudgetEntity?>> getBudgetByCategory({
+    required int userId,
+    required int categoryId,
+    required int year,
+    required int month,
+  }) async {
+    try {
+      final result = await localDataSource.getBudgetByCategory(
+        userId,
+        categoryId,
+        year,
+        month,
+      );
+      return Right(result);
+    } on DatabaseException catch (e) {
+      return Left(DatabaseFailure(e.message));
+    } catch (e) {
+      return Left(DatabaseFailure(e.toString()));
     }
   }
 
   @override
   Future<Either<Failure, BudgetEntity>> updateBudget(
-      BudgetEntity budget) async {
+    BudgetEntity budget,
+  ) async {
     try {
-      if (budget.id == null) {
-        return const Left(
-            ValidationFailure('Budget ID is required for update'));
-      }
-
-      final db = await databaseHelper.database;
-      final model = BudgetModel.fromEntity(budget);
-      final map = model.toMap();
-
-      final rowsAffected = await db.update(
-        'budgets',
-        map,
-        where: 'id = ?',
-        whereArgs: [budget.id],
-      );
-
-      if (rowsAffected == 0) {
-        return const Left(DatabaseFailure('Budget not found'));
-      }
-
-      return Right(budget);
+      final budgetModel = BudgetModel.fromEntity(budget);
+      final result = await localDataSource.updateBudget(budgetModel);
+      return Right(result);
     } on DatabaseException catch (e) {
       return Left(DatabaseFailure(e.message));
     } catch (e) {
-      return Left(
-          UnexpectedFailure('Failed to update budget: ${e.toString()}'));
+      return Left(DatabaseFailure(e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, void>> deleteBudget(int id) async {
+  Future<Either<Failure, void>> deleteBudget(int budgetId) async {
     try {
-      final db = await databaseHelper.database;
-      final rowsAffected =
-          await db.delete('budgets', where: 'id = ?', whereArgs: [id]);
-
-      if (rowsAffected == 0) {
-        return const Left(DatabaseFailure('Budget not found'));
-      }
-
+      await localDataSource.deleteBudget(budgetId);
       return const Right(null);
     } on DatabaseException catch (e) {
       return Left(DatabaseFailure(e.message));
     } catch (e) {
-      return Left(
-          UnexpectedFailure('Failed to delete budget: ${e.toString()}'));
+      return Left(DatabaseFailure(e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, List<BudgetEntity>>> getBudgetsByUser(
-      int userId) async {
+  Future<Either<Failure, Map<String, double>>> calculateBudgetSummary({
+    required int userId,
+    required int year,
+    required int month,
+  }) async {
     try {
-      final db = await databaseHelper.database;
-      final results = await db.query(
-        'budgets',
-        where: 'user_id = ?',
-        whereArgs: [userId],
-        orderBy: 'created_at DESC',
+      final result = await localDataSource.calculateBudgetSummary(
+        userId,
+        year,
+        month,
       );
-
-      final budgets =
-          results.map((map) => BudgetModel.fromMap(map).toEntity()).toList();
-      return Right(budgets);
+      return Right(result);
     } on DatabaseException catch (e) {
       return Left(DatabaseFailure(e.message));
     } catch (e) {
-      return Left(UnexpectedFailure('Failed to get budgets: ${e.toString()}'));
+      return Left(DatabaseFailure(e.toString()));
     }
   }
 }

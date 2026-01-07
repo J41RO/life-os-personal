@@ -168,20 +168,18 @@ class DatabaseHelper {
 
     // Crear tabla budgets
     await db.execute('''
-      CREATE TABLE budgets (
+      CREATE TABLE budgets(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL,
         category_id INTEGER NOT NULL,
         amount REAL NOT NULL,
-        period_month INTEGER NOT NULL,
-        period_year INTEGER NOT NULL,
-        spent REAL NOT NULL DEFAULT 0.0,
-        is_active INTEGER NOT NULL DEFAULT 1,
+        month INTEGER NOT NULL,
+        year INTEGER NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-        FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
-        UNIQUE(user_id, category_id, period_month, period_year)
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+        FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE CASCADE,
+        UNIQUE(user_id, category_id, month, year)
       )
     ''');
   }
@@ -189,7 +187,26 @@ class DatabaseHelper {
   /// Actualizar schema cuando cambia la versión
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     // Sistema de migrations incrementales
-    // Se implementará cuando sea necesario actualizar schema
+    if (oldVersion < 7) {
+      // Recrear tabla budgets para asegurar que tenga las columnas correctas (year, month)
+      // Dado que es una feature nueva, podemos recrearla sin migrar datos complejos por ahora
+      await db.execute('DROP TABLE IF EXISTS budgets');
+      await db.execute('''
+        CREATE TABLE budgets(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL,
+          category_id INTEGER NOT NULL,
+          amount REAL NOT NULL,
+          month INTEGER NOT NULL,
+          year INTEGER NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+          FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE CASCADE,
+          UNIQUE(user_id, category_id, month, year)
+        )
+      ''');
+    }
   }
 
   /// Cerrar la base de datos

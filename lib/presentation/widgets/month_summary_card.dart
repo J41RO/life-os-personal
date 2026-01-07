@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../../core/utils/currency_formatter.dart';
 
 /// Card widget to display monthly income vs expenses
 class MonthSummaryCard extends StatelessWidget {
@@ -30,13 +30,9 @@ class MonthSummaryCard extends StatelessWidget {
 
   String _formatCurrency(double amount) {
     try {
-      final formatter = NumberFormat.currency(
-        symbol: '',
-        decimalDigits: 0,
-      );
-      return formatter.format(amount);
+      return CurrencyFormatter.format(amount, currency: currency);
     } catch (e) {
-      return amount.toStringAsFixed(0);
+      return amount.toStringAsFixed(2);
     }
   }
 

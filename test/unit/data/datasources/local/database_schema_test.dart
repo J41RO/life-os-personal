@@ -791,18 +791,16 @@ void main() {
     test('budgets table should have correct columns', () async {
       final result = await db.rawQuery('PRAGMA table_info(budgets)');
 
-      // Verificar que hay 10 columnas
-      expect(result.length, 10);
+      // Verify there are 8 columns
+      expect(result.length, 8);
 
       final columns = result.map((col) => col['name'] as String).toList();
       expect(columns, contains('id'));
       expect(columns, contains('user_id'));
       expect(columns, contains('category_id'));
       expect(columns, contains('amount'));
-      expect(columns, contains('period_month'));
-      expect(columns, contains('period_year'));
-      expect(columns, contains('spent'));
-      expect(columns, contains('is_active'));
+      expect(columns, contains('month'));
+      expect(columns, contains('year'));
       expect(columns, contains('created_at'));
       expect(columns, contains('updated_at'));
     });
@@ -835,10 +833,8 @@ void main() {
         'user_id': userId,
         'category_id': categoryId,
         'amount': 500.0,
-        'period_month': 1,
-        'period_year': 2025,
-        'spent': 0.0,
-        'is_active': 1,
+        'month': 1,
+        'year': 2025,
         'created_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       };
@@ -849,35 +845,8 @@ void main() {
       final result =
           await db.query('budgets', where: 'id = ?', whereArgs: [id]);
       expect(result.first['amount'], 500.0);
-      expect(result.first['period_month'], 1);
-      expect(result.first['period_year'], 2025);
-      expect(result.first['spent'], 0.0);
-    });
-
-    test('should update spent amount', () async {
-      final budgetId = await db.insert('budgets', {
-        'user_id': userId,
-        'category_id': categoryId,
-        'amount': 500.0,
-        'period_month': 1,
-        'period_year': 2025,
-        'spent': 0.0,
-        'is_active': 1,
-        'created_at': DateTime.now().toIso8601String(),
-        'updated_at': DateTime.now().toIso8601String(),
-      });
-
-      // Simular gasto
-      await db.update(
-        'budgets',
-        {'spent': 150.0},
-        where: 'id = ?',
-        whereArgs: [budgetId],
-      );
-
-      final result =
-          await db.query('budgets', where: 'id = ?', whereArgs: [budgetId]);
-      expect(result.first['spent'], 150.0);
+      expect(result.first['month'], 1);
+      expect(result.first['year'], 2025);
     });
 
     test('budgets should be deleted when user is deleted (CASCADE)', () async {
@@ -885,10 +854,8 @@ void main() {
         'user_id': userId,
         'category_id': categoryId,
         'amount': 500.0,
-        'period_month': 1,
-        'period_year': 2025,
-        'spent': 0.0,
-        'is_active': 1,
+        'month': 1,
+        'year': 2025,
         'created_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       });
@@ -913,10 +880,8 @@ void main() {
         'user_id': userId,
         'category_id': categoryId,
         'amount': 500.0,
-        'period_month': 1,
-        'period_year': 2025,
-        'spent': 0.0,
-        'is_active': 1,
+        'month': 1,
+        'year': 2025,
         'created_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       });
@@ -936,10 +901,8 @@ void main() {
         'user_id': userId,
         'category_id': categoryId,
         'amount': 500.0,
-        'period_month': 1,
-        'period_year': 2025,
-        'spent': 0.0,
-        'is_active': 1,
+        'month': 1,
+        'year': 2025,
         'created_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       };

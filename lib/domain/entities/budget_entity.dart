@@ -1,75 +1,97 @@
 import 'package:equatable/equatable.dart';
+import 'category_entity.dart';
 
-/// Entity representing a Budget
+/// Entity representing a monthly budget for a specific category.
 class BudgetEntity extends Equatable {
-  /// Unique identifier
+  /// Unique identifier of the budget.
   final int? id;
 
-  /// User ID
+  /// ID of the user who owns this budget.
   final int userId;
 
-  /// Category ID
+  /// ID of the category this budget applies to.
   final int categoryId;
 
-  /// Budget amount limit
+  /// The budgeted amount limit.
   final double amount;
 
-  /// Budget period (monthly, weekly, yearly, custom)
-  final String period;
+  /// The month (1-12) of the budget.
+  final int month;
 
-  /// Start date of the budget
-  final DateTime startDate;
+  /// The year (e.g., 2024) of the budget.
+  final int year;
 
-  /// End date of the budget
-  final DateTime endDate;
-
-  /// Whether the budget is active
-  final bool isActive;
-
-  /// Creation timestamp
+  /// Timestamp when the budget was created.
   final DateTime createdAt;
 
-  /// Last update timestamp
+  /// Timestamp when the budget was last updated.
   final DateTime updatedAt;
 
-  /// Constructor
+  // Optional - for joined queries
+  /// The category associated with this budget.
+  final CategoryEntity? category;
+
+  /// Calculated amount spent in this category for the month.
+  final double? spent; // calculated field
+
+  /// Creates a [BudgetEntity].
   const BudgetEntity({
     this.id,
     required this.userId,
     required this.categoryId,
     required this.amount,
-    required this.period,
-    required this.startDate,
-    required this.endDate,
-    this.isActive = true,
+    required this.month,
+    required this.year,
     required this.createdAt,
     required this.updatedAt,
+    this.category,
+    this.spent,
   });
 
-  /// Create copy with some changes
+  /// Calculates the percentage of the budget used.
+  double get usagePercentage {
+    if (spent == null || amount == 0) return 0.0;
+    return (spent! / amount) * 100;
+  }
+
+  /// Determines the status of the budget based on usage.
+  BudgetStatus get status {
+    final percentage = usagePercentage;
+    if (percentage >= 100) return BudgetStatus.exceeded;
+    if (percentage >= 80) return BudgetStatus.warning;
+    return BudgetStatus.good;
+  }
+
+  /// Calculates the remaining amount in the budget.
+  double get remaining {
+    if (spent == null) return amount;
+    return amount - spent!;
+  }
+
+  /// Creates a copy of this entity with the given fields replaced.
   BudgetEntity copyWith({
     int? id,
     int? userId,
     int? categoryId,
     double? amount,
-    String? period,
-    DateTime? startDate,
-    DateTime? endDate,
-    bool? isActive,
+    int? month,
+    int? year,
     DateTime? createdAt,
     DateTime? updatedAt,
+    CategoryEntity? category,
+    double? spent,
   }) {
     return BudgetEntity(
       id: id ?? this.id,
       userId: userId ?? this.userId,
       categoryId: categoryId ?? this.categoryId,
       amount: amount ?? this.amount,
-      period: period ?? this.period,
-      startDate: startDate ?? this.startDate,
-      endDate: endDate ?? this.endDate,
-      isActive: isActive ?? this.isActive,
+      month: month ?? this.month,
+      year: year ?? this.year,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      category: category ?? this.category,
+      spent: spent ?? this.spent,
     );
   }
 
@@ -79,11 +101,23 @@ class BudgetEntity extends Equatable {
         userId,
         categoryId,
         amount,
-        period,
-        startDate,
-        endDate,
-        isActive,
+        month,
+        year,
         createdAt,
         updatedAt,
+        category,
+        spent,
       ];
+}
+
+/// Status of the budget based on spending.
+enum BudgetStatus {
+  /// Spending is well within limits (< 80%).
+  good, // < 80%
+
+  /// Spending is nearing the limit (80% - 99%).
+  warning, // 80% - 99%
+
+  /// Spending has exceeded the limit (>= 100%).
+  exceeded, // >= 100%
 }

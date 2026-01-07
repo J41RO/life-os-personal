@@ -19,6 +19,9 @@ import '../category/categories_list_screen.dart';
 import '../transaction/transactions_list_screen.dart';
 import '../transaction/create_transaction_screen.dart';
 import '../settings/settings_screen.dart';
+import '../../bloc/budget/budget_bloc.dart';
+import '../../bloc/category/category_bloc.dart';
+import '../budget/budgets_list_screen.dart';
 
 /// Main Dashboard Screen
 class HomeScreen extends StatelessWidget {
@@ -37,6 +40,12 @@ class HomeScreen extends StatelessWidget {
         ),
         BlocProvider(
           create: (_) => sl<TransactionBloc>(),
+        ),
+        BlocProvider(
+          create: (_) => sl<BudgetBloc>(),
+        ),
+        BlocProvider(
+          create: (_) => sl<CategoryBloc>(),
         ),
       ],
       child: const HomeView(),
@@ -128,6 +137,28 @@ class _HomeViewState extends State<HomeView> {
                 );
               },
               tooltip: 'Categorías',
+            ),
+            IconButton(
+              icon: const Icon(Icons.account_balance_wallet),
+              onPressed: () {
+                final userBloc = context.read<UserBloc>();
+                final budgetBloc = context.read<BudgetBloc>();
+                final categoryBloc = context.read<CategoryBloc>();
+
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => MultiBlocProvider(
+                      providers: [
+                        BlocProvider.value(value: userBloc),
+                        BlocProvider.value(value: budgetBloc),
+                        BlocProvider.value(value: categoryBloc),
+                      ],
+                      child: const BudgetsListScreen(),
+                    ),
+                  ),
+                );
+              },
+              tooltip: 'Presupuestos',
             ),
             IconButton(
               icon: const Icon(Icons.settings),

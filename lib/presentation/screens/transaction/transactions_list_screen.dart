@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../../bloc/transaction/transaction_bloc.dart';
 import '../../bloc/transaction/transaction_event.dart';
 import '../../bloc/transaction/transaction_state.dart';
@@ -286,7 +287,7 @@ class _TransactionsListViewState extends State<TransactionsListView> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Neto: ${_formatAmount(net)} $currency',
+                  'Neto: ${_formatAmount(net, currency)} $currency',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -321,7 +322,7 @@ class _TransactionsListViewState extends State<TransactionsListView> {
         ),
         const SizedBox(height: 4),
         Text(
-          '${_formatAmount(amount)} $currency',
+          '${_formatAmount(amount, currency)} $currency',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
@@ -355,7 +356,7 @@ class _TransactionsListViewState extends State<TransactionsListView> {
                 ),
               ),
               Text(
-                '${_formatAmount(total)} $currency',
+                '${_formatAmount(total, currency)} $currency',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -457,11 +458,7 @@ class _TransactionsListViewState extends State<TransactionsListView> {
     }
   }
 
-  String _formatAmount(double amount) {
-    final formatter = NumberFormat.currency(
-      symbol: '',
-      decimalDigits: 0,
-    );
-    return formatter.format(amount.abs());
+  String _formatAmount(double amount, String currency) {
+    return CurrencyFormatter.format(amount.abs(), currency: currency);
   }
 }

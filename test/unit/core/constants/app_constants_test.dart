@@ -17,7 +17,7 @@ void main() {
       expect(AppConstants.dbName, isNotEmpty);
       expect(AppConstants.dbName, 'personal_finance.db');
       expect(AppConstants.dbVersion, greaterThan(0));
-      expect(AppConstants.dbVersion, 1);
+      expect(AppConstants.dbVersion, 6);
     });
 
     test('Database folder name is defined', () {
