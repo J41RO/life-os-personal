@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import '../../entities/transaction_entity.dart';
 import '../../repositories/transaction_repository.dart';
 import '../../repositories/account_repository.dart';
+import '../account/update_account_balance_usecase.dart';
 import '../../../core/errors/failures.dart';
 
 /// UseCase for creating transfer transactions
@@ -12,10 +13,14 @@ class CreateTransferUseCase {
   /// Repository for account operations
   final AccountRepository accountRepository;
 
+  /// UseCase for updating balance
+  final UpdateAccountBalanceUseCase updateAccountBalance;
+
   /// Constructor
   CreateTransferUseCase({
     required this.transactionRepository,
     required this.accountRepository,
+    required this.updateAccountBalance,
   });
 
   /// Execute the use case
@@ -58,8 +63,7 @@ class CreateTransferUseCase {
             final transaction = TransactionEntity(
               userId: userId,
               accountId: fromAccountId,
-              categoryId: categoryId ??
-                  0, // 0 or default transfer category if needed, but entity might require it. user provided nullable but entity might strict. checking entity later, assuming 0 for now or user code correct.
+              categoryId: categoryId ?? 0,
               type: 'transfer',
               amount: amount,
               description: description,
@@ -79,19 +83,20 @@ class CreateTransferUseCase {
               (failure) => Left(failure),
               (createdTransaction) async {
                 // Actualizar balance de cuenta origen (restar)
-                final fromBalanceResult = await accountRepository.updateBalance(
-                  fromAccountId,
-                  fromAccount.balance - amount,
+                final originBalance = fromAccount.balance - amount;
+                final fromBalanceResult = await updateAccountBalance(
+                  accountId: fromAccountId,
+                  newBalance: originBalance,
                 );
 
                 return await fromBalanceResult.fold(
                   (failure) => Left(failure),
                   (_) async {
                     // Actualizar balance de cuenta destino (sumar)
-                    final toBalanceResult =
-                        await accountRepository.updateBalance(
-                      toAccountId,
-                      toAccount.balance + amount,
+                    final destBalance = toAccount.balance + amount;
+                    final toBalanceResult = await updateAccountBalance(
+                      accountId: toAccountId,
+                      newBalance: destBalance,
                     );
 
                     return toBalanceResult.fold(

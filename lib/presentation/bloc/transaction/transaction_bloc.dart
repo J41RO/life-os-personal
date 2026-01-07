@@ -9,7 +9,8 @@ import '../../../domain/usecases/transaction/calculate_monthly_expenses_usecase.
 import '../../../domain/usecases/transaction/calculate_monthly_income_usecase.dart';
 import '../../../domain/usecases/transaction/update_transaction_usecase.dart';
 import '../../../domain/usecases/transaction/delete_transaction_usecase.dart';
-import '../../../domain/repositories/transaction_repository.dart';
+import '../../../domain/usecases/transaction/get_transactions_by_type_usecase.dart';
+
 import 'transaction_event.dart';
 import 'transaction_state.dart';
 
@@ -45,8 +46,8 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
   /// Delete transaction use case
   final DeleteTransactionUseCase deleteTransaction;
 
-  /// Transaction repository
-  final TransactionRepository transactionRepository;
+  /// Get transactions by type use case
+  final GetTransactionsByTypeUseCase getTransactionsByType;
 
   /// Constructor
   TransactionBloc({
@@ -60,7 +61,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     required this.calculateMonthlyIncome,
     required this.updateTransaction,
     required this.deleteTransaction,
-    required this.transactionRepository,
+    required this.getTransactionsByType,
   }) : super(const TransactionState()) {
     on<CreateExpenseEvent>(_onCreateExpense);
     on<CreateIncomeEvent>(_onCreateIncome);
@@ -104,7 +105,6 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           lastCreatedTransaction: transaction,
         ));
 
-        // Auto-reload monthly transactions
         add(GetMonthlyTransactionsEvent(
           userId: event.userId,
           year: event.transactionDate.year,
@@ -143,7 +143,6 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           lastCreatedTransaction: transaction,
         ));
 
-        // Auto-reload monthly transactions
         add(GetMonthlyTransactionsEvent(
           userId: event.userId,
           year: event.transactionDate.year,
@@ -181,7 +180,6 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           lastCreatedTransaction: transaction,
         ));
 
-        // Auto-reload monthly transactions
         add(GetMonthlyTransactionsEvent(
           userId: event.userId,
           year: event.transactionDate.year,
@@ -195,7 +193,6 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     GetMonthlyTransactionsEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    // Solo cambiar a loading si es la primera carga para evitar parpadeos
     if (state.status == TransactionStatus.initial) {
       emit(state.copyWith(status: TransactionStatus.loading));
     }
@@ -217,7 +214,6 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           transactions: transactions,
         ));
 
-        // Calcular gastos e ingresos del mes
         add(CalculateMonthlyExpensesEvent(
           userId: event.userId,
           year: event.year,
@@ -284,7 +280,6 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     CalculateMonthlyExpensesEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    // No emitir loading acá para no interrumpir otras visualizaciones
     final result = await calculateMonthlyExpenses(
       userId: event.userId,
       year: event.year,
@@ -303,7 +298,6 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     CalculateMonthlyIncomeEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    // No emitir loading acá para no interrumpir otras visualizaciones
     final result = await calculateMonthlyIncome(
       userId: event.userId,
       year: event.year,
@@ -324,9 +318,11 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
   ) async {
     emit(state.copyWith(status: TransactionStatus.loading));
 
-    final result = await transactionRepository.getTransactionsByType(
-      event.userId,
-      event.type,
+    final result = await getTransactionsByType(
+      GetTransactionsByTypeParams(
+        userId: event.userId,
+        type: event.type,
+      ),
     );
 
     result.fold(

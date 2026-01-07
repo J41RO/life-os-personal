@@ -1,0 +1,35 @@
+═══════════════════════════════════════════
+LIFE OS FINANCE PERSONAL v1.0.0
+GUÍA DE INSTALACIÓN
+═══════════════════════════════════════════
+
+REQUISITOS:
+- Windows 10 (64-bit) o superior
+- 2 GB RAM (recomendado 4 GB)
+- 100 MB espacio en disco
+
+INSTALACIÓN:
+1. Extraer todos los archivos a una carpeta
+2. Doble click en "life_os_finance_personal.exe"
+3. ¡Listo! La aplicación se ejecutará
+
+NOTAS:
+- NO mover el .exe sin los otros archivos
+- La carpeta "data" debe estar presente
+- Los archivos DLL son necesarios
+
+PRIMER USO:
+1. Crear tu perfil de usuario
+2. Configurar moneda preferida
+3. Crear tu primera cuenta
+4. ¡Comienza a gestionar tus finanzas!
+
+SOPORTE:
+Email: soporte@mestocker.com
+Web: www.mestocker.com
+
+═══════════════════════════════════════════
+DESARROLLADO POR:
+Jairo Luis Colina Mesa
+MeStocker
+═══════════════════════════════════════════

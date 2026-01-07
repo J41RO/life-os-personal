@@ -9,20 +9,26 @@ import 'package:personal_finance/domain/repositories/account_repository.dart';
 import 'package:personal_finance/domain/repositories/transaction_repository.dart';
 import 'package:personal_finance/domain/usecases/transaction/create_transfer_usecase.dart';
 
+import 'package:personal_finance/domain/usecases/account/update_account_balance_usecase.dart';
+
 import 'create_transfer_usecase_test.mocks.dart';
 
-@GenerateMocks([TransactionRepository, AccountRepository])
+@GenerateMocks(
+    [TransactionRepository, AccountRepository, UpdateAccountBalanceUseCase])
 void main() {
   late CreateTransferUseCase useCase;
   late MockTransactionRepository mockTransactionRepo;
   late MockAccountRepository mockAccountRepo;
+  late MockUpdateAccountBalanceUseCase mockUpdateAccountBalance;
 
   setUp(() {
     mockTransactionRepo = MockTransactionRepository();
     mockAccountRepo = MockAccountRepository();
+    mockUpdateAccountBalance = MockUpdateAccountBalanceUseCase();
     useCase = CreateTransferUseCase(
       transactionRepository: mockTransactionRepo,
       accountRepository: mockAccountRepo,
+      updateAccountBalance: mockUpdateAccountBalance,
     );
   });
 
@@ -75,9 +81,9 @@ void main() {
               createdAt: DateTime.now(),
               updatedAt: DateTime.now())));
 
-      when(mockAccountRepo.updateBalance(fromId, 900.0))
+      when(mockUpdateAccountBalance.call(accountId: fromId, newBalance: 900.0))
           .thenAnswer((_) async => Right(fromAccount.copyWith(balance: 900)));
-      when(mockAccountRepo.updateBalance(toId, 600.0))
+      when(mockUpdateAccountBalance.call(accountId: toId, newBalance: 600.0))
           .thenAnswer((_) async => Right(toAccount.copyWith(balance: 600)));
 
       final result = await useCase(
@@ -89,8 +95,9 @@ void main() {
       );
 
       expect(result.isRight(), true);
-      verify(mockAccountRepo.updateBalance(fromId, 900.0));
-      verify(mockAccountRepo.updateBalance(toId, 600.0));
+      verify(
+          mockUpdateAccountBalance.call(accountId: fromId, newBalance: 900.0));
+      verify(mockUpdateAccountBalance.call(accountId: toId, newBalance: 600.0));
     });
 
     test('should fail when same account', () async {

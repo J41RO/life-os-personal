@@ -8,20 +8,26 @@ import 'package:personal_finance/domain/repositories/account_repository.dart';
 import 'package:personal_finance/domain/repositories/transaction_repository.dart';
 import 'package:personal_finance/domain/usecases/transaction/create_income_usecase.dart';
 
+import 'package:personal_finance/domain/usecases/account/update_account_balance_usecase.dart';
+
 import 'create_income_usecase_test.mocks.dart';
 
-@GenerateMocks([TransactionRepository, AccountRepository])
+@GenerateMocks(
+    [TransactionRepository, AccountRepository, UpdateAccountBalanceUseCase])
 void main() {
   late CreateIncomeUseCase useCase;
   late MockTransactionRepository mockTransactionRepo;
   late MockAccountRepository mockAccountRepo;
+  late MockUpdateAccountBalanceUseCase mockUpdateAccountBalance;
 
   setUp(() {
     mockTransactionRepo = MockTransactionRepository();
     mockAccountRepo = MockAccountRepository();
+    mockUpdateAccountBalance = MockUpdateAccountBalanceUseCase();
     useCase = CreateIncomeUseCase(
       transactionRepository: mockTransactionRepo,
       accountRepository: mockAccountRepo,
+      updateAccountBalance: mockUpdateAccountBalance,
     );
   });
 
@@ -58,8 +64,10 @@ void main() {
               isRecurring: false,
               createdAt: DateTime.now(),
               updatedAt: DateTime.now())));
-      when(mockAccountRepo.updateBalance(accountId, 1100.0)).thenAnswer(
-          (_) async => Right(testAccount.copyWith(balance: 1100.0)));
+      when(mockUpdateAccountBalance.call(
+              accountId: accountId, newBalance: 1100.0))
+          .thenAnswer(
+              (_) async => Right(testAccount.copyWith(balance: 1100.0)));
 
       final result = await useCase(
         userId: userId,
@@ -70,7 +78,8 @@ void main() {
       );
 
       expect(result.isRight(), true);
-      verify(mockAccountRepo.updateBalance(accountId, 1100.0));
+      verify(mockUpdateAccountBalance.call(
+          accountId: accountId, newBalance: 1100.0));
     });
 
     test('should fail when amount is <= 0', () async {

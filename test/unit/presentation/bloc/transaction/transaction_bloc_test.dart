@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mockito/annotations.dart';
 import 'package:personal_finance/domain/entities/transaction_entity.dart';
-import 'package:personal_finance/domain/repositories/transaction_repository.dart';
+
 import 'package:personal_finance/domain/usecases/transaction/create_expense_usecase.dart';
 import 'package:personal_finance/domain/usecases/transaction/create_income_usecase.dart';
 import 'package:personal_finance/domain/usecases/transaction/create_transfer_usecase.dart';
@@ -18,6 +18,7 @@ import 'package:personal_finance/domain/usecases/transaction/delete_transaction_
 import 'package:personal_finance/presentation/bloc/transaction/transaction_bloc.dart';
 import 'package:personal_finance/presentation/bloc/transaction/transaction_event.dart';
 import 'package:personal_finance/presentation/bloc/transaction/transaction_state.dart';
+import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_type_usecase.dart';
 
 import 'transaction_bloc_test.mocks.dart';
 
@@ -32,7 +33,7 @@ import 'transaction_bloc_test.mocks.dart';
   CalculateMonthlyIncomeUseCase,
   UpdateTransactionUseCase,
   DeleteTransactionUseCase,
-  TransactionRepository,
+  GetTransactionsByTypeUseCase,
 ])
 void main() {
   late TransactionBloc bloc;
@@ -46,7 +47,7 @@ void main() {
   late MockCalculateMonthlyIncomeUseCase mockCalculateMonthlyIncome;
   late MockUpdateTransactionUseCase mockUpdateTransaction;
   late MockDeleteTransactionUseCase mockDeleteTransaction;
-  late MockTransactionRepository mockTransactionRepository;
+  late MockGetTransactionsByTypeUseCase mockGetTransactionsByType;
 
   setUp(() {
     mockCreateExpense = MockCreateExpenseUseCase();
@@ -56,13 +57,12 @@ void main() {
     mockGetTransactionsByAccount = MockGetTransactionsByAccountUseCase();
     mockGetTransactionsByCategory = MockGetTransactionsByCategoryUseCase();
     mockCalculateMonthlyExpenses = MockCalculateMonthlyExpensesUseCase();
-    mockCalculateMonthlyExpenses = MockCalculateMonthlyExpensesUseCase();
     mockCalculateMonthlyIncome = MockCalculateMonthlyIncomeUseCase();
     mockUpdateTransaction = MockUpdateTransactionUseCase();
     mockDeleteTransaction = MockDeleteTransactionUseCase();
-    mockTransactionRepository = MockTransactionRepository();
+    mockGetTransactionsByType = MockGetTransactionsByTypeUseCase();
 
-    // Default stubs to prevent MissingStubError in tests that trigger calculations implicitly
+    // Default stubs
     when(mockCalculateMonthlyExpenses.call(
       userId: anyNamed('userId'),
       year: anyNamed('year'),
@@ -86,7 +86,7 @@ void main() {
       calculateMonthlyIncome: mockCalculateMonthlyIncome,
       updateTransaction: mockUpdateTransaction,
       deleteTransaction: mockDeleteTransaction,
-      transactionRepository: mockTransactionRepository,
+      getTransactionsByType: mockGetTransactionsByType,
     );
   });
 

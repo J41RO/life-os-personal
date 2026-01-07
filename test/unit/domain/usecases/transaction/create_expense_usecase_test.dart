@@ -9,20 +9,26 @@ import 'package:personal_finance/domain/repositories/account_repository.dart';
 import 'package:personal_finance/domain/repositories/transaction_repository.dart';
 import 'package:personal_finance/domain/usecases/transaction/create_expense_usecase.dart';
 
+import 'package:personal_finance/domain/usecases/account/update_account_balance_usecase.dart';
+
 import 'create_expense_usecase_test.mocks.dart';
 
-@GenerateMocks([TransactionRepository, AccountRepository])
+@GenerateMocks(
+    [TransactionRepository, AccountRepository, UpdateAccountBalanceUseCase])
 void main() {
   late CreateExpenseUseCase useCase;
   late MockTransactionRepository mockTransactionRepo;
   late MockAccountRepository mockAccountRepo;
+  late MockUpdateAccountBalanceUseCase mockUpdateAccountBalance;
 
   setUp(() {
     mockTransactionRepo = MockTransactionRepository();
     mockAccountRepo = MockAccountRepository();
+    mockUpdateAccountBalance = MockUpdateAccountBalanceUseCase();
     useCase = CreateExpenseUseCase(
       transactionRepository: mockTransactionRepo,
       accountRepository: mockAccountRepo,
+      updateAccountBalance: mockUpdateAccountBalance,
     );
   });
 
@@ -62,7 +68,8 @@ void main() {
                 createdAt: DateTime.now(),
                 updatedAt: DateTime.now(),
               )));
-      when(mockAccountRepo.updateBalance(accountId, 900.0))
+      when(mockUpdateAccountBalance.call(
+              accountId: accountId, newBalance: 900.0))
           .thenAnswer((_) async => Right(testAccount.copyWith(balance: 900.0)));
 
       final result = await useCase(
@@ -76,7 +83,8 @@ void main() {
       expect(result.isRight(), true);
       verify(mockAccountRepo.getAccount(accountId));
       verify(mockTransactionRepo.createTransaction(any));
-      verify(mockAccountRepo.updateBalance(accountId, 900.0));
+      verify(mockUpdateAccountBalance.call(
+          accountId: accountId, newBalance: 900.0));
     });
 
     test('should return ValidationFailure when amount is negative', () async {
@@ -135,8 +143,10 @@ void main() {
               isRecurring: false,
               createdAt: DateTime.now(),
               updatedAt: DateTime.now())));
-      when(mockAccountRepo.updateBalance(accountId, 900.0)).thenAnswer(
-          (_) async => const Left(DatabaseFailure('Update failed')));
+      when(mockUpdateAccountBalance.call(
+              accountId: accountId, newBalance: 900.0))
+          .thenAnswer(
+              (_) async => const Left(DatabaseFailure('Update failed')));
 
       final result = await useCase(
         userId: userId,

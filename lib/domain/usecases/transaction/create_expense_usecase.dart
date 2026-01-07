@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import '../../entities/transaction_entity.dart';
 import '../../repositories/transaction_repository.dart';
 import '../../repositories/account_repository.dart';
+import '../account/update_account_balance_usecase.dart';
 import '../../../core/errors/failures.dart';
 
 /// UseCase for creating expense transactions
@@ -9,13 +10,17 @@ class CreateExpenseUseCase {
   /// Repository for transaction operations
   final TransactionRepository transactionRepository;
 
-  /// Repository for account operations
+  /// Repository for account operations (for validation)
   final AccountRepository accountRepository;
+
+  /// UseCase for updating balance
+  final UpdateAccountBalanceUseCase updateAccountBalance;
 
   /// Constructor
   CreateExpenseUseCase({
     required this.transactionRepository,
     required this.accountRepository,
+    required this.updateAccountBalance,
   });
 
   /// Execute the use case
@@ -46,11 +51,6 @@ class CreateExpenseUseCase {
     return await accountResult.fold(
       (failure) => Left(failure),
       (account) async {
-        // Verificar saldo suficiente (opcional, permite negativos)
-        // if (account.balance < amount) {
-        //   return Left(ValidationFailure('Insufficient balance'));
-        // }
-
         // Crear transacción
         final now = DateTime.now();
         final transaction = TransactionEntity(
@@ -76,9 +76,11 @@ class CreateExpenseUseCase {
           (failure) => Left(failure),
           (createdTransaction) async {
             final newBalance = account.balance - amount;
-            final balanceResult = await accountRepository.updateBalance(
-              accountId,
-              newBalance,
+
+            // Usar el UseCase específico para actualizar el balance
+            final balanceResult = await updateAccountBalance(
+              accountId: accountId,
+              newBalance: newBalance,
             );
 
             return balanceResult.fold(

@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import '../../entities/transaction_entity.dart';
 import '../../repositories/transaction_repository.dart';
 import '../../repositories/account_repository.dart';
+import '../account/update_account_balance_usecase.dart';
 import '../../../core/errors/failures.dart';
 
 /// UseCase for creating income transactions
@@ -12,10 +13,14 @@ class CreateIncomeUseCase {
   /// Repository for account operations
   final AccountRepository accountRepository;
 
+  /// UseCase for updating balance
+  final UpdateAccountBalanceUseCase updateAccountBalance;
+
   /// Constructor
   CreateIncomeUseCase({
     required this.transactionRepository,
     required this.accountRepository,
+    required this.updateAccountBalance,
   });
 
   /// Execute the use case
@@ -67,9 +72,11 @@ class CreateIncomeUseCase {
           (failure) => Left(failure),
           (createdTransaction) async {
             final newBalance = account.balance + amount;
-            final balanceResult = await accountRepository.updateBalance(
-              accountId,
-              newBalance,
+
+            // Usar el UseCase específico
+            final balanceResult = await updateAccountBalance(
+              accountId: accountId,
+              newBalance: newBalance,
             );
 
             return balanceResult.fold(
