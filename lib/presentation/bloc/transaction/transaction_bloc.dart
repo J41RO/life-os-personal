@@ -7,6 +7,8 @@ import '../../../domain/usecases/transaction/get_transactions_by_account_usecase
 import '../../../domain/usecases/transaction/get_transactions_by_category_usecase.dart';
 import '../../../domain/usecases/transaction/calculate_monthly_expenses_usecase.dart';
 import '../../../domain/usecases/transaction/calculate_monthly_income_usecase.dart';
+import '../../../domain/usecases/transaction/update_transaction_usecase.dart';
+import '../../../domain/usecases/transaction/delete_transaction_usecase.dart';
 import '../../../domain/repositories/transaction_repository.dart';
 import 'transaction_event.dart';
 import 'transaction_state.dart';
@@ -37,6 +39,12 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
   /// Calculate monthly income use case
   final CalculateMonthlyIncomeUseCase calculateMonthlyIncome;
 
+  /// Update transaction use case
+  final UpdateTransactionUseCase updateTransaction;
+
+  /// Delete transaction use case
+  final DeleteTransactionUseCase deleteTransaction;
+
   /// Transaction repository
   final TransactionRepository transactionRepository;
 
@@ -50,6 +58,8 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     required this.getTransactionsByCategory,
     required this.calculateMonthlyExpenses,
     required this.calculateMonthlyIncome,
+    required this.updateTransaction,
+    required this.deleteTransaction,
     required this.transactionRepository,
   }) : super(const TransactionState()) {
     on<CreateExpenseEvent>(_onCreateExpense);
@@ -61,6 +71,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     on<CalculateMonthlyExpensesEvent>(_onCalculateMonthlyExpenses);
     on<CalculateMonthlyIncomeEvent>(_onCalculateMonthlyIncome);
     on<GetTransactionsByTypeEvent>(_onGetTransactionsByType);
+    on<UpdateTransactionEvent>(_onUpdateTransaction);
     on<DeleteTransactionEvent>(_onDeleteTransaction);
   }
 
@@ -332,15 +343,40 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     );
   }
 
+  Future<void> _onUpdateTransaction(
+    UpdateTransactionEvent event,
+    Emitter<TransactionState> emit,
+  ) async {
+    emit(state.copyWith(status: TransactionStatus.loading));
+
+    final result = await updateTransaction(event.transaction);
+
+    result.fold(
+      (failure) => emit(state.copyWith(
+        status: TransactionStatus.failure,
+        errorMessage: failure.message,
+      )),
+      (transaction) {
+        // Emit updated state for listener
+        emit(TransactionUpdated(transaction));
+
+        // Auto-reload monthly transactions
+        add(GetMonthlyTransactionsEvent(
+          userId: transaction.userId,
+          year: transaction.transactionDate.year,
+          month: transaction.transactionDate.month,
+        ));
+      },
+    );
+  }
+
   Future<void> _onDeleteTransaction(
     DeleteTransactionEvent event,
     Emitter<TransactionState> emit,
   ) async {
     emit(state.copyWith(status: TransactionStatus.loading));
 
-    final result = await transactionRepository.deleteTransaction(
-      event.transactionId,
-    );
+    final result = await deleteTransaction(event.transactionId);
 
     result.fold(
       (failure) => emit(state.copyWith(
@@ -348,14 +384,14 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
         errorMessage: failure.message,
       )),
       (_) {
-        // Remover transacción de la lista local para feedback instantáneo
-        final updatedTransactions = state.transactions
-            .where((t) => t.id != event.transactionId)
-            .toList();
+        // Emit deleted state for listener
+        emit(const TransactionDeleted());
 
-        emit(state.copyWith(
-          status: TransactionStatus.success,
-          transactions: updatedTransactions,
+        // Auto-reload monthly transactions
+        add(GetMonthlyTransactionsEvent(
+          userId: event.userId,
+          year: event.year,
+          month: event.month,
         ));
       },
     );

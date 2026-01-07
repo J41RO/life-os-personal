@@ -10,7 +10,9 @@ import '../../widgets/budget_card.dart';
 import 'create_budget_screen.dart';
 import '../../bloc/category/category_bloc.dart';
 
+/// Screen to display the list of budgets for a specific month
 class BudgetsListScreen extends StatefulWidget {
+  /// Constructor
   const BudgetsListScreen({super.key});
 
   @override

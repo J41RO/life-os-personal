@@ -11,11 +11,15 @@ class TransactionListItem extends StatelessWidget {
   /// The currency symbol to display
   final String currency;
 
+  /// Tap callback
+  final VoidCallback? onTap;
+
   /// Constructor
   const TransactionListItem({
     super.key,
     required this.transaction,
     this.currency = 'COP',
+    this.onTap,
   });
 
   String _formatDate(DateTime date) {
@@ -70,6 +74,7 @@ class TransactionListItem extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
+        onTap: onTap,
         leading: CircleAvatar(
           backgroundColor: _getColor().withValues(alpha: 0.1),
           child: Icon(_getIcon(), color: _getColor()),

@@ -22,6 +22,7 @@ void main() {
   });
 
   setUp(() async {
+    DatabaseHelper.setTestDatabasePath(inMemoryDatabasePath);
     dbHelper = DatabaseHelper.instance;
     // Ensure we start with a fresh database but using the helper's initialization
     try {

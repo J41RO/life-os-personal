@@ -6,12 +6,21 @@ import '../../../../domain/usecases/budget/get_monthly_budgets_usecase.dart';
 import 'budget_event.dart';
 import 'budget_state.dart';
 
+/// Bloc for managing budget state
 class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
+  /// Use case to get monthly budgets
   final GetMonthlyBudgetsUseCase getMonthlyBudgets;
+
+  /// Use case to create or update budget
   final CreateOrUpdateBudgetUseCase createOrUpdateBudget;
+
+  /// Use case to delete budget
   final DeleteBudgetUseCase deleteBudget;
+
+  /// Use case to calculate budget summary
   final CalculateBudgetSummaryUseCase calculateBudgetSummary;
 
+  /// Constructor
   BudgetBloc({
     required this.getMonthlyBudgets,
     required this.createOrUpdateBudget,

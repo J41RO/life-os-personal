@@ -23,6 +23,7 @@ void main() {
   });
 
   setUp(() async {
+    DatabaseHelper.setTestDatabasePath(inMemoryDatabasePath);
     dbHelper = DatabaseHelper.instance;
     try {
       db = await dbHelper.database;

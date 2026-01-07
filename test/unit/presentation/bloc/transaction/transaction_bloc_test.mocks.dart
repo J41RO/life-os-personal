@@ -24,12 +24,16 @@ import 'package:personal_finance/domain/usecases/transaction/create_income_useca
     as _i9;
 import 'package:personal_finance/domain/usecases/transaction/create_transfer_usecase.dart'
     as _i10;
+import 'package:personal_finance/domain/usecases/transaction/delete_transaction_usecase.dart'
+    as _i17;
 import 'package:personal_finance/domain/usecases/transaction/get_monthly_transactions_usecase.dart'
     as _i11;
 import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_account_usecase.dart'
     as _i12;
 import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_category_usecase.dart'
     as _i13;
+import 'package:personal_finance/domain/usecases/transaction/update_transaction_usecase.dart'
+    as _i16;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -538,6 +542,80 @@ class MockCalculateMonthlyIncomeUseCase extends _i1.Mock
           ),
         )),
       ) as _i6.Future<_i4.Either<_i7.Failure, double>>);
+}
+
+/// A class which mocks [UpdateTransactionUseCase].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockUpdateTransactionUseCase extends _i1.Mock
+    implements _i16.UpdateTransactionUseCase {
+  MockUpdateTransactionUseCase() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i2.TransactionRepository get repository => (super.noSuchMethod(
+        Invocation.getter(#repository),
+        returnValue: _FakeTransactionRepository_0(
+          this,
+          Invocation.getter(#repository),
+        ),
+      ) as _i2.TransactionRepository);
+
+  @override
+  _i6.Future<_i4.Either<_i7.Failure, _i8.TransactionEntity>> call(
+          _i8.TransactionEntity? transaction) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #call,
+          [transaction],
+        ),
+        returnValue:
+            _i6.Future<_i4.Either<_i7.Failure, _i8.TransactionEntity>>.value(
+                _FakeEither_2<_i7.Failure, _i8.TransactionEntity>(
+          this,
+          Invocation.method(
+            #call,
+            [transaction],
+          ),
+        )),
+      ) as _i6.Future<_i4.Either<_i7.Failure, _i8.TransactionEntity>>);
+}
+
+/// A class which mocks [DeleteTransactionUseCase].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockDeleteTransactionUseCase extends _i1.Mock
+    implements _i17.DeleteTransactionUseCase {
+  MockDeleteTransactionUseCase() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i2.TransactionRepository get repository => (super.noSuchMethod(
+        Invocation.getter(#repository),
+        returnValue: _FakeTransactionRepository_0(
+          this,
+          Invocation.getter(#repository),
+        ),
+      ) as _i2.TransactionRepository);
+
+  @override
+  _i6.Future<_i4.Either<_i7.Failure, void>> call(int? transactionId) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #call,
+          [transactionId],
+        ),
+        returnValue: _i6.Future<_i4.Either<_i7.Failure, void>>.value(
+            _FakeEither_2<_i7.Failure, void>(
+          this,
+          Invocation.method(
+            #call,
+            [transactionId],
+          ),
+        )),
+      ) as _i6.Future<_i4.Either<_i7.Failure, void>>);
 }
 
 /// A class which mocks [TransactionRepository].

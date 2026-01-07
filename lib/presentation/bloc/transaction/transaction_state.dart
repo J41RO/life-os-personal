@@ -78,3 +78,33 @@ class TransactionState extends Equatable {
         lastCreatedTransaction,
       ];
 }
+
+/// State emitted when a transaction is successfully updated
+class TransactionUpdated extends TransactionState {
+  /// The updated transaction
+  final TransactionEntity transaction;
+
+  /// Constructor
+  const TransactionUpdated(this.transaction)
+      : super(status: TransactionStatus.success);
+
+  @override
+  List<Object?> get props => [
+        transaction,
+        status,
+        transactions,
+        monthlyExpenses,
+        monthlyIncome,
+        errorMessage
+      ];
+}
+
+/// State emitted when a transaction is successfully deleted
+class TransactionDeleted extends TransactionState {
+  /// Constructor
+  const TransactionDeleted() : super(status: TransactionStatus.success);
+
+  @override
+  List<Object?> get props =>
+      [status, transactions, monthlyExpenses, monthlyIncome, errorMessage];
+}

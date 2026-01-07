@@ -13,6 +13,8 @@ import 'package:personal_finance/domain/usecases/transaction/get_transactions_by
 import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_category_usecase.dart';
 import 'package:personal_finance/domain/usecases/transaction/calculate_monthly_expenses_usecase.dart';
 import 'package:personal_finance/domain/usecases/transaction/calculate_monthly_income_usecase.dart';
+import 'package:personal_finance/domain/usecases/transaction/update_transaction_usecase.dart';
+import 'package:personal_finance/domain/usecases/transaction/delete_transaction_usecase.dart';
 import 'package:personal_finance/presentation/bloc/transaction/transaction_bloc.dart';
 import 'package:personal_finance/presentation/bloc/transaction/transaction_event.dart';
 import 'package:personal_finance/presentation/bloc/transaction/transaction_state.dart';
@@ -28,6 +30,8 @@ import 'transaction_bloc_test.mocks.dart';
   GetTransactionsByCategoryUseCase,
   CalculateMonthlyExpensesUseCase,
   CalculateMonthlyIncomeUseCase,
+  UpdateTransactionUseCase,
+  DeleteTransactionUseCase,
   TransactionRepository,
 ])
 void main() {
@@ -40,6 +44,8 @@ void main() {
   late MockGetTransactionsByCategoryUseCase mockGetTransactionsByCategory;
   late MockCalculateMonthlyExpensesUseCase mockCalculateMonthlyExpenses;
   late MockCalculateMonthlyIncomeUseCase mockCalculateMonthlyIncome;
+  late MockUpdateTransactionUseCase mockUpdateTransaction;
+  late MockDeleteTransactionUseCase mockDeleteTransaction;
   late MockTransactionRepository mockTransactionRepository;
 
   setUp(() {
@@ -50,7 +56,10 @@ void main() {
     mockGetTransactionsByAccount = MockGetTransactionsByAccountUseCase();
     mockGetTransactionsByCategory = MockGetTransactionsByCategoryUseCase();
     mockCalculateMonthlyExpenses = MockCalculateMonthlyExpensesUseCase();
+    mockCalculateMonthlyExpenses = MockCalculateMonthlyExpensesUseCase();
     mockCalculateMonthlyIncome = MockCalculateMonthlyIncomeUseCase();
+    mockUpdateTransaction = MockUpdateTransactionUseCase();
+    mockDeleteTransaction = MockDeleteTransactionUseCase();
     mockTransactionRepository = MockTransactionRepository();
 
     // Default stubs to prevent MissingStubError in tests that trigger calculations implicitly
@@ -75,6 +84,8 @@ void main() {
       getTransactionsByCategory: mockGetTransactionsByCategory,
       calculateMonthlyExpenses: mockCalculateMonthlyExpenses,
       calculateMonthlyIncome: mockCalculateMonthlyIncome,
+      updateTransaction: mockUpdateTransaction,
+      deleteTransaction: mockDeleteTransaction,
       transactionRepository: mockTransactionRepository,
     );
   });
@@ -219,27 +230,71 @@ void main() {
       );
     });
 
+    group('UpdateTransactionEvent', () {
+      blocTest<TransactionBloc, TransactionState>(
+        'should emit [loading, updated] and trigger reload',
+        build: () {
+          when(mockUpdateTransaction.call(any))
+              .thenAnswer((_) async => Right(testTransaction));
+
+          when(mockGetMonthlyTransactions.call(
+            userId: anyNamed('userId'),
+            year: anyNamed('year'),
+            month: anyNamed('month'),
+          )).thenAnswer((_) async => Right([testTransaction]));
+
+          return bloc;
+        },
+        act: (bloc) => bloc.add(UpdateTransactionEvent(testTransaction)),
+        expect: () => [
+          const TransactionState(status: TransactionStatus.loading),
+          TransactionUpdated(testTransaction),
+          TransactionState(
+            status: TransactionStatus.success,
+            transactions: [testTransaction],
+            monthlyExpenses: 0.0,
+            monthlyIncome: 0.0,
+          ),
+        ],
+      );
+    });
+
     group('DeleteTransactionEvent', () {
       blocTest<TransactionBloc, TransactionState>(
-        'should emit [loading, success] and remove transaction locally',
+        'should emit [loading, deleted] and trigger reload',
         build: () {
-          when(mockTransactionRepository.deleteTransaction(any))
+          when(mockDeleteTransaction.call(any))
               .thenAnswer((_) async => const Right(null));
+
+          when(mockGetMonthlyTransactions.call(
+            userId: anyNamed('userId'),
+            year: anyNamed('year'),
+            month: anyNamed('month'),
+          )).thenAnswer((_) async => const Right([]));
+
           return bloc;
         },
         seed: () => TransactionState(
           status: TransactionStatus.success,
           transactions: [testTransaction],
         ),
-        act: (bloc) => bloc.add(const DeleteTransactionEvent(1)),
+        act: (bloc) => bloc.add(const DeleteTransactionEvent(
+          transactionId: 1,
+          userId: 1,
+          year: 2025,
+          month: 1,
+        )),
         expect: () => [
           TransactionState(
             status: TransactionStatus.loading,
-            transactions: [testTransaction], // Preserves list during loading
+            transactions: [testTransaction],
           ),
+          const TransactionDeleted(),
           const TransactionState(
             status: TransactionStatus.success,
-            transactions: [], // Removed
+            transactions: [],
+            monthlyExpenses: 0.0,
+            monthlyIncome: 0.0,
           ),
         ],
       );

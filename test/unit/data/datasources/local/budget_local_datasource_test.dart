@@ -58,10 +58,10 @@ void main() {
   test('Spent amount should only include transactions of the same category',
       () async {
     final db = await databaseHelper.database;
-    final userId = 1;
-    final accountId = 1;
-    final year = 2026;
-    final month = 1;
+    const userId = 1;
+    const accountId = 1;
+    const year = 2026;
+    const month = 1;
 
     // 1. Setup Data
     await db.insert('users', {
@@ -161,10 +161,10 @@ void main() {
 
   test('Spent amount should be 0 if no transactions match category', () async {
     final db = await databaseHelper.database;
-    final userId = 1;
-    final accountId = 1;
-    final year = 2026;
-    final month = 1;
+    const userId = 1;
+    const accountId = 1;
+    const year = 2026;
+    const month = 1;
 
     // 1. Setup Data
     await db.insert('users', {

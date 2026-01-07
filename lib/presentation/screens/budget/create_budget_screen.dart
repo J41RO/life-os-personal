@@ -17,6 +17,7 @@ class CreateBudgetScreen extends StatefulWidget {
   /// The budget to edit (optional).
   final BudgetEntity? budgetToEdit;
 
+  /// Constructor
   const CreateBudgetScreen({super.key, this.budgetToEdit});
 
   @override
@@ -137,6 +138,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                             }
 
                             return DropdownButtonFormField<CategoryEntity>(
+                              // ignore: deprecated_member_use
                               value: _selectedCategory,
                               decoration: const InputDecoration(
                                 labelText: 'Categoría',
@@ -184,8 +186,9 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
                           validator: (value) {
-                            if (value == null || value.isEmpty)
+                            if (value == null || value.isEmpty) {
                               return 'Requerido';
+                            }
                             if (double.tryParse(value) == null) {
                               return 'Número inválido';
                             }
@@ -204,8 +207,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                                   border: OutlineInputBorder(),
                                   prefixIcon: Icon(Icons.calendar_today),
                                 ),
-                                child:
-                                    Text('${_selectedMonth}/${_selectedYear}'),
+                                child: Text('$_selectedMonth/$_selectedYear'),
                               ),
                             ),
                           ],

@@ -10,6 +10,7 @@ import '../../bloc/user/user_state.dart';
 import '../../widgets/transaction_list_item.dart';
 import '../../../domain/entities/transaction_entity.dart';
 import 'create_transaction_screen.dart';
+import 'transaction_details_screen.dart';
 
 /// Screen that displays a complete list of transactions with filtering options.
 class TransactionsListScreen extends StatelessWidget {
@@ -370,6 +371,7 @@ class _TransactionsListViewState extends State<TransactionsListView> {
           return TransactionListItem(
             transaction: transaction,
             currency: currency,
+            onTap: () => _navigateToDetails(transaction),
           );
         }),
         const SizedBox(height: 16),
@@ -460,5 +462,27 @@ class _TransactionsListViewState extends State<TransactionsListView> {
 
   String _formatAmount(double amount, String currency) {
     return CurrencyFormatter.format(amount.abs(), currency: currency);
+  }
+
+  Future<void> _navigateToDetails(TransactionEntity transaction) async {
+    final userBloc = context.read<UserBloc>();
+    final transactionBloc = context.read<TransactionBloc>();
+
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: userBloc),
+            BlocProvider.value(value: transactionBloc),
+          ],
+          child: TransactionDetailsScreen(transaction: transaction),
+        ),
+      ),
+    );
+
+    if ((result == true || result == null) && mounted) {
+      // Reload if edited or deleted (we can assume reload on return for safety)
+      _loadTransactions();
+    }
   }
 }

@@ -50,7 +50,7 @@ class BudgetLocalDataSourceImpl implements BudgetLocalDataSource {
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
 
-    return budget.copyWith(id: id) as BudgetModel;
+    return budget.copyWith(id: id);
   }
 
   @override

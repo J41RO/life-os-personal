@@ -18,9 +18,11 @@ import '../account/create_account_screen.dart';
 import '../category/categories_list_screen.dart';
 import '../transaction/transactions_list_screen.dart';
 import '../transaction/create_transaction_screen.dart';
+import '../transaction/transaction_details_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/category/category_bloc.dart';
+import '../../../domain/entities/transaction_entity.dart';
 import '../budget/budgets_list_screen.dart';
 
 /// Main Dashboard Screen
@@ -456,6 +458,8 @@ class _HomeViewState extends State<HomeView> {
                             return TransactionListItem(
                               transaction: transaction,
                               currency: currency,
+                              onTap: () =>
+                                  _navigateToDetails(context, transaction),
                             );
                           },
                         );
@@ -529,5 +533,27 @@ class _HomeViewState extends State<HomeView> {
         ),
       ),
     );
+  }
+
+  Future<void> _navigateToDetails(
+      BuildContext context, TransactionEntity transaction) async {
+    final userBloc = context.read<UserBloc>();
+    final transactionBloc = context.read<TransactionBloc>();
+
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: userBloc),
+            BlocProvider.value(value: transactionBloc),
+          ],
+          child: TransactionDetailsScreen(transaction: transaction),
+        ),
+      ),
+    );
+
+    if ((result == true || result == null) && mounted) {
+      _loadData();
+    }
   }
 }

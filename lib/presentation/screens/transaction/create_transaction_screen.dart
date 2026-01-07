@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../core/di/injection_container.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../../../domain/entities/account_entity.dart';
 import '../../../domain/entities/category_entity.dart';
+import '../../../domain/entities/transaction_entity.dart';
 import '../../bloc/transaction/transaction_bloc.dart';
 import '../../bloc/transaction/transaction_state.dart';
 import '../../bloc/transaction/transaction_event.dart';
@@ -19,8 +21,14 @@ import '../../bloc/user/user_state.dart';
 
 /// Screen for creating a new transaction (Expense, Income, or Transfer)
 class CreateTransactionScreen extends StatelessWidget {
+  /// Transaction to edit (optional)
+  final TransactionEntity? transactionToEdit;
+
   /// Constructor
-  const CreateTransactionScreen({super.key});
+  const CreateTransactionScreen({
+    super.key,
+    this.transactionToEdit,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -30,15 +38,21 @@ class CreateTransactionScreen extends StatelessWidget {
         BlocProvider(create: (_) => sl<AccountBloc>()),
         BlocProvider(create: (_) => sl<CategoryBloc>()),
       ],
-      child: const CreateTransactionView(),
+      child: CreateTransactionView(transactionToEdit: transactionToEdit),
     );
   }
 }
 
 /// View content for CreateTransactionScreen
 class CreateTransactionView extends StatefulWidget {
+  /// Transaction to edit
+  final TransactionEntity? transactionToEdit;
+
   /// Constructor
-  const CreateTransactionView({super.key});
+  const CreateTransactionView({
+    super.key,
+    this.transactionToEdit,
+  });
 
   @override
   State<CreateTransactionView> createState() => _CreateTransactionViewState();
@@ -47,7 +61,11 @@ class CreateTransactionView extends StatefulWidget {
 class _CreateTransactionViewState extends State<CreateTransactionView>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final _formKey = GlobalKey<FormState>();
+  final _formKeys = [
+    GlobalKey<FormState>(),
+    GlobalKey<FormState>(),
+    GlobalKey<FormState>(),
+  ];
   final _amountController = TextEditingController();
   final _notesController = TextEditingController();
 
@@ -66,6 +84,32 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _loadData();
+    _initializeEditMode();
+  }
+
+  void _initializeEditMode() {
+    if (widget.transactionToEdit != null) {
+      final t = widget.transactionToEdit!;
+      _amountController.text = CurrencyFormatter.format(
+          t.amount); // Needs unformatted for parsing logic or handle format
+      // Actually `CurrencyFormatter.format` usually adds symbols/commas.
+      // My `_createTransaction` parses with `replaceAll(',', '')`.
+      // So I should ensure format matches what parser expects, or just set raw value if not using formatter input.
+      // Assuming simple text input for now.
+      _amountController.text = t.amount
+          .toStringAsFixed(0); // Simple int-like format for editing ease
+
+      _notesController.text = t.notes ?? '';
+      _selectedDate = t.transactionDate;
+
+      // Set initial tab
+      int tabIndex = 0;
+      if (t.type == 'income') tabIndex = 1;
+      if (t.type == 'transfer') tabIndex = 2;
+      _tabController.index = tabIndex;
+
+      // Accounts and Categories will be set in BlocListeners when data loads
+    }
   }
 
   void _loadData() {
@@ -103,7 +147,7 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
   }
 
   void _createTransaction() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKeys[_tabController.index].currentState!.validate()) return;
 
     if (_selectedAccount == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -133,18 +177,44 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
         return;
       }
 
-      context.read<TransactionBloc>().add(
-            CreateTransferEvent(
-              userId: userId,
-              fromAccountId: _selectedAccount!.id!,
-              toAccountId: _selectedToAccount!.id!,
-              amount: amount,
-              transactionDate: _selectedDate,
-              notes: _notesController.text.trim().isEmpty
-                  ? null
-                  : _notesController.text.trim(),
-            ),
-          );
+      if (widget.transactionToEdit != null) {
+        // Update Transfer
+        context.read<TransactionBloc>().add(
+              UpdateTransactionEvent(
+                widget.transactionToEdit!.copyWith(
+                  amount: amount,
+                  transactionDate: _selectedDate,
+                  accountId: _selectedAccount!.id!, // fromAccount
+                  // toAccountId needs to be mapped to entity field.
+                  // TransactionEntity has `toAccountId` and `fromAccountId`?
+                  // Let's check `TransactionEntity`.
+                  // It has `fromAccountId` and `toAccountId` for transfers.
+                  // `accountId` usually stores `fromAccountId` for consistency in query?
+                  // In `CreateTransferUseCase`, we set `accountId` = `fromAccountId`.
+                  // So here `accountId` is `fromAccount`.
+                  // We also need to set `toAccountId`.
+                  toAccountId: _selectedToAccount!.id!,
+                  notes: _notesController.text.trim().isEmpty
+                      ? null
+                      : _notesController.text.trim(),
+                  type: 'transfer',
+                ),
+              ),
+            );
+      } else {
+        context.read<TransactionBloc>().add(
+              CreateTransferEvent(
+                userId: userId,
+                fromAccountId: _selectedAccount!.id!,
+                toAccountId: _selectedToAccount!.id!,
+                amount: amount,
+                transactionDate: _selectedDate,
+                notes: _notesController.text.trim().isEmpty
+                    ? null
+                    : _notesController.text.trim(),
+              ),
+            );
+      }
     } else {
       if (_selectedCategory == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -160,31 +230,78 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
       final categoryId = _selectedSubcategory?.id ?? _selectedCategory!.id!;
 
       if (_transactionType == 'expense') {
-        context.read<TransactionBloc>().add(
-              CreateExpenseEvent(
-                userId: userId,
-                accountId: _selectedAccount!.id!,
-                categoryId: categoryId,
-                amount: amount,
-                transactionDate: _selectedDate,
-                notes: _notesController.text.trim().isEmpty
-                    ? null
-                    : _notesController.text.trim(),
-              ),
-            );
+        if (widget.transactionToEdit != null) {
+          // Update Logic
+          context.read<TransactionBloc>().add(
+                UpdateTransactionEvent(
+                  widget.transactionToEdit!.copyWith(
+                    amount: amount,
+                    transactionDate: _selectedDate,
+                    accountId: _selectedAccount!.id!,
+                    categoryId: categoryId,
+                    notes: _notesController.text.trim().isEmpty
+                        ? null
+                        : _notesController.text.trim(),
+                    // Keep other fields or update accordingly?
+                    // We should technically support updating everything.
+                    // But `copyWith` merges.
+                    type:
+                        'expense', // Ensure type is correct if we switched tabs?
+                    // Wait, if we switch tabs from expense to income, we are creating a NEW logic?
+                    // Or are we suppressing tab change in Edit Mode?
+                    // Usually Edit Mode locks the type or we handle conversion.
+                    // For simplicity, let's assume we update the fields we have.
+                    // If the user changed tab, we might need to handle Type change explicitly.
+                    // But `UpdateTransactionUseCase` just checks ID and calls update.
+                  ),
+                ),
+              );
+        } else {
+          // Create Logic
+          context.read<TransactionBloc>().add(
+                CreateExpenseEvent(
+                  userId: userId,
+                  accountId: _selectedAccount!.id!,
+                  categoryId: categoryId,
+                  amount: amount,
+                  transactionDate: _selectedDate,
+                  notes: _notesController.text.trim().isEmpty
+                      ? null
+                      : _notesController.text.trim(),
+                ),
+              );
+        }
       } else {
-        context.read<TransactionBloc>().add(
-              CreateIncomeEvent(
-                userId: userId,
-                accountId: _selectedAccount!.id!,
-                categoryId: categoryId,
-                amount: amount,
-                transactionDate: _selectedDate,
-                notes: _notesController.text.trim().isEmpty
-                    ? null
-                    : _notesController.text.trim(),
-              ),
-            );
+        if (widget.transactionToEdit != null) {
+          // Update Income
+          context.read<TransactionBloc>().add(
+                UpdateTransactionEvent(
+                  widget.transactionToEdit!.copyWith(
+                    amount: amount,
+                    transactionDate: _selectedDate,
+                    accountId: _selectedAccount!.id!,
+                    categoryId: categoryId,
+                    notes: _notesController.text.trim().isEmpty
+                        ? null
+                        : _notesController.text.trim(),
+                    type: 'income',
+                  ),
+                ),
+              );
+        } else {
+          context.read<TransactionBloc>().add(
+                CreateIncomeEvent(
+                  userId: userId,
+                  accountId: _selectedAccount!.id!,
+                  categoryId: categoryId,
+                  amount: amount,
+                  transactionDate: _selectedDate,
+                  notes: _notesController.text.trim().isEmpty
+                      ? null
+                      : _notesController.text.trim(),
+                ),
+              );
+        }
       }
     }
   }
@@ -265,15 +382,30 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nueva Transacción'),
+        title: Text(widget.transactionToEdit != null
+            ? 'Editar Transacción'
+            : 'Nueva Transacción'),
         bottom: TabBar(
           controller: _tabController,
-          onTap: (_) {
-            setState(() {
-              _selectedCategory = null;
-              _selectedSubcategory = null;
-            });
-          },
+          // Disable tab switching in edit mode to prevent type conversion issues for now?
+          // Or allow it. If allowed, we must ensure validation works.
+          onTap: widget.transactionToEdit != null
+              ? (index) {
+                  // Optional: Prevent switching if we don't want to handle type change complexity
+                  // _tabController.index = initialIndex;
+                  // But let's allow it for now, user might want to fix a typo in type.
+                  // We need to clear categories if switching type.
+                  setState(() {
+                    _selectedCategory = null;
+                    _selectedSubcategory = null;
+                  });
+                }
+              : (_) {
+                  setState(() {
+                    _selectedCategory = null;
+                    _selectedSubcategory = null;
+                  });
+                },
           tabs: const [
             Tab(text: 'Gasto', icon: Icon(Icons.trending_down)),
             Tab(text: 'Ingreso', icon: Icon(Icons.trending_up)),
@@ -288,6 +420,20 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
               if (state is AccountsLoaded) {
                 setState(() {
                   _accounts = state.accounts.where((a) => a.isActive).toList();
+
+                  // Pre-select account in Edit Mode
+                  if (widget.transactionToEdit != null &&
+                      _selectedAccount == null) {
+                    try {
+                      final t = widget.transactionToEdit!;
+                      _selectedAccount =
+                          _accounts.firstWhere((a) => a.id == t.accountId);
+                      if (t.type == 'transfer' && t.toAccountId != null) {
+                        _selectedToAccount =
+                            _accounts.firstWhere((a) => a.id == t.toAccountId);
+                      }
+                    } catch (_) {}
+                  }
                 });
               }
             },
@@ -302,20 +448,64 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                   _incomeCategories = state.categories
                       .where((c) => c.type == 'income' && c.isActive)
                       .toList();
+
+                  // Pre-select category in Edit Mode
+                  if (widget.transactionToEdit != null &&
+                      _selectedCategory == null) {
+                    try {
+                      final t = widget.transactionToEdit!;
+                      if (t.categoryId != null) {
+                        // Find category (it might be a subcategory)
+                        final allCats =
+                            state.categories; // We need all cats to search
+                        final target =
+                            allCats.firstWhere((c) => c.id == t.categoryId);
+
+                        if (target.parentId == null) {
+                          // Is parent
+                          _selectedCategory = target;
+                        } else {
+                          // Is subcategory
+                          _selectedSubcategory = target;
+                          _selectedCategory = allCats
+                              .firstWhere((c) => c.id == target.parentId);
+                        }
+                      }
+                    } catch (_) {}
+                  }
                 });
               }
             },
           ),
           BlocListener<TransactionBloc, TransactionState>(
             listener: (context, state) {
-              if (state.status == TransactionStatus.success &&
-                  state.lastCreatedTransaction != null) {
+              if (state is TransactionUpdated) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('¡Transacción creada exitosamente!'),
+                    content: Text('¡Transacción actualizada exitosamente!'),
                     backgroundColor: Colors.green,
                   ),
                 );
+                Future.delayed(const Duration(milliseconds: 500), () {
+                  if (!context.mounted) return;
+                  if (Navigator.canPop(context)) {
+                    Navigator.of(context).pop(true);
+                  }
+                });
+              } else if (state.status == TransactionStatus.success &&
+                  state.lastCreatedTransaction != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(widget.transactionToEdit != null
+                        ? '¡Transacción actualizada exitosamente!'
+                        : '¡Transacción creada exitosamente!'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+
+                // If it was an update, we should also emit state to update details screen?
+                // The Bloc already emits TransactionUpdated.
+                // We handle navigation pop here.
 
                 Future.delayed(const Duration(milliseconds: 500), () {
                   // Verificamos mounted nuevamente por si acaso
@@ -357,10 +547,15 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
     final userState = context.read<UserBloc>().state;
     final currency = userState is UserLoaded ? userState.user.currency : 'COP';
 
+    int keyIndex = 0;
+    if (type == 'expense') keyIndex = 0;
+    if (type == 'income') keyIndex = 1;
+    if (type == 'transfer') keyIndex = 2;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Form(
-        key: _formKey,
+        key: _formKeys[keyIndex],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -604,9 +799,11 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                       width: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text(
-                      'CREAR TRANSACCIÓN',
-                      style: TextStyle(
+                  : Text(
+                      widget.transactionToEdit != null
+                          ? 'ACTUALIZAR TRANSACCIÓN'
+                          : 'CREAR TRANSACCIÓN',
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),

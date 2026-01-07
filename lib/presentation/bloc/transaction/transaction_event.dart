@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../domain/entities/transaction_entity.dart';
 
 /// Base class for Transaction events
 abstract class TransactionEvent extends Equatable {
@@ -280,14 +281,40 @@ class GetTransactionsByTypeEvent extends TransactionEvent {
   List<Object?> get props => [userId, type];
 }
 
+/// Event to update a transaction
+class UpdateTransactionEvent extends TransactionEvent {
+  /// The transaction to update
+  final TransactionEntity transaction;
+
+  /// Constructor
+  const UpdateTransactionEvent(this.transaction);
+
+  @override
+  List<Object?> get props => [transaction];
+}
+
 /// Event to delete a transaction
 class DeleteTransactionEvent extends TransactionEvent {
   /// Transaction ID
   final int transactionId;
 
+  /// User ID for reload
+  final int userId;
+
+  /// Year for reload
+  final int year;
+
+  /// Month for reload
+  final int month;
+
   /// Constructor
-  const DeleteTransactionEvent(this.transactionId);
+  const DeleteTransactionEvent({
+    required this.transactionId,
+    required this.userId,
+    required this.year,
+    required this.month,
+  });
 
   @override
-  List<Object?> get props => [transactionId];
+  List<Object?> get props => [transactionId, userId, year, month];
 }

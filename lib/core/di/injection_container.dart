@@ -23,6 +23,8 @@ import '../../domain/usecases/category/create_category_usecase.dart';
 import '../../domain/usecases/category/get_user_categories_usecase.dart';
 import '../../domain/usecases/category/get_category_hierarchy_usecase.dart';
 import '../../domain/usecases/category/deactivate_category_usecase.dart';
+import '../../domain/usecases/transaction/update_transaction_usecase.dart';
+import '../../domain/usecases/transaction/delete_transaction_usecase.dart';
 import '../../domain/usecases/transaction/create_expense_usecase.dart';
 import '../../domain/usecases/transaction/create_income_usecase.dart';
 import '../../domain/usecases/transaction/create_transfer_usecase.dart';
@@ -84,6 +86,8 @@ Future<void> init() async {
       getTransactionsByCategory: sl(),
       calculateMonthlyExpenses: sl(),
       calculateMonthlyIncome: sl(),
+      updateTransaction: sl(),
+      deleteTransaction: sl(),
       transactionRepository: sl(),
     ),
   );
@@ -128,6 +132,8 @@ Future<void> init() async {
         transactionRepository: sl(),
         accountRepository: sl(),
       ));
+  sl.registerLazySingleton(() => UpdateTransactionUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteTransactionUseCase(sl()));
   sl.registerLazySingleton(() => GetMonthlyTransactionsUseCase(sl()));
   sl.registerLazySingleton(() => GetTransactionsByAccountUseCase(sl()));
   sl.registerLazySingleton(() => GetTransactionsByCategoryUseCase(sl()));
