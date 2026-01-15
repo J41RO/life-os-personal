@@ -45,3 +45,15 @@ class NetworkException implements Exception {
   @override
   String toString() => 'NetworkException: $message';
 }
+
+/// Exception para errores del servidor (5xx, 4xx)
+class ServerException implements Exception {
+  /// Mensaje de error
+  final String message;
+
+  /// Constructor
+  ServerException({required this.message});
+
+  @override
+  String toString() => 'ServerException: $message';
+}

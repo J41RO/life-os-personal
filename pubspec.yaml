@@ -20,6 +20,14 @@ dependencies:
   equatable: ^2.0.5
   dartz: ^0.10.1
   
+  # Network
+  dio: ^5.4.0
+  package_info_plus: ^5.0.1
+  pub_semver: ^2.1.4
+  url_launcher: ^6.2.1
+  uuid: ^4.3.3
+  shared_preferences: ^2.2.2
+  
   # Internacionalización
   intl: ^0.19.0
   
@@ -30,11 +38,10 @@ dependencies:
   path: ^1.8.3
   
   # Security & Storage
-
-  shared_preferences: ^2.2.2
   file_picker: ^6.1.1
 
 dev_dependencies:
+  flutter_launcher_icons: "^0.13.1"
   integration_test:
     sdk: flutter
 
@@ -57,3 +64,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+
+
+flutter_launcher_icons:
+  android: false
+  ios: false
+  image_path: "assets/icon/icon.png"
+  min_sdk_android: 21 
+  windows:
+    generate: true
+    icon_size: 48
+    image_path: "assets/icon/icon.png"

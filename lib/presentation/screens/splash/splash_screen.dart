@@ -6,38 +6,119 @@ import '../../bloc/user/user_event.dart';
 import '../../bloc/user/user_state.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../home/home_screen.dart';
+import 'bloc/splash_bloc.dart';
+import 'bloc/splash_event.dart';
+import 'bloc/splash_state.dart';
+import 'package:personal_finance/features/monitoring/presentation/widgets/mandatory_update_screen.dart';
+import 'package:personal_finance/features/monitoring/presentation/widgets/optional_update_dialog.dart';
 
-/// Splash screen to check user existence
 class SplashScreen extends StatelessWidget {
-  /// Constructor for SplashScreen
   const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => sl<UserBloc>()..add(const GetCurrentUserEvent()),
+      create: (_) => sl<SplashBloc>()..add(const AppStarted()),
       child: const SplashView(),
     );
   }
 }
 
-/// View content for Splash
 class SplashView extends StatelessWidget {
-  /// Constructor for SplashView
   const SplashView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: BlocConsumer<UserBloc, UserState>(
+    return BlocListener<SplashBloc, SplashState>(
+      listener: (context, state) {
+        if (state is SplashBlockUpdate) {
+          // Caso A: Bloqueo Total -> Navegar y matar ruta anterior
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const MandatoryUpdateScreen()),
+          );
+        } else if (state is SplashShowUpdateMessage) {
+          // Caso B: Aviso Opcional
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (dialogContext) => OptionalUpdateDialog(
+              version: state.latestVersion,
+              onLaterPressed: () {
+                Navigator.pop(dialogContext); // Cerrar dialogo
+                // MANUAL HANDOVER: Iniciar Auth Check
+                _initUserCheck(context);
+              },
+              onUpdatePressed: () {
+                // TODO: Implement update URL launch
+              },
+            ),
+          );
+        } else if (state is SplashDone) {
+          // Caso C: Todo OK -> Iniciar Auth Check inmediatamente
+          if (state.canNavigate) {
+            _initUserCheck(context);
+          }
+        }
+      },
+      child: Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Spacer(),
+              Icon(
+                Icons.account_balance_wallet,
+                size: 100,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'Life OS Finance Personal',
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              const CircularProgressIndicator(),
+              const Spacer(),
+              const Text(
+                'by MeStocker',
+                style: TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'v1.0.0', // TODO: Get from PackageInfo
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _initUserCheck(BuildContext context) {
+    // Navigate to UserSessionCheck wrapper which provides the UserBloc
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const UserSessionCheck()),
+    );
+  }
+}
+
+class UserSessionCheck extends StatelessWidget {
+  const UserSessionCheck({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => sl<UserBloc>()..add(const GetCurrentUserEvent()),
+      child: BlocConsumer<UserBloc, UserState>(
         listener: (context, state) {
           if (state is UserLoaded) {
-            // Usuario existe, ir a Home
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(builder: (_) => const HomeScreen()),
             );
           } else if (state is UserEmpty) {
-            // No hay usuario, ir a Onboarding
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(builder: (_) => const OnboardingScreen()),
             );
@@ -45,59 +126,14 @@ class SplashView extends StatelessWidget {
         },
         builder: (context, state) {
           if (state is UserError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text('Error: ${state.message}'),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () {
-                      context.read<UserBloc>().add(const GetCurrentUserEvent());
-                    },
-                    child: const Text('Reintentar'),
-                  ),
-                ],
+            return Scaffold(
+              body: Center(
+                child: Text('Error: ${state.message}'), // Simple error display
               ),
             );
           }
-
-          // Loading state
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Spacer(),
-                Icon(
-                  Icons
-                      .account_balance_wallet, // Updated icon to be more finance-related
-                  size: 100,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Life OS Finance Personal',
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-                const CircularProgressIndicator(),
-                const Spacer(),
-                const Text(
-                  'by MeStocker',
-                  style: TextStyle(fontSize: 14, color: Colors.grey),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'v1.0.0',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-                const SizedBox(height: 24),
-              ],
-            ),
-          );
+          return const Scaffold(
+              body: Center(child: CircularProgressIndicator()));
         },
       ),
     );

@@ -45,6 +45,20 @@ import '../../presentation/bloc/account/account_bloc.dart';
 import '../../presentation/bloc/category/category_bloc.dart';
 import '../../presentation/bloc/transaction/transaction_bloc.dart';
 import '../../presentation/bloc/budget/budget_bloc.dart';
+import '../../presentation/screens/splash/bloc/splash_bloc.dart';
+import '../../features/monitoring/domain/usecases/get_local_license_info_usecase.dart';
+import '../../features/monitoring/presentation/bloc/license/license_bloc.dart';
+import '../../features/monitoring/data/datasources/monitoring_remote_datasource.dart';
+import '../../features/monitoring/data/datasources/local_version_datasource.dart';
+import '../../features/monitoring/data/repositories/monitoring_repository_impl.dart';
+import '../../features/monitoring/domain/repositories/monitoring_repository.dart';
+import '../../features/monitoring/domain/usecases/check_startup_status_usecase.dart';
+import '../../features/monitoring/domain/repositories/device_repository.dart';
+import '../../features/monitoring/data/repositories/device_repository_impl.dart';
+import '../../features/monitoring/domain/usecases/register_device_usecase.dart';
+import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 /// Service locator instance
 final sl = GetIt.instance;
@@ -106,10 +120,30 @@ Future<void> init() async {
     ),
   );
 
+  sl.registerFactory(
+    () => SplashBloc(
+      checkStartupStatusUseCase: sl(),
+      registerDeviceUseCase: sl(),
+    ),
+  );
+
+  sl.registerFactory(
+    () => LicenseBloc(
+      getLocalLicenseInfo: sl(),
+      deviceRepository: sl(),
+    ),
+  );
+
+  //! Use cases - Device
+  sl.registerLazySingleton(() => RegisterDeviceUseCase(sl()));
+
   //! Use cases - User
   sl.registerLazySingleton(() => GetCurrentUserUseCase(sl()));
   sl.registerLazySingleton(() => CreateUserUseCase(sl()));
   sl.registerLazySingleton(() => UpdateUserProfileUseCase(sl()));
+
+  //! Use cases - License
+  sl.registerLazySingleton(() => GetLocalLicenseInfoUseCase(sl()));
 
   //! Use cases - Account
   sl.registerLazySingleton(() => CreateAccountUseCase(sl()));
@@ -157,6 +191,9 @@ Future<void> init() async {
   sl.registerLazySingleton(() => DeleteBudgetUseCase(sl()));
   sl.registerLazySingleton(() => CalculateBudgetSummaryUseCase(sl()));
 
+  //! Use cases - Monitoring
+  sl.registerLazySingleton(() => CheckStartupStatusUseCase(sl()));
+
   //! Repository
   sl.registerLazySingleton<UserRepository>(
     () => UserRepositoryImpl(databaseHelper: sl()),
@@ -173,6 +210,19 @@ Future<void> init() async {
   sl.registerLazySingleton<BudgetRepository>(
     () => BudgetRepositoryImpl(localDataSource: sl()),
   );
+  sl.registerLazySingleton<MonitoringRepository>(
+    () => MonitoringRepositoryImpl(
+      remoteDataSource: sl(),
+      localDataSource: sl(),
+    ),
+  );
+  sl.registerLazySingleton<DeviceRepository>(
+    () => DeviceRepositoryImpl(
+      dio: sl(),
+      sharedPreferences: sl(),
+      uuid: sl(),
+    ),
+  );
 
   //! Data sources
   sl.registerLazySingleton<BudgetLocalDataSource>(
@@ -181,4 +231,17 @@ Future<void> init() async {
 
   //! Data sources
   sl.registerLazySingleton(() => DatabaseHelper.instance);
+
+  sl.registerLazySingleton<MonitoringRemoteDataSource>(
+    () => MonitoringRemoteDataSourceImpl(dio: sl()),
+  );
+  sl.registerLazySingleton<LocalVersionDataSource>(
+    () => LocalVersionDataSourceImpl(),
+  );
+
+  //! External
+  final sharedPreferences = await SharedPreferences.getInstance();
+  sl.registerLazySingleton(() => sharedPreferences);
+  sl.registerLazySingleton(() => const Uuid());
+  sl.registerLazySingleton(() => Dio());
 }

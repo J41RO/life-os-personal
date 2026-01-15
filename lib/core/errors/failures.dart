@@ -48,3 +48,9 @@ class UnexpectedFailure extends Failure {
   /// Constructor
   const UnexpectedFailure(super.message);
 }
+
+/// Failure para errores del servidor
+class ServerFailure extends Failure {
+  /// Constructor
+  const ServerFailure(super.message);
+}

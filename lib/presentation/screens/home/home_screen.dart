@@ -26,6 +26,10 @@ import '../../bloc/category/category_bloc.dart';
 import '../../../domain/entities/transaction_entity.dart';
 import '../../../domain/entities/account_entity.dart'; // Added
 import '../budget/budgets_list_screen.dart';
+import 'package:personal_finance/features/monitoring/presentation/bloc/license/license_bloc.dart';
+import 'package:personal_finance/features/monitoring/presentation/bloc/license/license_event.dart';
+import 'package:personal_finance/features/monitoring/presentation/bloc/license/license_state.dart';
+import 'package:personal_finance/features/monitoring/presentation/widgets/trial_banner.dart';
 
 /// Main Dashboard Screen
 class HomeScreen extends StatelessWidget {
@@ -50,6 +54,9 @@ class HomeScreen extends StatelessWidget {
         ),
         BlocProvider(
           create: (_) => sl<CategoryBloc>(),
+        ),
+        BlocProvider(
+          create: (_) => sl<LicenseBloc>()..add(CheckLicenseStatus()),
         ),
       ],
       child: const HomeView(),
@@ -106,6 +113,7 @@ class _HomeViewState extends State<HomeView> {
 
   void _refreshData() {
     _loadData();
+    context.read<LicenseBloc>().add(CheckLicenseStatus());
   }
 
   @override
@@ -190,6 +198,19 @@ class _HomeViewState extends State<HomeView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Trial Banner
+                BlocBuilder<LicenseBloc, LicenseState>(
+                  builder: (context, state) {
+                    if (state is LicenseLoaded && !state.status.isPro) {
+                      return const Padding(
+                        padding: EdgeInsets.only(bottom: 16.0),
+                        child: TrialBanner(),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
+
                 // Balance Total
                 BlocBuilder<AccountBloc, AccountState>(
                   builder: (context, state) {

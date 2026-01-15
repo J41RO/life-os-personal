@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:personal_finance/core/di/injection_container.dart' as di;
 import 'package:personal_finance/data/datasources/local/database_helper.dart';
@@ -10,6 +11,8 @@ import 'package:personal_finance/presentation/bloc/user/user_bloc.dart';
 
 void main() {
   setUpAll(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   });

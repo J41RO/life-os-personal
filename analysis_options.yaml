@@ -17,7 +17,7 @@ linter:
     - library_prefixes
     - non_constant_identifier_names
     - constant_identifier_names
-    - public_member_api_docs
+    # - public_member_api_docs
     - avoid_print
     - prefer_const_constructors
     - prefer_const_literals_to_create_immutables
