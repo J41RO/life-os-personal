@@ -15,16 +15,21 @@ import '../../widgets/account_card.dart';
 import '../../widgets/month_summary_card.dart';
 import '../../widgets/transaction_list_item.dart';
 import '../account/create_account_screen.dart';
-import '../account/account_details_screen.dart'; // Added
+import '../account/account_details_screen.dart';
+import '../account/accounts_list_screen.dart'; // Added import
 import '../category/categories_list_screen.dart';
 import '../transaction/transactions_list_screen.dart';
 import '../transaction/create_transaction_screen.dart';
 import '../transaction/transaction_details_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../bloc/budget/budget_bloc.dart';
+import '../../bloc/budget/budget_event.dart'; // Added
+import '../../bloc/budget/budget_state.dart'; // Added
 import '../../bloc/category/category_bloc.dart';
+import '../../bloc/category/category_event.dart';
 import '../../../domain/entities/transaction_entity.dart';
-import '../../../domain/entities/account_entity.dart'; // Added
+import '../../../domain/entities/account_entity.dart';
+import '../../../domain/entities/budget_entity.dart'; // Added // Added
 import '../budget/budgets_list_screen.dart';
 import 'package:personal_finance/features/monitoring/presentation/bloc/license/license_bloc.dart';
 import 'package:personal_finance/features/monitoring/presentation/bloc/license/license_event.dart';
@@ -87,6 +92,8 @@ class _HomeViewState extends State<HomeView> {
 
       // Cargar cuentas
       context.read<AccountBloc>().add(GetUserAccountsEvent(userId: userId));
+      // Cargar categorías (para lookups en details)
+      context.read<CategoryBloc>().add(GetUserCategoriesEvent(userId: userId));
 
       // Balance Total se calculará de las cuentas cargadas
 
@@ -97,12 +104,13 @@ class _HomeViewState extends State<HomeView> {
               userId: userId,
               year: now.year,
               month: now.month,
+              targetCurrency: userState.user.currency,
             ),
           );
 
-      // Calcular gastos del mes
-      context.read<TransactionBloc>().add(
-            CalculateMonthlyExpensesEvent(
+      // Cargar presupuestos para notificaciones
+      context.read<BudgetBloc>().add(
+            GetMonthlyBudgetsEvent(
               userId: userId,
               year: now.year,
               month: now.month,
@@ -135,6 +143,29 @@ class _HomeViewState extends State<HomeView> {
             },
           ),
           actions: [
+            // Notifications Bell
+            BlocBuilder<BudgetBloc, BudgetState>(
+              builder: (context, state) {
+                int alertCount = 0;
+                if (state is BudgetLoaded) {
+                  alertCount = state.budgets
+                      .where((b) => b.status != BudgetStatus.good)
+                      .length;
+                }
+
+                return IconButton(
+                  icon: Badge(
+                    label: Text(alertCount.toString()),
+                    isLabelVisible: alertCount > 0,
+                    child: const Icon(Icons.notifications),
+                  ),
+                  onPressed: () {
+                    _showNotifications(context);
+                  },
+                  tooltip: 'Notificaciones',
+                );
+              },
+            ),
             IconButton(
               icon: const Icon(Icons.category),
               onPressed: () {
@@ -176,14 +207,16 @@ class _HomeViewState extends State<HomeView> {
               icon: const Icon(Icons.settings),
               onPressed: () {
                 final userBloc = context.read<UserBloc>();
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => BlocProvider.value(
-                      value: userBloc,
-                      child: const SettingsScreen(),
-                    ),
-                  ),
-                );
+                Navigator.of(context)
+                    .push(
+                      MaterialPageRoute(
+                        builder: (_) => BlocProvider.value(
+                          value: userBloc,
+                          child: const SettingsScreen(),
+                        ),
+                      ),
+                    )
+                    .then((_) => _refreshData());
               },
             ),
           ],
@@ -216,10 +249,7 @@ class _HomeViewState extends State<HomeView> {
                   builder: (context, state) {
                     double totalBalance = 0;
                     if (state is AccountsLoaded) {
-                      totalBalance = state.accounts.fold(
-                        0,
-                        (sum, account) => sum + account.balance,
-                      );
+                      totalBalance = state.totalBalance;
                     } else if (state is TotalBalanceLoaded) {
                       totalBalance = state.totalBalance;
                     }
@@ -251,12 +281,23 @@ class _HomeViewState extends State<HomeView> {
                     ),
                     TextButton(
                       onPressed: () {
-                        // TODO: Ver todas las cuentas
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Gestión de cuentas próximamente'),
-                          ),
-                        );
+                        // Navigate to AccountsListScreen
+                        final userBloc = context.read<UserBloc>();
+                        final accountBloc = context.read<AccountBloc>();
+
+                        Navigator.of(context)
+                            .push(
+                              MaterialPageRoute(
+                                builder: (_) => MultiBlocProvider(
+                                  providers: [
+                                    BlocProvider.value(value: userBloc),
+                                    BlocProvider.value(value: accountBloc),
+                                  ],
+                                  child: const AccountsListScreen(),
+                                ),
+                              ),
+                            )
+                            .then((_) => _refreshData()); // Refresh on return
                       },
                       child: const Text('Ver todas'),
                     ),
@@ -304,29 +345,40 @@ class _HomeViewState extends State<HomeView> {
                         );
                       }
 
-                      return SizedBox(
-                        height: 170,
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: state.accounts.length,
-                          itemBuilder: (context, index) {
-                            final account = state.accounts[index];
-                            return GestureDetector(
-                              onTap: () =>
-                                  _navigateToAccountDetails(context, account),
-                              child: AccountCard(account: account),
-                            );
-                          },
-                        ),
+                      return BlocBuilder<UserBloc, UserState>(
+                        builder: (context, userState) {
+                          final homeCurrency = userState is UserLoaded
+                              ? userState.user.currency
+                              : null;
+
+                          return SizedBox(
+                            height: 170,
+                            child: ListView.builder(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: state.accounts.length,
+                              itemBuilder: (context, index) {
+                                final account = state.accounts[index];
+                                return GestureDetector(
+                                  onTap: () => _navigateToAccountDetails(
+                                      context, account),
+                                  child: AccountCard(
+                                    account: account,
+                                    homeCurrency: homeCurrency,
+                                  ),
+                                );
+                              },
+                            ),
+                          );
+                        },
                       );
-                    }
+                    } // End if (state is AccountsLoaded)
 
                     if (state is AccountLoading) {
                       return const Center(child: CircularProgressIndicator());
                     }
 
                     return const SizedBox.shrink();
-                  },
+                  }, // End builder
                 ),
                 const SizedBox(height: 24),
 
@@ -390,6 +442,8 @@ class _HomeViewState extends State<HomeView> {
                         // Capture existing Blocs to pass to the new route
                         final userBloc = context.read<UserBloc>();
                         final transactionBloc = context.read<TransactionBloc>();
+                        final accountBloc = context.read<AccountBloc>();
+                        final categoryBloc = context.read<CategoryBloc>();
 
                         Navigator.of(context).push(
                           MaterialPageRoute(
@@ -397,6 +451,8 @@ class _HomeViewState extends State<HomeView> {
                               providers: [
                                 BlocProvider.value(value: userBloc),
                                 BlocProvider.value(value: transactionBloc),
+                                BlocProvider.value(value: accountBloc),
+                                BlocProvider.value(value: categoryBloc),
                               ],
                               child: const TransactionsListScreen(),
                             ),
@@ -450,6 +506,15 @@ class _HomeViewState extends State<HomeView> {
                               currency: currency,
                               onTap: () =>
                                   _navigateToDetails(context, transaction),
+                              onStatusToggle: (isPending) {
+                                context.read<TransactionBloc>().add(
+                                      UpdateTransactionEvent(
+                                        transaction.copyWith(
+                                            isPending: isPending),
+                                        targetCurrency: currency,
+                                      ),
+                                    );
+                              },
                             );
                           },
                         );
@@ -457,6 +522,7 @@ class _HomeViewState extends State<HomeView> {
                     );
                   },
                 ),
+                const SizedBox(height: 80), // Padding for FAB
               ],
             ),
           ),
@@ -558,6 +624,8 @@ class _HomeViewState extends State<HomeView> {
       BuildContext context, TransactionEntity transaction) async {
     final userBloc = context.read<UserBloc>();
     final transactionBloc = context.read<TransactionBloc>();
+    final categoryBloc = context.read<CategoryBloc>();
+    final accountBloc = context.read<AccountBloc>();
 
     final result = await Navigator.of(context).push(
       MaterialPageRoute(
@@ -565,6 +633,8 @@ class _HomeViewState extends State<HomeView> {
           providers: [
             BlocProvider.value(value: userBloc),
             BlocProvider.value(value: transactionBloc),
+            BlocProvider.value(value: categoryBloc),
+            BlocProvider.value(value: accountBloc),
           ],
           child: TransactionDetailsScreen(transaction: transaction),
         ),
@@ -574,5 +644,63 @@ class _HomeViewState extends State<HomeView> {
     if ((result == true || result == null) && mounted) {
       _loadData();
     }
+  }
+
+  void _showNotifications(BuildContext context) {
+    final state = context.read<BudgetBloc>().state;
+    if (state is! BudgetLoaded) return;
+
+    final alerts =
+        state.budgets.where((b) => b.status != BudgetStatus.good).toList();
+
+    if (alerts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No tienes notificaciones pendientes')),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Notificaciones de Presupuesto'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: alerts.length,
+            itemBuilder: (ctx, index) {
+              final budget = alerts[index];
+              final isExceeded = budget.status == BudgetStatus.exceeded;
+              return ListTile(
+                leading: Icon(
+                  isExceeded ? Icons.error : Icons.warning,
+                  color: isExceeded ? Colors.red : Colors.orange,
+                ),
+                title: Text(budget.category?.name ?? 'Categoría'),
+                subtitle: Text(
+                  isExceeded
+                      ? 'Excedido: ${(budget.usagePercentage * 100).toStringAsFixed(1)}%'
+                      : 'Alerta: ${(budget.usagePercentage * 100).toStringAsFixed(1)}%',
+                ),
+                trailing: Text(
+                  isExceeded ? 'Excedido' : 'Cuidado',
+                  style: TextStyle(
+                    color: isExceeded ? Colors.red : Colors.orange,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cerrar'),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -219,8 +219,13 @@ class _BudgetsListScreenState extends State<BudgetsListScreen> {
                               children: [
                                 _buildSummaryItem(context, 'Presupuestado',
                                     state.totalBudgeted, Colors.blue),
-                                _buildSummaryItem(context, 'Gastado',
-                                    state.totalSpent, Colors.orange),
+                                _buildSummaryItem(
+                                    context,
+                                    'Gastado',
+                                    state.totalSpent,
+                                    state.totalSpent > state.totalBudgeted
+                                        ? Colors.red
+                                        : Colors.orange),
                               ],
                             ),
                           ),

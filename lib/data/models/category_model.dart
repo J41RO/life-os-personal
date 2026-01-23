@@ -27,6 +27,9 @@ class CategoryModel extends Equatable {
   /// Active status (1 or 0)
   final int isActive;
 
+  /// Order in which categories should be displayed
+  final int displayOrder;
+
   /// Creation timestamp (ISO 8601)
   final String createdAt;
 
@@ -43,6 +46,7 @@ class CategoryModel extends Equatable {
     this.color,
     this.parentId,
     required this.isActive,
+    this.displayOrder = 0,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -58,6 +62,7 @@ class CategoryModel extends Equatable {
       color: map['color'] as String?,
       parentId: map['parent_id'] as int?,
       isActive: map['is_active'] as int,
+      displayOrder: map['display_order'] as int? ?? 0,
       createdAt: map['created_at'] as String,
       updatedAt: map['updated_at'] as String,
     );
@@ -74,6 +79,7 @@ class CategoryModel extends Equatable {
       if (color != null) 'color': color,
       if (parentId != null) 'parent_id': parentId,
       'is_active': isActive,
+      'display_order': displayOrder,
       'created_at': createdAt,
       'updated_at': updatedAt,
     };
@@ -90,6 +96,7 @@ class CategoryModel extends Equatable {
       color: entity.color,
       parentId: entity.parentId,
       isActive: entity.isActive ? 1 : 0,
+      displayOrder: entity.displayOrder,
       createdAt: entity.createdAt.toIso8601String(),
       updatedAt: entity.updatedAt.toIso8601String(),
     );
@@ -106,6 +113,7 @@ class CategoryModel extends Equatable {
       color: color,
       parentId: parentId,
       isActive: isActive == 1,
+      displayOrder: displayOrder,
       createdAt: DateTime.parse(createdAt),
       updatedAt: DateTime.parse(updatedAt),
     );
@@ -121,6 +129,7 @@ class CategoryModel extends Equatable {
         color,
         parentId,
         isActive,
+        displayOrder,
         createdAt,
         updatedAt,
       ];

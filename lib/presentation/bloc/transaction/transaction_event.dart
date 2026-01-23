@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import '../../../domain/entities/transaction_entity.dart';
+import '../../../domain/entities/sort_option.dart';
 
 /// Base class for Transaction events
 abstract class TransactionEvent extends Equatable {
@@ -39,6 +40,12 @@ class CreateExpenseEvent extends TransactionEvent {
   /// Recurring flag
   final bool isRecurring;
 
+  /// Target currency for refresh
+  final String targetCurrency;
+
+  /// Payee ID
+  final int? payeeId;
+
   /// Constructor
   const CreateExpenseEvent({
     required this.userId,
@@ -50,7 +57,13 @@ class CreateExpenseEvent extends TransactionEvent {
     this.notes,
     this.tags,
     this.isRecurring = false,
+    required this.targetCurrency,
+    this.payeeId,
+    this.isPending = false,
   });
+
+  /// Pending status
+  final bool isPending;
 
   @override
   List<Object?> get props => [
@@ -63,6 +76,9 @@ class CreateExpenseEvent extends TransactionEvent {
         notes,
         tags,
         isRecurring,
+        targetCurrency,
+        payeeId,
+        isPending,
       ];
 }
 
@@ -95,6 +111,12 @@ class CreateIncomeEvent extends TransactionEvent {
   /// Recurring flag
   final bool isRecurring;
 
+  /// Target currency for refresh
+  final String targetCurrency;
+
+  /// Payee ID
+  final int? payeeId;
+
   /// Constructor
   const CreateIncomeEvent({
     required this.userId,
@@ -106,7 +128,13 @@ class CreateIncomeEvent extends TransactionEvent {
     this.notes,
     this.tags,
     this.isRecurring = false,
+    required this.targetCurrency,
+    this.payeeId,
+    this.isPending = false,
   });
+
+  /// Pending status
+  final bool isPending;
 
   @override
   List<Object?> get props => [
@@ -119,6 +147,9 @@ class CreateIncomeEvent extends TransactionEvent {
         notes,
         tags,
         isRecurring,
+        targetCurrency,
+        payeeId,
+        isPending,
       ];
 }
 
@@ -136,6 +167,12 @@ class CreateTransferEvent extends TransactionEvent {
   /// Amount
   final double amount;
 
+  /// Destination Amount (for multi-currency transfers)
+  final double? destinationAmount;
+
+  /// Exchange Rate (for tracking multi-currency transfers)
+  final double? exchangeRate;
+
   /// Transaction date
   final DateTime transactionDate;
 
@@ -148,16 +185,30 @@ class CreateTransferEvent extends TransactionEvent {
   /// Category ID
   final int? categoryId;
 
+  /// Target currency for refresh
+  final String targetCurrency;
+
+  /// Payee ID
+  final int? payeeId;
+
+  /// Pending flag
+  final bool isPending;
+
   /// Constructor
   const CreateTransferEvent({
     required this.userId,
     required this.fromAccountId,
     required this.toAccountId,
     required this.amount,
+    this.destinationAmount,
+    this.exchangeRate,
     required this.transactionDate,
     this.description,
     this.notes,
     this.categoryId,
+    required this.targetCurrency,
+    this.payeeId,
+    this.isPending = false,
   });
 
   @override
@@ -166,10 +217,15 @@ class CreateTransferEvent extends TransactionEvent {
         fromAccountId,
         toAccountId,
         amount,
+        destinationAmount,
+        exchangeRate,
         transactionDate,
         description,
         notes,
         categoryId,
+        targetCurrency,
+        payeeId,
+        isPending,
       ];
 }
 
@@ -182,17 +238,26 @@ class GetMonthlyTransactionsEvent extends TransactionEvent {
   final int year;
 
   /// Month
+  /// Month
   final int month;
+
+  /// Target currency
+  final String targetCurrency;
+
+  /// Sort Option
+  final SortOption sortOption;
 
   /// Constructor
   const GetMonthlyTransactionsEvent({
     required this.userId,
     required this.year,
     required this.month,
+    required this.targetCurrency,
+    this.sortOption = SortOption.dateDesc,
   });
 
   @override
-  List<Object?> get props => [userId, year, month];
+  List<Object?> get props => [userId, year, month, targetCurrency, sortOption];
 }
 
 /// Event to get transactions by account
@@ -230,15 +295,19 @@ class CalculateMonthlyExpensesEvent extends TransactionEvent {
   /// Month
   final int month;
 
+  /// Target currency
+  final String targetCurrency;
+
   /// Constructor
   const CalculateMonthlyExpensesEvent({
     required this.userId,
     required this.year,
     required this.month,
+    required this.targetCurrency,
   });
 
   @override
-  List<Object?> get props => [userId, year, month];
+  List<Object?> get props => [userId, year, month, targetCurrency];
 }
 
 /// Event to calculate monthly income
@@ -252,15 +321,19 @@ class CalculateMonthlyIncomeEvent extends TransactionEvent {
   /// Month
   final int month;
 
+  /// Target currency
+  final String targetCurrency;
+
   /// Constructor
   const CalculateMonthlyIncomeEvent({
     required this.userId,
     required this.year,
     required this.month,
+    required this.targetCurrency,
   });
 
   @override
-  List<Object?> get props => [userId, year, month];
+  List<Object?> get props => [userId, year, month, targetCurrency];
 }
 
 /// Event to get transactions by type
@@ -286,11 +359,15 @@ class UpdateTransactionEvent extends TransactionEvent {
   /// The transaction to update
   final TransactionEntity transaction;
 
+  /// Target currency for refresh
+  final String targetCurrency;
+
   /// Constructor
-  const UpdateTransactionEvent(this.transaction);
+  const UpdateTransactionEvent(this.transaction,
+      {required this.targetCurrency});
 
   @override
-  List<Object?> get props => [transaction];
+  List<Object?> get props => [transaction, targetCurrency];
 }
 
 /// Event to delete a transaction
@@ -307,14 +384,51 @@ class DeleteTransactionEvent extends TransactionEvent {
   /// Month for reload
   final int month;
 
+  /// Target currency for refresh
+  final String targetCurrency;
+
   /// Constructor
   const DeleteTransactionEvent({
     required this.transactionId,
     required this.userId,
     required this.year,
     required this.month,
+    required this.targetCurrency,
   });
 
   @override
   List<Object?> get props => [transactionId, userId, year, month];
+}
+
+/// Event to get exchange rate
+class GetExchangeRateEvent extends TransactionEvent {
+  /// From Currency
+  final String from;
+
+  /// To Currency
+  final String to;
+
+  /// Constructor
+  const GetExchangeRateEvent({
+    required this.from,
+    required this.to,
+  });
+
+  @override
+  List<Object?> get props => [from, to];
+}
+
+/// Event significantly to search transactions
+class SearchTransactionsEvent extends TransactionEvent {
+  /// User ID
+  final int userId;
+
+  /// Query
+  final String query;
+
+  /// Constructor
+  const SearchTransactionsEvent({required this.userId, required this.query});
+
+  @override
+  List<Object?> get props => [userId, query];
 }

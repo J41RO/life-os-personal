@@ -74,7 +74,7 @@ class BudgetLocalDataSourceImpl implements BudgetLocalDataSource {
         COALESCE(
           (SELECT SUM(amount) 
            FROM transactions 
-           WHERE category_id = b.category_id 
+           WHERE (category_id = b.category_id OR category_id IN (SELECT id FROM categories WHERE parent_id = b.category_id))
            AND user_id = b.user_id
            AND strftime('%Y', transaction_date) = CAST(b.year AS TEXT)
            AND strftime('%m', transaction_date) = printf('%02d', b.month)

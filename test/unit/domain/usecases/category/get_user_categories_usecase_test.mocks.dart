@@ -207,4 +207,48 @@ class MockCategoryRepository extends _i1.Mock
           ),
         )),
       ) as _i4.Future<_i2.Either<_i5.Failure, List<_i6.CategoryEntity>>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> reorderCategories(
+          List<_i6.CategoryEntity>? categories) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #reorderCategories,
+          [categories],
+        ),
+        returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+            _FakeEither_0<_i5.Failure, void>(
+          this,
+          Invocation.method(
+            #reorderCategories,
+            [categories],
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, void>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> mergeCategories(
+    int? sourceId,
+    int? destinationId,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #mergeCategories,
+          [
+            sourceId,
+            destinationId,
+          ],
+        ),
+        returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+            _FakeEither_0<_i5.Failure, void>(
+          this,
+          Invocation.method(
+            #mergeCategories,
+            [
+              sourceId,
+              destinationId,
+            ],
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, void>>);
 }

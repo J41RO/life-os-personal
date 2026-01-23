@@ -46,6 +46,12 @@ void main() {
     mockUpdateAccount = MockUpdateAccountUseCase();
     mockDeleteAccount = MockDeleteAccountUseCase();
 
+    // Default stub for getTotalBalance (called by GetUserAccountsEvent)
+    when(mockGetTotalBalance.call(
+      userId: anyNamed('userId'),
+      includeInactive: anyNamed('includeInactive'),
+    )).thenAnswer((_) async => const Right(0.0));
+
     bloc = AccountBloc(
       createAccount: mockCreateAccount,
       getUserAccounts: mockGetUserAccounts,
@@ -92,7 +98,7 @@ void main() {
         act: (bloc) => bloc.add(const GetUserAccountsEvent(userId: 1)),
         expect: () => [
           const AccountLoading(),
-          AccountsLoaded([testAccount]),
+          AccountsLoaded([testAccount], totalBalance: 0.0),
         ],
       );
 
@@ -148,7 +154,7 @@ void main() {
           const AccountLoading(),
           AccountCreated(testAccount),
           const AccountLoading(),
-          AccountsLoaded([testAccount]),
+          AccountsLoaded([testAccount], totalBalance: 0.0),
         ],
       );
     });
@@ -230,7 +236,7 @@ void main() {
           const AccountLoading(),
           AccountUpdated(testAccount),
           const AccountLoading(),
-          AccountsLoaded([testAccount]),
+          AccountsLoaded([testAccount], totalBalance: 0.0),
         ],
       );
     });
@@ -257,7 +263,7 @@ void main() {
           const AccountLoading(),
           const AccountDeleted(),
           const AccountLoading(),
-          AccountsLoaded([testAccount]),
+          AccountsLoaded([testAccount], totalBalance: 0.0),
         ],
       );
     });

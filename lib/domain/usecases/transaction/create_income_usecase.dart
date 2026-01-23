@@ -34,6 +34,8 @@ class CreateIncomeUseCase {
     String? notes,
     String? tags,
     bool isRecurring = false,
+    int? payeeId,
+    bool isPending = false,
   }) async {
     if (amount <= 0) {
       return const Left(ValidationFailure('Amount must be greater than 0'));
@@ -54,6 +56,7 @@ class CreateIncomeUseCase {
           userId: userId,
           accountId: accountId,
           categoryId: categoryId,
+          payeeId: payeeId,
           type: 'income',
           amount: amount,
           description: description,
@@ -61,6 +64,7 @@ class CreateIncomeUseCase {
           notes: notes,
           tags: tags,
           isRecurring: isRecurring,
+          isPending: isPending,
           createdAt: now,
           updatedAt: now,
         );

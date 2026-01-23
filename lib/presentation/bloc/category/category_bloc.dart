@@ -4,6 +4,9 @@ import '../../../domain/usecases/category/create_category_usecase.dart';
 import '../../../domain/usecases/category/deactivate_category_usecase.dart';
 import '../../../domain/usecases/category/get_user_categories_usecase.dart';
 import '../../../domain/usecases/category/get_category_hierarchy_usecase.dart';
+import '../../../domain/usecases/category/reorder_categories_usecase.dart';
+import '../../../domain/usecases/category/update_category_usecase.dart';
+import '../../../domain/usecases/category/merge_categories_usecase.dart';
 import 'category_event.dart';
 import 'category_state.dart';
 
@@ -21,17 +24,32 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
   /// Use case for deactivating a category.
   final DeactivateCategoryUseCase deactivateCategory;
 
+  /// Use case for reordering categories.
+  final ReorderCategoriesUseCase reorderCategories;
+
+  /// Use case for updating a category.
+  final UpdateCategoryUseCase updateCategory;
+
+  /// Use case for merging categories.
+  final MergeCategoriesUseCase mergeCategories;
+
   /// Creates a [CategoryBloc].
   CategoryBloc({
     required this.createCategory,
     required this.getUserCategories,
     required this.getCategoryHierarchy,
     required this.deactivateCategory,
+    required this.reorderCategories,
+    required this.updateCategory,
+    required this.mergeCategories,
   }) : super(const CategoryInitial()) {
     on<GetUserCategoriesEvent>(_onGetUserCategories);
     on<CreateCategoryEvent>(_onCreateCategory);
     on<DeactivateCategoryEvent>(_onDeactivateCategory);
     on<SeedCategoriesEvent>(_onSeedCategories);
+    on<ReorderCategoriesEvent>(_onReorderCategories);
+    on<UpdateCategoryEvent>(_onUpdateCategory);
+    on<MergeCategoriesEvent>(_onMergeCategories);
   }
 
   Future<void> _onSeedCategories(
@@ -94,7 +112,14 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
 
     result.fold(
       (failure) => emit(CategoryError(failure.message)),
-      (categories) => emit(CategoriesLoaded(categories)),
+      (categories) {
+        if (categories.isEmpty) {
+          // AUTO-SEEDING: Si no hay categorías, las sembramos automáticamente
+          add(SeedCategoriesEvent(userId: event.userId));
+        } else {
+          emit(CategoriesLoaded(categories));
+        }
+      },
     );
   }
 
@@ -139,6 +164,75 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
         // but typically we should. However, CreateCategoryEvent does it.
         // Let's rely on UI to trigger refresh or we can add it here if we know userId.
         // We don't have userId in this event.
+      },
+    );
+  }
+
+  Future<void> _onReorderCategories(
+    ReorderCategoriesEvent event,
+    Emitter<CategoryState> emit,
+  ) async {
+    // Optimistic update logic could go here, but for now we just process logic.
+    // Actually, ReorderableListView updates UI instantly. We just sync backend.
+    final result = await reorderCategories(event.categories);
+
+    result.fold(
+      (failure) => emit(CategoryError(failure.message)),
+      (_) {
+        // Success. We might want to re-fetch to ensure consistency,
+        // but since we updated display_order, the current list in UI is technically correct regarding order.
+        // However, IDs might be needed or simple confirmation.
+        // Let's just emit Loaded with the new list if we want to be safe,
+        // or just ignore if UI is already updated.
+        // The safest is to silence or emit nothing if we don't want to rebuild.
+        // But to be consistent with state, we should probably keep current state or re-emit loaded.
+        // For now, let's assume UI handles optimistic update and we just check for error.
+      },
+    );
+  }
+
+  Future<void> _onUpdateCategory(
+    UpdateCategoryEvent event,
+    Emitter<CategoryState> emit,
+  ) async {
+    emit(const CategoryLoading());
+
+    final result = await updateCategory(event.category);
+
+    result.fold(
+      (failure) => emit(CategoryError(failure.message)),
+      (category) {
+        emit(CategoryCreated(
+            category)); // Re-use Created state or create Updated state?
+        // Let's use CategoryCreated for now as it probably triggers a snackbar and pop.
+        // Wait, CategoryCreated might be confusing. Is there a generic "OperationSuccess"?
+        // CategoriesListScreen listens to CategoryCreated to show snackbar and pop.
+        // So reusing it is convenient if the UI behavior is the same.
+        // Yes, reusing it is fine for MVP.
+        add(GetUserCategoriesEvent(userId: event.category.userId));
+      },
+    );
+  }
+
+  Future<void> _onMergeCategories(
+    MergeCategoriesEvent event,
+    Emitter<CategoryState> emit,
+  ) async {
+    // Note: We don't emit Loading here if we want to handle it in UI with a dialog loader,
+    // but standard pattern is emit Loading.
+    // However, after merge, we must reload categories.
+    emit(const CategoryLoading());
+
+    final result = await mergeCategories(
+      event.sourceId,
+      event.destinationId,
+    );
+
+    result.fold(
+      (failure) => emit(CategoryError(failure.message)),
+      (_) {
+        // Reload all categories to reflect changes
+        add(GetUserCategoriesEvent(userId: event.userId));
       },
     );
   }

@@ -15,6 +15,9 @@ class BudgetEntity extends Equatable {
   /// The budgeted amount limit.
   final double amount;
 
+  /// Amount rolled over from previous month (positive or negative).
+  final double rolloverAmount;
+
   /// The month (1-12) of the budget.
   final int month;
 
@@ -40,6 +43,7 @@ class BudgetEntity extends Equatable {
     required this.userId,
     required this.categoryId,
     required this.amount,
+    this.rolloverAmount = 0.0,
     required this.month,
     required this.year,
     required this.createdAt,
@@ -50,22 +54,22 @@ class BudgetEntity extends Equatable {
 
   /// Calculates the percentage of the budget used.
   double get usagePercentage {
-    if (spent == null || amount == 0) return 0.0;
-    return (spent! / amount) * 100;
+    if (spent == null || (amount + rolloverAmount) == 0) return 0.0;
+    return (spent! / (amount + rolloverAmount));
   }
 
   /// Determines the status of the budget based on usage.
   BudgetStatus get status {
     final percentage = usagePercentage;
-    if (percentage >= 100) return BudgetStatus.exceeded;
-    if (percentage >= 80) return BudgetStatus.warning;
+    if (percentage >= 1.0) return BudgetStatus.exceeded;
+    if (percentage >= 0.8) return BudgetStatus.warning;
     return BudgetStatus.good;
   }
 
   /// Calculates the remaining amount in the budget.
   double get remaining {
-    if (spent == null) return amount;
-    return amount - spent!;
+    if (spent == null) return (amount + rolloverAmount);
+    return (amount + rolloverAmount) - spent!;
   }
 
   /// Creates a copy of this entity with the given fields replaced.
@@ -74,6 +78,7 @@ class BudgetEntity extends Equatable {
     int? userId,
     int? categoryId,
     double? amount,
+    double? rolloverAmount,
     int? month,
     int? year,
     DateTime? createdAt,
@@ -86,6 +91,7 @@ class BudgetEntity extends Equatable {
       userId: userId ?? this.userId,
       categoryId: categoryId ?? this.categoryId,
       amount: amount ?? this.amount,
+      rolloverAmount: rolloverAmount ?? this.rolloverAmount,
       month: month ?? this.month,
       year: year ?? this.year,
       createdAt: createdAt ?? this.createdAt,
@@ -101,6 +107,7 @@ class BudgetEntity extends Equatable {
         userId,
         categoryId,
         amount,
+        rolloverAmount,
         month,
         year,
         createdAt,

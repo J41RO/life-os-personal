@@ -23,7 +23,11 @@ class CreateCategoryScreen extends StatelessWidget {
     required this.userId,
     required this.type,
     this.parentCategory,
+    this.categoryToEdit,
   });
+
+  /// The category to edit (optional).
+  final CategoryEntity? categoryToEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +37,7 @@ class CreateCategoryScreen extends StatelessWidget {
         userId: userId,
         type: type,
         parentCategory: parentCategory,
+        categoryToEdit: categoryToEdit,
       ),
     );
   }
@@ -55,7 +60,11 @@ class CreateCategoryView extends StatefulWidget {
     required this.userId,
     required this.type,
     this.parentCategory,
+    this.categoryToEdit,
   });
+
+  /// The category to edit (optional).
+  final CategoryEntity? categoryToEdit;
 
   @override
   State<CreateCategoryView> createState() => _CreateCategoryViewState();
@@ -197,7 +206,14 @@ class _CreateCategoryViewState extends State<CreateCategoryView> {
     // Icono por defecto según el tipo
     // Icono por defecto según el tipo
     final icons = _iconsByType[widget.type] ?? _iconsByType['expense']!;
-    _selectedIcon = icons.first;
+
+    if (widget.categoryToEdit != null) {
+      _nameController.text = widget.categoryToEdit!.name;
+      _selectedIcon = widget.categoryToEdit!.icon ?? icons.first;
+      _selectedColor = widget.categoryToEdit!.color ?? '#2196F3';
+    } else {
+      _selectedIcon = icons.first;
+    }
     _colorController.text = _selectedColor;
   }
 
@@ -210,16 +226,28 @@ class _CreateCategoryViewState extends State<CreateCategoryView> {
 
   void _createCategory() {
     if (_formKey.currentState!.validate()) {
-      context.read<CategoryBloc>().add(
-            CreateCategoryEvent(
-              userId: widget.userId,
-              name: _nameController.text.trim(),
-              type: widget.type,
-              icon: _selectedIcon,
-              color: _selectedColor,
-              parentId: widget.parentCategory?.id,
-            ),
-          );
+      if (widget.categoryToEdit != null) {
+        context.read<CategoryBloc>().add(
+              UpdateCategoryEvent(
+                category: widget.categoryToEdit!.copyWith(
+                  name: _nameController.text.trim(),
+                  icon: _selectedIcon,
+                  color: _selectedColor,
+                ),
+              ),
+            );
+      } else {
+        context.read<CategoryBloc>().add(
+              CreateCategoryEvent(
+                userId: widget.userId,
+                name: _nameController.text.trim(),
+                type: widget.type,
+                icon: _selectedIcon,
+                color: _selectedColor,
+                parentId: widget.parentCategory?.id,
+              ),
+            );
+      }
     }
   }
 
@@ -232,8 +260,12 @@ class _CreateCategoryViewState extends State<CreateCategoryView> {
 
   @override
   Widget build(BuildContext context) {
-    final isSubcategory = widget.parentCategory != null;
-    final title = isSubcategory ? 'Nueva Subcategoría' : 'Nueva Categoría';
+    final isSubcategory = widget.parentCategory != null ||
+        widget.categoryToEdit?.parentId != null;
+    final isEditing = widget.categoryToEdit != null;
+    final title = isEditing
+        ? (isSubcategory ? 'Editar Subcategoría' : 'Editar Categoría')
+        : (isSubcategory ? 'Nueva Subcategoría' : 'Nueva Categoría');
 
     return Scaffold(
       appBar: AppBar(
@@ -245,9 +277,11 @@ class _CreateCategoryViewState extends State<CreateCategoryView> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  isSubcategory
-                      ? '¡Subcategoría creada!'
-                      : '¡Categoría creada!',
+                  widget.categoryToEdit != null
+                      ? '¡Categoría actualizada!'
+                      : (isSubcategory
+                          ? '¡Subcategoría creada!'
+                          : '¡Categoría creada!'),
                 ),
                 backgroundColor: Colors.green,
               ),
@@ -549,9 +583,11 @@ class _CreateCategoryViewState extends State<CreateCategoryView> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : Text(
-                            isSubcategory
-                                ? 'CREAR SUBCATEGORÍA'
-                                : 'CREAR CATEGORÍA',
+                            isEditing
+                                ? 'GUARDAR CAMBIOS'
+                                : (isSubcategory
+                                    ? 'CREAR SUBCATEGORÍA'
+                                    : 'CREAR CATEGORÍA'),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,

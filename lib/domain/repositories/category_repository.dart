@@ -32,4 +32,11 @@ abstract class CategoryRepository {
 
   /// Obtiene las subcategorías de una categoría padre
   Future<Either<Failure, List<CategoryEntity>>> getSubcategories(int parentId);
+
+  /// Reordena una lista de categorías
+  Future<Either<Failure, void>> reorderCategories(
+      List<CategoryEntity> categories);
+
+  Future<Either<Failure, void>> mergeCategories(
+      int sourceId, int destinationId);
 }

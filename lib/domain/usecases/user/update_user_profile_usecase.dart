@@ -31,6 +31,7 @@ class UpdateUserProfileUseCase {
     DateTime? birthDate,
     String? country,
     String? currency,
+    bool? isBudgetAlertsEnabled,
   }) async {
     // Obtener usuario actual
     final getUserResult = await repository.getUser(userId);
@@ -69,6 +70,7 @@ class UpdateUserProfileUseCase {
           birthDate: birthDate,
           country: country,
           currency: currency,
+          isBudgetAlertsEnabled: isBudgetAlertsEnabled,
           updatedAt: DateTime.now(),
         );
 

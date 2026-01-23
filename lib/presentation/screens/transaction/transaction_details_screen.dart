@@ -6,6 +6,12 @@ import '../../../domain/entities/transaction_entity.dart';
 import '../../bloc/transaction/transaction_bloc.dart';
 import '../../bloc/transaction/transaction_event.dart';
 import '../../bloc/user/user_bloc.dart';
+import '../../bloc/user/user_state.dart';
+
+import '../../bloc/account/account_bloc.dart';
+import '../../bloc/account/account_state.dart';
+import '../../bloc/category/category_bloc.dart';
+import '../../bloc/category/category_state.dart';
 import 'create_transaction_screen.dart';
 
 /// Screen to view transaction details and perform actions (edit/delete)
@@ -29,6 +35,11 @@ class TransactionDetailsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Detalles de Transacción'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.copy),
+            onPressed: () => _navigateToClone(context),
+            tooltip: 'Duplicar',
+          ),
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: () => _navigateToEdit(context),
@@ -58,20 +69,16 @@ class TransactionDetailsScreen extends StatelessWidget {
             const Divider(),
             _buildDetailRow(
               context,
-              icon: _getCategoryIcon(),
+              icon: _getCategoryIcon(context),
               label: 'Categoría',
-              value: _getCategoryName(),
+              value: _getCategoryName(context),
             ),
             const Divider(),
             _buildDetailRow(
               context,
               icon: Icons.account_balance_wallet,
               label: 'Cuenta',
-              value:
-                  'ID: ${transaction.accountId}', // TODO: Resolve Account Name if possible or pass Account Check later
-              // Ideally we should have the Account Name here.
-              // But TransactionEntity only has IDs.
-              // For MVP we might just show "Cuenta" or we need to look it up from Bloc.
+              value: _getAccountName(context, transaction.accountId),
             ),
             if (transaction.type == 'transfer') ...[
               const Divider(),
@@ -231,20 +238,85 @@ class TransactionDetailsScreen extends StatelessWidget {
     }
   }
 
-  IconData _getCategoryIcon() {
-    // If we had category entity populated we could use it.
-    // For now use generic.
+  IconData _getCategoryIcon(BuildContext context) {
+    if (transaction.categoryId == null) return Icons.category;
+
+    final state = context.read<CategoryBloc>().state;
+    if (state is CategoriesLoaded) {
+      try {
+        final category =
+            state.categories.firstWhere((c) => c.id == transaction.categoryId);
+        // Helper to parse icon string to IconData (simplified)
+        // Assuming we share the _getIconData logic or copy it here.
+        // For now, let's just return a default or try to map if simple.
+        // If we want real icons we need the helper. Let's use a generic one or assume logic exists.
+        return _mapIcon(category.icon ?? 'category');
+      } catch (_) {}
+    }
     return Icons.category;
   }
 
-  String _getCategoryName() {
-    // Ideally resolve category name.
-    // TransactionEntity only has categoryId.
-    // We would need to look it up map from CategoryBloc or pass it in.
-    // For MVP: Show ID or "Categoría"
-    return transaction.categoryId != null
-        ? 'Categoría ID: ${transaction.categoryId}'
-        : 'N/A';
+  String _getCategoryName(BuildContext context) {
+    if (transaction.categoryId == null) return 'N/A';
+
+    final state = context.read<CategoryBloc>().state;
+    if (state is CategoriesLoaded) {
+      try {
+        final category =
+            state.categories.firstWhere((c) => c.id == transaction.categoryId);
+
+        if (category.parentId != null) {
+          try {
+            final parent =
+                state.categories.firstWhere((c) => c.id == category.parentId);
+            return '${parent.name} - ${category.name}';
+          } catch (_) {}
+        }
+
+        return category.name;
+      } catch (_) {}
+    }
+    return 'Categoría ID: ${transaction.categoryId}';
+  }
+
+  // Simple icon mapper (duplicate of CreateBudgetScreen logic for stability)
+  IconData _mapIcon(String iconName) {
+    switch (iconName) {
+      case 'comida':
+        return Icons.restaurant;
+      case 'transporte':
+        return Icons.directions_car;
+      case 'casa':
+        return Icons.home;
+      case 'entretenimiento':
+        return Icons.movie;
+      case 'salud':
+        return Icons.local_hospital;
+      case 'educacion':
+        return Icons.school;
+      case 'banco':
+        return Icons.account_balance;
+      case 'regalo':
+        return Icons.card_giftcard;
+      case 'shopping_cart':
+        return Icons.shopping_cart;
+      case 'fitness_center':
+        return Icons.fitness_center;
+      default:
+        return Icons.category;
+    }
+  }
+
+  String _getAccountName(BuildContext context, int? accountId) {
+    if (accountId == null) return 'N/A';
+    final state = context.read<AccountBloc>().state;
+    if (state is AccountsLoaded) {
+      try {
+        final account = state.accounts.firstWhere((a) => a.id == accountId);
+        return account.name;
+      } catch (_) {}
+    }
+    return 'ID: $accountId';
   }
 
   void _confirmDelete(BuildContext context) {
@@ -273,16 +345,38 @@ class TransactionDetailsScreen extends StatelessWidget {
   }
 
   void _deleteTransaction(BuildContext context) {
+    final userState = context.read<UserBloc>().state;
+    final currency = userState is UserLoaded ? userState.user.currency : 'COP';
+
     context.read<TransactionBloc>().add(
           DeleteTransactionEvent(
             transactionId: transaction.id!,
             userId: transaction.userId,
             year: transaction.transactionDate.year,
             month: transaction.transactionDate.month,
+            targetCurrency: currency,
           ),
         );
     // Pop back to list
     Navigator.of(context).pop();
+  }
+
+  Future<void> _navigateToClone(BuildContext context) async {
+    // Navigate to CreateTransactionScreen in clone mode
+    final userBloc = context.read<UserBloc>();
+
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: userBloc,
+          child: CreateTransactionScreen(transactionToClone: transaction),
+        ),
+      ),
+    );
+
+    if (result == true && context.mounted) {
+      Navigator.of(context).pop(true); // Pop details to refresh list
+    }
   }
 
   Future<void> _navigateToEdit(BuildContext context) async {

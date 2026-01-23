@@ -2,6 +2,72 @@
 
 All notable changes to this project will be documented in this file.
 
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [v1.0.3] - 2026-01-19
+### Added
+- Feature: Currency selection per account (USD, EUR, COP, etc.).
+- Feature: Factory Reset (Delete All Data) in Settings.
+
+## [v1.0.2] - 2026-01-189
+
+### Added
+- **Archivar Cuenta (Soft Delete)**: Nueva opción para archivar cuentas sin perder el historial de transacciones.
+- **Modo Free Forever**: Eliminado el bloqueo y banner de "Periodo de Prueba". La licencia es ahora gratuita de por vida.
+- **Telemetry**: Sistema de telemetría interno para diagnóstico de errores y uso (sin terceros).
+
+### Fixed
+- **UI**: Corregido bug donde el botón de eliminar era la única opción.
+- **Navegación**: Validación de flujos al archivar cuentas.
+
+---
+
+## [1.0.1] - 2026-01-15
+
+### Fixed
+- **Instalador Windows**: Corregido error "VCRUNTIME140.dll not found" que impedía ejecutar la app en máquinas sin Visual C++ Redistributable
+- Incluidas DLLs de Visual C++ Runtime directamente en el instalador:
+  - `vcruntime140.dll`
+  - `vcruntime140_1.dll`
+  - `msvcp140.dll`
+
+### Changed
+- Instalador ahora detecta si VC++ Redistributable ya está instalado (evita reinstalación innecesaria)
+- Tamaño del instalador: 48.3 MB
+
+### Technical
+- Actualizado `setup.iss` con sección `[Code]` para verificación de VC++ en registro de Windows
+
+---
+
+## [1.0.0] - 2026-01-14
+
+### Added
+- **Dashboard**: Vista principal con balance total y resumen de cuentas
+- **Gestión de Cuentas**: Crear, editar, eliminar cuentas (Efectivo, Banco, Tarjeta, Inversión, Préstamo)
+- **Transacciones**: Registro de gastos, ingresos y transferencias entre cuentas
+- **Categorías**: Sistema jerárquico con 17 categorías padre y 80+ subcategorías predefinidas
+- **Presupuestos**: Configuración de presupuestos mensuales por categoría
+- **Filtros**: Búsqueda y filtrado de transacciones por fecha, tipo, categoría y cuenta
+- **Configuración**: Tema claro/oscuro, selección de moneda, preferencias de usuario
+- **Base de datos local**: SQLite 100% offline, datos almacenados localmente
+
+### Technical
+- Arquitectura: Clean Architecture + BLoC Pattern
+- 260+ Unit Tests
+- Dependency Injection con GetIt
+- Soporte para idiomas: Español, Inglés
+
+### Installer
+- Instalador Inno Setup para Windows x64
+- Incluye VC++ Redistributable y sqlite3.dll
+- Accesos directos en Menú Inicio y Escritorio (opcional)
+
+---
+
 ## [0.1.0] - 2025-12-31
 
 ### Added

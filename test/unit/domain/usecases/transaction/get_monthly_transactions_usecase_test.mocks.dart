@@ -8,6 +8,7 @@ import 'dart:async' as _i4;
 import 'package:dartz/dartz.dart' as _i2;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:personal_finance/core/errors/failures.dart' as _i5;
+import 'package:personal_finance/domain/entities/sort_option.dart' as _i7;
 import 'package:personal_finance/domain/entities/transaction_entity.dart'
     as _i6;
 import 'package:personal_finance/domain/repositories/transaction_repository.dart'
@@ -212,8 +213,9 @@ class MockTransactionRepository extends _i1.Mock
       getTransactionsByDateRange(
     int? userId,
     DateTime? startDate,
-    DateTime? endDate,
-  ) =>
+    DateTime? endDate, {
+    _i7.SortOption? sortOption = _i7.SortOption.dateDesc,
+  }) =>
           (super.noSuchMethod(
             Invocation.method(
               #getTransactionsByDateRange,
@@ -222,6 +224,7 @@ class MockTransactionRepository extends _i1.Mock
                 startDate,
                 endDate,
               ],
+              {#sortOption: sortOption},
             ),
             returnValue: _i4.Future<
                     _i2.Either<_i5.Failure, List<_i6.TransactionEntity>>>.value(
@@ -234,6 +237,7 @@ class MockTransactionRepository extends _i1.Mock
                   startDate,
                   endDate,
                 ],
+                {#sortOption: sortOption},
               ),
             )),
           ) as _i4
@@ -257,4 +261,143 @@ class MockTransactionRepository extends _i1.Mock
             )),
           ) as _i4
               .Future<_i2.Either<_i5.Failure, List<_i6.TransactionEntity>>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, double>> getExchangeRate({
+    required String? from,
+    required String? to,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getExchangeRate,
+          [],
+          {
+            #from: from,
+            #to: to,
+          },
+        ),
+        returnValue: _i4.Future<_i2.Either<_i5.Failure, double>>.value(
+            _FakeEither_0<_i5.Failure, double>(
+          this,
+          Invocation.method(
+            #getExchangeRate,
+            [],
+            {
+              #from: from,
+              #to: to,
+            },
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, double>>);
+
+  @override
+  _i4.Future<
+      _i2.Either<_i5.Failure, List<_i6.TransactionEntity>>> searchTransactions(
+    int? userId,
+    String? query,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #searchTransactions,
+          [
+            userId,
+            query,
+          ],
+        ),
+        returnValue: _i4
+            .Future<_i2.Either<_i5.Failure, List<_i6.TransactionEntity>>>.value(
+            _FakeEither_0<_i5.Failure, List<_i6.TransactionEntity>>(
+          this,
+          Invocation.method(
+            #searchTransactions,
+            [
+              userId,
+              query,
+            ],
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, List<_i6.TransactionEntity>>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> saveExchangeRate({
+    required String? fromCurrency,
+    required String? toCurrency,
+    required double? rate,
+    required DateTime? date,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #saveExchangeRate,
+          [],
+          {
+            #fromCurrency: fromCurrency,
+            #toCurrency: toCurrency,
+            #rate: rate,
+            #date: date,
+          },
+        ),
+        returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+            _FakeEither_0<_i5.Failure, void>(
+          this,
+          Invocation.method(
+            #saveExchangeRate,
+            [],
+            {
+              #fromCurrency: fromCurrency,
+              #toCurrency: toCurrency,
+              #rate: rate,
+              #date: date,
+            },
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, void>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, List<Map<String, dynamic>>>>
+      getExchangeRatesHistory() => (super.noSuchMethod(
+            Invocation.method(
+              #getExchangeRatesHistory,
+              [],
+            ),
+            returnValue: _i4.Future<
+                    _i2.Either<_i5.Failure, List<Map<String, dynamic>>>>.value(
+                _FakeEither_0<_i5.Failure, List<Map<String, dynamic>>>(
+              this,
+              Invocation.method(
+                #getExchangeRatesHistory,
+                [],
+              ),
+            )),
+          ) as _i4.Future<_i2.Either<_i5.Failure, List<Map<String, dynamic>>>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, double?>> getExchangeRateForDate({
+    required String? from,
+    required String? to,
+    required DateTime? date,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getExchangeRateForDate,
+          [],
+          {
+            #from: from,
+            #to: to,
+            #date: date,
+          },
+        ),
+        returnValue: _i4.Future<_i2.Either<_i5.Failure, double?>>.value(
+            _FakeEither_0<_i5.Failure, double?>(
+          this,
+          Invocation.method(
+            #getExchangeRateForDate,
+            [],
+            {
+              #from: from,
+              #to: to,
+              #date: date,
+            },
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, double?>>);
 }

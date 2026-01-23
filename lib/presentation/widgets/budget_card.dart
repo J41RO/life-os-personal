@@ -101,11 +101,21 @@ class BudgetCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'de ${CurrencyFormatter.format(budget.amount)}',
+                        'de ${CurrencyFormatter.format(budget.amount + budget.rolloverAmount)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.grey,
                         ),
                       ),
+                      if (budget.rolloverAmount != 0)
+                        Text(
+                          '(${budget.rolloverAmount > 0 ? '+' : ''}${CurrencyFormatter.format(budget.rolloverAmount)} Remanente)',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: budget.rolloverAmount > 0
+                                ? Colors.green
+                                : Colors.red,
+                            fontSize: 10,
+                          ),
+                        ),
                     ],
                   ),
                 ],

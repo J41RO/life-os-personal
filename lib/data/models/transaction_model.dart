@@ -15,6 +15,9 @@ class TransactionModel extends Equatable {
   /// ID of the category (optional for transfers)
   final int? categoryId;
 
+  /// ID of the payee (optional)
+  final int? payeeId;
+
   /// Type of transaction ('income', 'expense', 'transfer')
   final String type;
 
@@ -42,6 +45,9 @@ class TransactionModel extends Equatable {
   /// Whether the transaction is recurring (1 or 0)
   final int isRecurring;
 
+  /// Whether the transaction is pending (1 or 0)
+  final int isPending;
+
   /// Creation timestamp (ISO 8601 string)
   final String createdAt;
 
@@ -54,6 +60,7 @@ class TransactionModel extends Equatable {
     required this.userId,
     required this.accountId,
     this.categoryId,
+    this.payeeId,
     required this.type,
     required this.amount,
     this.description,
@@ -63,6 +70,7 @@ class TransactionModel extends Equatable {
     this.notes,
     this.tags,
     required this.isRecurring,
+    this.isPending = 0,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -74,6 +82,7 @@ class TransactionModel extends Equatable {
       userId: map['user_id'] as int,
       accountId: map['account_id'] as int,
       categoryId: map['category_id'] as int?,
+      payeeId: map['payee_id'] as int?,
       type: map['type'] as String,
       amount: (map['amount'] as num).toDouble(),
       description: map['description'] as String?,
@@ -83,6 +92,7 @@ class TransactionModel extends Equatable {
       notes: map['notes'] as String?,
       tags: map['tags'] as String?,
       isRecurring: map['is_recurring'] as int,
+      isPending: (map['is_pending'] as int?) ?? 0, // Default to 0 iF missing
       createdAt: map['created_at'] as String,
       updatedAt: map['updated_at'] as String,
     );
@@ -95,6 +105,7 @@ class TransactionModel extends Equatable {
       'user_id': userId,
       'account_id': accountId,
       if (categoryId != null) 'category_id': categoryId,
+      if (payeeId != null) 'payee_id': payeeId,
       'type': type,
       'amount': amount,
       if (description != null) 'description': description,
@@ -104,6 +115,7 @@ class TransactionModel extends Equatable {
       if (notes != null) 'notes': notes,
       if (tags != null) 'tags': tags,
       'is_recurring': isRecurring,
+      'is_pending': isPending,
       'created_at': createdAt,
       'updated_at': updatedAt,
     };
@@ -116,6 +128,7 @@ class TransactionModel extends Equatable {
       userId: entity.userId,
       accountId: entity.accountId,
       categoryId: entity.categoryId,
+      payeeId: entity.payeeId,
       type: entity.type,
       amount: entity.amount,
       description: entity.description,
@@ -125,6 +138,7 @@ class TransactionModel extends Equatable {
       notes: entity.notes,
       tags: entity.tags,
       isRecurring: entity.isRecurring ? 1 : 0,
+      isPending: entity.isPending ? 1 : 0,
       createdAt: entity.createdAt.toIso8601String(),
       updatedAt: entity.updatedAt.toIso8601String(),
     );
@@ -137,6 +151,7 @@ class TransactionModel extends Equatable {
       userId: userId,
       accountId: accountId,
       categoryId: categoryId,
+      payeeId: payeeId,
       type: type,
       amount: amount,
       description: description,
@@ -146,6 +161,7 @@ class TransactionModel extends Equatable {
       notes: notes,
       tags: tags,
       isRecurring: isRecurring == 1,
+      isPending: isPending == 1,
       createdAt: DateTime.parse(createdAt),
       updatedAt: DateTime.parse(updatedAt),
     );
@@ -157,6 +173,7 @@ class TransactionModel extends Equatable {
         userId,
         accountId,
         categoryId,
+        payeeId,
         type,
         amount,
         description,
@@ -166,6 +183,7 @@ class TransactionModel extends Equatable {
         notes,
         tags,
         isRecurring,
+        isPending,
         createdAt,
         updatedAt,
       ];

@@ -65,13 +65,7 @@ class UserCreated extends UserState {
 }
 
 /// State when profile is updated
-class UserProfileUpdated extends UserState {
-  /// Updated user
-  final UserEntity user;
-
+class UserProfileUpdated extends UserLoaded {
   /// Constructor
-  const UserProfileUpdated(this.user);
-
-  @override
-  List<Object?> get props => [user];
+  const UserProfileUpdated(super.user);
 }

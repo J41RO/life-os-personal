@@ -232,7 +232,7 @@ class _CreateAccountViewState extends State<CreateAccountView> {
                 name: _nameController.text.trim(),
                 type: _selectedType,
                 initialBalance: balance,
-                currency: widget.currency,
+                currency: _currency,
                 icon: _selectedIcon,
                 color: _selectedColor,
               ),
@@ -349,14 +349,36 @@ class _CreateAccountViewState extends State<CreateAccountView> {
               const SizedBox(height: 16),
 
               // Moneda
-              TextFormField(
+              DropdownButtonFormField<String>(
+                key: const Key('create_account_currency_dropdown'),
                 initialValue: _currency,
                 decoration: const InputDecoration(
                   labelText: 'Moneda',
                   prefixIcon: Icon(Icons.monetization_on),
                   border: OutlineInputBorder(),
                 ),
-                enabled: false,
+                items: ['COP', 'USD', 'EUR', 'MXN', 'ARS', 'CLP', 'PEN', 'BRL']
+                    .map((currency) {
+                  return DropdownMenuItem(
+                    value: currency,
+                    child: Text(currency),
+                  );
+                }).toList(),
+                onChanged: widget.isEditMode
+                    ? null // Disable changing currency in edit mode
+                    : (value) {
+                        if (value != null) {
+                          setState(() {
+                            _currency = value;
+                          });
+                        }
+                      },
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Selecciona una moneda';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 24),
 

@@ -87,6 +87,48 @@ void main() {
           accountId: accountId, newBalance: 900.0));
     });
 
+    test('should pass payeeId to repository when creating expense', () async {
+      const payeeId = 99;
+      when(mockAccountRepo.getAccount(accountId))
+          .thenAnswer((_) async => Right(testAccount));
+
+      when(mockTransactionRepo.createTransaction(any))
+          .thenAnswer((_) async => Right(TransactionEntity(
+                id: 1,
+                userId: userId,
+                accountId: accountId,
+                categoryId: categoryId,
+                type: 'expense',
+                amount: amount,
+                transactionDate: transactionDate,
+                isRecurring: false,
+                payeeId: payeeId,
+                createdAt: DateTime.now(),
+                updatedAt: DateTime.now(),
+              )));
+
+      when(mockUpdateAccountBalance.call(
+              accountId: accountId, newBalance: 900.0))
+          .thenAnswer((_) async => Right(testAccount.copyWith(balance: 900.0)));
+
+      final result = await useCase(
+        userId: userId,
+        accountId: accountId,
+        categoryId: categoryId,
+        amount: amount,
+        transactionDate: transactionDate,
+        payeeId: payeeId,
+      );
+
+      expect(result.isRight(), true);
+
+      final captured =
+          verify(mockTransactionRepo.createTransaction(captureAny)).captured;
+      final createdTransaction = captured.first as TransactionEntity;
+
+      expect(createdTransaction.payeeId, payeeId);
+    });
+
     test('should return ValidationFailure when amount is negative', () async {
       final result = await useCase(
         userId: userId,

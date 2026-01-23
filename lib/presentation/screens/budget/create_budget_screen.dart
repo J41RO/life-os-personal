@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/entities/budget_entity.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/budget/budget_event.dart';
 import '../../bloc/budget/budget_state.dart';
@@ -63,7 +64,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
       final userState = context.read<UserBloc>().state;
       if (userState is! UserLoaded) return;
 
-      final amount = double.parse(_amountController.text);
+      final amount = CurrencyFormatter.parse(_amountController.text);
 
       context.read<BudgetBloc>().add(CreateOrUpdateBudgetEvent(
             userId: userState.user.id!,
@@ -114,63 +115,38 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                         // Category Selector
                         BlocBuilder<CategoryBloc, CategoryState>(
                           builder: (context, state) {
-                            List<CategoryEntity> expenseCategories = [];
                             if (state is CategoriesLoaded) {
-                              // Filter only expense categories
-                              expenseCategories = state.categories
+                              final expenseCategories = state.categories
                                   .where(
                                       (c) => c.type == 'expense' && c.isActive)
                                   .toList();
-                            }
 
-                            // Attempt to re-select category if existing but not same object instance
-                            if (widget.budgetToEdit != null &&
-                                _selectedCategory != null &&
-                                expenseCategories.isNotEmpty) {
-                              try {
-                                // Find the category in the list that matches the ID
-                                final matching = expenseCategories.firstWhere(
-                                    (c) => c.id == _selectedCategory!.id);
-                                if (_selectedCategory != matching) {
-                                  _selectedCategory = matching;
-                                }
-                              } catch (_) {}
-                            }
-
-                            return DropdownButtonFormField<CategoryEntity>(
-                              // ignore: deprecated_member_use
-                              value: _selectedCategory,
-                              decoration: const InputDecoration(
-                                labelText: 'Categoría',
-                                border: OutlineInputBorder(),
-                                prefixIcon: Icon(Icons.category),
-                              ),
-                              items: expenseCategories.map((category) {
-                                return DropdownMenuItem(
-                                  value: category,
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                          _getIconData(
-                                              category.icon ?? 'category'),
-                                          color: Color(int.parse(
-                                              (category.color ?? 'FF9E9E9E')
-                                                  .replaceAll('#', ''),
-                                              radix: 16))),
-                                      const SizedBox(width: 8),
-                                      Text(category.name),
-                                    ],
+                              return InkWell(
+                                onTap: () => _showCategorySelector(
+                                    context, expenseCategories),
+                                child: InputDecorator(
+                                  decoration: const InputDecoration(
+                                    labelText: 'Categoría',
+                                    border: OutlineInputBorder(),
+                                    prefixIcon: Icon(Icons.category),
+                                    suffixIcon: Icon(Icons.arrow_drop_down),
                                   ),
-                                );
-                              }).toList(),
-                              onChanged: (value) {
-                                setState(() {
-                                  _selectedCategory = value;
-                                });
-                              },
-                              validator: (value) =>
-                                  value == null ? 'Requerido' : null,
-                            );
+                                  child: Text(
+                                    _selectedCategory?.name ??
+                                        'Seleccionar categoría',
+                                    style: TextStyle(
+                                      color: _selectedCategory == null
+                                          ? Theme.of(context).hintColor
+                                          : Theme.of(context)
+                                              .textTheme
+                                              .bodyLarge
+                                              ?.color,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                            return const CircularProgressIndicator();
                           },
                         ),
                         const SizedBox(height: 16),
@@ -179,17 +155,19 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                         TextFormField(
                           controller: _amountController,
                           decoration: const InputDecoration(
-                            labelText: 'Monto Mensual',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.attach_money),
-                          ),
+                              labelText: 'Monto Mensual',
+                              border: OutlineInputBorder(),
+                              prefixIcon: Icon(Icons.attach_money),
+                              helperText: 'Ej: 200000 o 200.000,00'),
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
                               return 'Requerido';
                             }
-                            if (double.tryParse(value) == null) {
+                            // Use sanitizer to check valid number
+                            final parsed = CurrencyFormatter.parse(value);
+                            if (parsed <= 0) {
                               return 'Número inválido';
                             }
                             return null;
@@ -233,6 +211,141 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  void _showCategorySelector(
+      BuildContext context, List<CategoryEntity> allCategories) {
+    // 1. Filter parents and map children
+    final parents = allCategories.where((c) => c.parentId == null).toList();
+
+    // Sort parents by name
+    parents.sort((a, b) => a.name.compareTo(b.name));
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.7,
+          minChildSize: 0.5,
+          maxChildSize: 0.95,
+          expand: false,
+          builder: (context, scrollController) {
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Text(
+                    'Seleccionar Categoría',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    controller: scrollController,
+                    itemCount: parents.length,
+                    itemBuilder: (context, index) {
+                      final parent = parents[index];
+                      final children = allCategories
+                          .where((c) => c.parentId == parent.id)
+                          .toList();
+
+                      // Sort children
+                      children.sort((a, b) => a.name.compareTo(b.name));
+
+                      if (children.isEmpty) {
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: Color(int.parse(
+                                    (parent.color ?? 'FF9E9E9E')
+                                        .replaceAll('#', ''),
+                                    radix: 16))
+                                .withValues(alpha: 0.2),
+                            child: Icon(
+                              _getIconData(parent.icon ?? 'category'),
+                              color: Color(int.parse(
+                                  (parent.color ?? 'FF9E9E9E')
+                                      .replaceAll('#', ''),
+                                  radix: 16)),
+                            ),
+                          ),
+                          title: Text(parent.name,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
+                          onTap: () {
+                            setState(() {
+                              _selectedCategory = parent;
+                            });
+                            Navigator.pop(context);
+                          },
+                        );
+                      }
+
+                      return ExpansionTile(
+                        leading: CircleAvatar(
+                          backgroundColor: Color(int.parse(
+                                  (parent.color ?? 'FF9E9E9E')
+                                      .replaceAll('#', ''),
+                                  radix: 16))
+                              .withValues(alpha: 0.2),
+                          child: Icon(
+                            _getIconData(parent.icon ?? 'category'),
+                            color: Color(int.parse(
+                                (parent.color ?? 'FF9E9E9E')
+                                    .replaceAll('#', ''),
+                                radix: 16)),
+                          ),
+                        ),
+                        title: Text(parent.name,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        children: [
+                          // Option to select Parent itself
+                          ListTile(
+                            contentPadding:
+                                const EdgeInsets.only(left: 72, right: 16),
+                            title: Text('Todo en ${parent.name}',
+                                style: const TextStyle(
+                                    fontStyle: FontStyle.italic)),
+                            onTap: () {
+                              setState(() {
+                                _selectedCategory = parent;
+                              });
+                              Navigator.pop(context);
+                            },
+                          ),
+                          ...children.map((child) {
+                            return ListTile(
+                              contentPadding:
+                                  const EdgeInsets.only(left: 72, right: 16),
+                              leading: Icon(
+                                _getIconData(child.icon ?? 'category'),
+                                size: 20,
+                                color: Colors.grey,
+                              ),
+                              title: Text(child.name),
+                              onTap: () {
+                                setState(() {
+                                  _selectedCategory = child;
+                                });
+                                Navigator.pop(context);
+                              },
+                            );
+                          }),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 

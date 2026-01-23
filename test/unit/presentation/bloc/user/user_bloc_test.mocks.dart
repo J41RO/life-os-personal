@@ -167,6 +167,7 @@ class MockUpdateUserProfileUseCase extends _i1.Mock
     DateTime? birthDate,
     String? country,
     String? currency,
+    bool? isBudgetAlertsEnabled,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -178,6 +179,7 @@ class MockUpdateUserProfileUseCase extends _i1.Mock
             #birthDate: birthDate,
             #country: country,
             #currency: currency,
+            #isBudgetAlertsEnabled: isBudgetAlertsEnabled,
           },
         ),
         returnValue: _i5.Future<_i3.Either<_i6.Failure, _i7.UserEntity>>.value(
@@ -192,6 +194,7 @@ class MockUpdateUserProfileUseCase extends _i1.Mock
               #birthDate: birthDate,
               #country: country,
               #currency: currency,
+              #isBudgetAlertsEnabled: isBudgetAlertsEnabled,
             },
           ),
         )),

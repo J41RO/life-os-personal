@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 class ApiConstants {
   static String get baseUrl {
     if (kReleaseMode) {
-      return 'https://api.mestocker.com/api/v1';
+      return 'https://mestocker-core-api-production.up.railway.app/api/v1';
     }
     if (Platform.isAndroid) {
       return 'http://10.0.2.2:3001/api/v1';

@@ -34,6 +34,8 @@ class CreateExpenseUseCase {
     String? notes,
     String? tags,
     bool isRecurring = false,
+    bool isPending = false,
+    int? payeeId,
   }) async {
     // Validaciones
     if (amount <= 0) {
@@ -57,6 +59,7 @@ class CreateExpenseUseCase {
           userId: userId,
           accountId: accountId,
           categoryId: categoryId,
+          payeeId: payeeId,
           type: 'expense',
           amount: amount,
           description: description,
@@ -64,6 +67,7 @@ class CreateExpenseUseCase {
           notes: notes,
           tags: tags,
           isRecurring: isRecurring,
+          isPending: isPending,
           createdAt: now,
           updatedAt: now,
         );

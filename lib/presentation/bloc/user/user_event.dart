@@ -58,6 +58,9 @@ class UpdateUserProfileEvent extends UserEvent {
   /// Updated currency
   final String? currency;
 
+  /// Updated budget alerts preference
+  final bool? isBudgetAlertsEnabled;
+
   /// Constructor
   const UpdateUserProfileEvent({
     required this.userId,
@@ -65,8 +68,10 @@ class UpdateUserProfileEvent extends UserEvent {
     this.birthDate,
     this.country,
     this.currency,
+    this.isBudgetAlertsEnabled,
   });
 
   @override
-  List<Object?> get props => [userId, fullName, birthDate, country, currency];
+  List<Object?> get props =>
+      [userId, fullName, birthDate, country, currency, isBudgetAlertsEnabled];
 }

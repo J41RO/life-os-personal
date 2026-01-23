@@ -5,13 +5,19 @@ import 'package:personal_finance/domain/entities/transaction_entity.dart';
 import 'package:personal_finance/data/datasources/local/database_helper.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:dio/dio.dart';
+import 'package:mockito/mockito.dart';
+import 'package:mockito/annotations.dart';
+import 'transaction_repository_impl_test.mocks.dart';
 
+@GenerateMocks([Dio])
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late TransactionRepositoryImpl repository;
   late DatabaseHelper dbHelper;
   late Database db;
+  late MockDio mockDio; // Add mockDio
   late int testUserId;
   late int testAccountId;
   late int testCategoryId;
@@ -35,7 +41,11 @@ void main() {
     } catch (_) {}
 
     db = await dbHelper.database;
-    repository = TransactionRepositoryImpl(databaseHelper: dbHelper);
+    mockDio = MockDio(); // Initialize mock
+    repository = TransactionRepositoryImpl(
+      databaseHelper: dbHelper,
+      dio: mockDio,
+    );
 
     // Crear usuario de prueba
     testUserId = await db.insert('users', {
@@ -454,6 +464,68 @@ void main() {
         (failure) => fail('Should not return failure'),
         (transactions) => expect(transactions, isEmpty),
       );
+    });
+  });
+
+  group('getExchangeRate', () {
+    test('should return 1.0 when currencies are the same', () async {
+      final result = await repository.getExchangeRate(from: 'USD', to: 'USD');
+
+      expect(result.isRight(), true);
+      expect(result.getOrElse(() => 0.0), 1.0);
+    });
+
+    test('should return direct rate when API succeeds', () async {
+      when(mockDio.get(
+        any,
+        queryParameters: anyNamed('queryParameters'),
+      )).thenAnswer((_) async => Response(
+            requestOptions: RequestOptions(path: ''),
+            statusCode: 200,
+            data: {
+              'rates': {'COP': 4000.0}
+            },
+          ));
+
+      final result = await repository.getExchangeRate(from: 'USD', to: 'COP');
+
+      expect(result.isRight(), true);
+      expect(result.getOrElse(() => 0.0), 4000.0);
+    });
+
+    test('should try inverse rate when direct fails with 404', () async {
+      // First call fails with 404
+      when(mockDio.get(
+        any,
+        queryParameters:
+            argThat(containsPair('from', 'COP'), named: 'queryParameters'),
+      )).thenThrow(DioException(
+        requestOptions: RequestOptions(path: ''),
+        response: Response(
+          requestOptions: RequestOptions(path: ''),
+          statusCode: 404,
+        ),
+        type: DioExceptionType.badResponse,
+      ));
+
+      // Second call (inverse) succeeds
+      when(mockDio.get(
+        any,
+        queryParameters:
+            argThat(containsPair('from', 'USD'), named: 'queryParameters'),
+      )).thenAnswer((_) async => Response(
+            requestOptions: RequestOptions(path: ''),
+            statusCode: 200,
+            data: {
+              'rates': {'COP': 4000.0}
+            },
+          )); // 1 USD = 4000 COP
+
+      final result = await repository.getExchangeRate(from: 'COP', to: 'USD');
+
+      expect(result.isRight(), true);
+      // Inverse rate: 1 / 4000 = 0.00025
+      expect(result.getOrElse(() => 0.0), 0.00025);
     });
   });
 }

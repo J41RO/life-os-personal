@@ -79,6 +79,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       birthDate: event.birthDate,
       country: event.country,
       currency: event.currency,
+      isBudgetAlertsEnabled: event.isBudgetAlertsEnabled,
     );
 
     result.fold(

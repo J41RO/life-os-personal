@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../core/di/injection_container.dart';
-import '../../../core/utils/currency_formatter.dart';
+import '../../../domain/usecases/budget/check_budget_threshold_usecase.dart'; // For Alert Enum
+
+import '../../../core/utils/math_expression_parser.dart';
 import '../../../domain/entities/account_entity.dart';
 import '../../../domain/entities/category_entity.dart';
 import '../../../domain/entities/transaction_entity.dart';
@@ -18,6 +20,9 @@ import '../../bloc/category/category_state.dart';
 import '../../bloc/category/category_event.dart';
 import '../../bloc/user/user_bloc.dart';
 import '../../bloc/user/user_state.dart';
+import '../../bloc/payee/payee_bloc.dart';
+import '../../widgets/payee_selector.dart';
+import '../../widgets/category_selector_dialog.dart';
 
 /// Screen for creating a new transaction (Expense, Income, or Transfer)
 class CreateTransactionScreen extends StatelessWidget {
@@ -28,17 +33,25 @@ class CreateTransactionScreen extends StatelessWidget {
   const CreateTransactionScreen({
     super.key,
     this.transactionToEdit,
+    this.transactionToClone,
   });
+
+  /// Transaction to clone (optional)
+  final TransactionEntity? transactionToClone;
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => sl<TransactionBloc>()),
-        BlocProvider(create: (_) => sl<AccountBloc>()),
-        BlocProvider(create: (_) => sl<CategoryBloc>()),
+        BlocProvider<TransactionBloc>(create: (_) => sl<TransactionBloc>()),
+        BlocProvider<AccountBloc>(create: (_) => sl<AccountBloc>()),
+        BlocProvider<CategoryBloc>(create: (_) => sl<CategoryBloc>()),
+        BlocProvider<PayeeBloc>(create: (_) => sl<PayeeBloc>()),
       ],
-      child: CreateTransactionView(transactionToEdit: transactionToEdit),
+      child: CreateTransactionView(
+        transactionToEdit: transactionToEdit,
+        transactionToClone: transactionToClone,
+      ),
     );
   }
 }
@@ -48,10 +61,14 @@ class CreateTransactionView extends StatefulWidget {
   /// Transaction to edit
   final TransactionEntity? transactionToEdit;
 
+  /// Transaction to clone
+  final TransactionEntity? transactionToClone;
+
   /// Constructor
   const CreateTransactionView({
     super.key,
     this.transactionToEdit,
+    this.transactionToClone,
   });
 
   @override
@@ -74,10 +91,18 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
   CategoryEntity? _selectedCategory;
   CategoryEntity? _selectedSubcategory;
   DateTime _selectedDate = DateTime.now();
+  int? _selectedPayeeId;
+  bool _isPending = false;
 
   List<AccountEntity> _accounts = [];
   List<CategoryEntity> _expenseCategories = [];
   List<CategoryEntity> _incomeCategories = [];
+
+  // Multi-currency
+  final _exchangeRateController = TextEditingController(text: '1.0');
+  final _destinationAmountController = TextEditingController();
+  bool _isManualRate = true; // Default to manual rate for now
+  bool _showConversion = false; // To toggle visibility if currencies specific
 
   @override
   void initState() {
@@ -88,10 +113,11 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
   }
 
   void _initializeEditMode() {
-    if (widget.transactionToEdit != null) {
-      final t = widget.transactionToEdit!;
-      _amountController.text = CurrencyFormatter.format(
-          t.amount); // Needs unformatted for parsing logic or handle format
+    final t = widget.transactionToEdit ?? widget.transactionToClone;
+    if (t != null) {
+      // Pre-fill data
+      _amountController.text = t.amount
+          .toStringAsFixed(0); // Simple int-like format for editing ease
       // Actually `CurrencyFormatter.format` usually adds symbols/commas.
       // My `_createTransaction` parses with `replaceAll(',', '')`.
       // So I should ensure format matches what parser expects, or just set raw value if not using formatter input.
@@ -100,7 +126,20 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
           .toStringAsFixed(0); // Simple int-like format for editing ease
 
       _notesController.text = t.notes ?? '';
-      _selectedDate = t.transactionDate;
+      _notesController.text = t.notes ?? '';
+      _notesController.text = t.notes ?? '';
+
+      // If cloning, we might want to reset date to now, or keep it.
+      // User request: "Clone for agility". Often implies "Same thing, different day" or "Same thing today".
+      // Let's default to Now() if cloning, but allow original date if editing.
+      if (widget.transactionToEdit != null) {
+        _selectedDate = t.transactionDate;
+      } else {
+        _selectedDate = DateTime.now();
+      }
+
+      _selectedPayeeId = t.payeeId;
+      _isPending = t.isPending;
 
       // Set initial tab
       int tabIndex = 0;
@@ -129,8 +168,57 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
   void dispose() {
     _tabController.dispose();
     _amountController.dispose();
+    _exchangeRateController.dispose();
+    _destinationAmountController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  void _checkCurrencyMismatch() {
+    if (_selectedAccount != null && _selectedToAccount != null) {
+      final fromCurrency = _selectedAccount!.currency;
+      final toCurrency = _selectedToAccount!.currency;
+      setState(() {
+        _showConversion = fromCurrency != toCurrency;
+        if (!_showConversion) {
+          _exchangeRateController.text = '1.0';
+          _destinationAmountController.clear();
+        }
+      });
+    } else {
+      setState(() {
+        _showConversion = false;
+      });
+    }
+  }
+
+  void _calculateDestinationAmount() {
+    final amount = double.tryParse(_amountController.text.replaceAll(',', ''));
+    final rate = double.tryParse(_exchangeRateController.text);
+    if (amount != null && rate != null) {
+      final destAmount = amount * rate;
+      _destinationAmountController.text = destAmount.toStringAsFixed(2);
+    }
+  }
+
+  void _calculateRateFromDestination() {
+    final amount = double.tryParse(_amountController.text.replaceAll(',', ''));
+    final destAmount = double.tryParse(_destinationAmountController.text);
+    if (amount != null && destAmount != null && amount > 0) {
+      final rate = destAmount / amount;
+      _exchangeRateController.text = rate.toStringAsFixed(4);
+    }
+  }
+
+  Future<void> _fetchExchangeRate() async {
+    if (_selectedAccount == null || _selectedToAccount == null) return;
+
+    final from = _selectedAccount!.currency;
+    final to = _selectedToAccount!.currency;
+
+    context.read<TransactionBloc>().add(
+          GetExchangeRateEvent(from: from, to: to),
+        );
   }
 
   String get _transactionType {
@@ -163,8 +251,11 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
     if (userState is! UserLoaded) return;
 
     final userId = userState.user.id!;
-    final amount =
-        double.tryParse(_amountController.text.replaceAll(',', '')) ?? 0;
+    final targetCurrency = userState.user.currency;
+    final rawAmount = _amountController.text.replaceAll(',', '');
+    final amount = MathExpressionParser.evaluate(rawAmount) ??
+        double.tryParse(rawAmount) ??
+        0;
 
     if (_transactionType == 'transfer') {
       if (_selectedToAccount == null) {
@@ -194,24 +285,41 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                   // So here `accountId` is `fromAccount`.
                   // We also need to set `toAccountId`.
                   toAccountId: _selectedToAccount!.id!,
+                  payeeId: _selectedPayeeId,
                   notes: _notesController.text.trim().isEmpty
                       ? null
                       : _notesController.text.trim(),
+                  isPending: _isPending,
                   type: 'transfer',
                 ),
+                targetCurrency: targetCurrency,
               ),
             );
       } else {
+        // Multi-currency logic
+        double? destAmount;
+        double? rate;
+
+        if (_showConversion) {
+          destAmount = double.tryParse(_destinationAmountController.text);
+          rate = double.tryParse(_exchangeRateController.text);
+        }
+
         context.read<TransactionBloc>().add(
               CreateTransferEvent(
                 userId: userId,
                 fromAccountId: _selectedAccount!.id!,
                 toAccountId: _selectedToAccount!.id!,
                 amount: amount,
+                destinationAmount: destAmount,
+                exchangeRate: rate,
                 transactionDate: _selectedDate,
+                payeeId: _selectedPayeeId,
                 notes: _notesController.text.trim().isEmpty
                     ? null
                     : _notesController.text.trim(),
+                isPending: _isPending,
+                targetCurrency: targetCurrency,
               ),
             );
       }
@@ -239,9 +347,11 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                     transactionDate: _selectedDate,
                     accountId: _selectedAccount!.id!,
                     categoryId: categoryId,
+                    payeeId: _selectedPayeeId,
                     notes: _notesController.text.trim().isEmpty
                         ? null
                         : _notesController.text.trim(),
+                    isPending: _isPending,
                     // Keep other fields or update accordingly?
                     // We should technically support updating everything.
                     // But `copyWith` merges.
@@ -253,7 +363,10 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                     // For simplicity, let's assume we update the fields we have.
                     // If the user changed tab, we might need to handle Type change explicitly.
                     // But `UpdateTransactionUseCase` just checks ID and calls update.
+                    // If the user changed tab, we might need to handle Type change explicitly.
+                    // But `UpdateTransactionUseCase` just checks ID and calls update.
                   ),
+                  targetCurrency: targetCurrency,
                 ),
               );
         } else {
@@ -268,6 +381,8 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                   notes: _notesController.text.trim().isEmpty
                       ? null
                       : _notesController.text.trim(),
+                  isPending: _isPending,
+                  targetCurrency: targetCurrency,
                 ),
               );
         }
@@ -281,11 +396,13 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                     transactionDate: _selectedDate,
                     accountId: _selectedAccount!.id!,
                     categoryId: categoryId,
+                    payeeId: _selectedPayeeId,
                     notes: _notesController.text.trim().isEmpty
                         ? null
                         : _notesController.text.trim(),
-                    type: 'income',
+                    isPending: _isPending,
                   ),
+                  targetCurrency: targetCurrency,
                 ),
               );
         } else {
@@ -299,6 +416,8 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                   notes: _notesController.text.trim().isEmpty
                       ? null
                       : _notesController.text.trim(),
+                  isPending: _isPending,
+                  targetCurrency: targetCurrency,
                 ),
               );
         }
@@ -307,17 +426,42 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
   }
 
   Future<void> _selectDate() async {
-    final picked = await showDatePicker(
+    final pickedDate = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
       lastDate: DateTime(2030),
     );
 
-    if (picked != null) {
-      setState(() {
-        _selectedDate = picked;
-      });
+    if (pickedDate != null) {
+      if (!mounted) return;
+      final pickedTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime(_selectedDate),
+      );
+
+      if (pickedTime != null) {
+        setState(() {
+          _selectedDate = DateTime(
+            pickedDate.year,
+            pickedDate.month,
+            pickedDate.day,
+            pickedTime.hour,
+            pickedTime.minute,
+          );
+        });
+      } else {
+        // Si cancela la hora, mantenemos la fecha seleccionada pero con la hora actual o la que tenía
+        setState(() {
+          _selectedDate = DateTime(
+            pickedDate.year,
+            pickedDate.month,
+            pickedDate.day,
+            _selectedDate.hour,
+            _selectedDate.minute,
+          );
+        });
+      }
     }
   }
 
@@ -337,7 +481,7 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
 
     final selected = await showDialog<CategoryEntity>(
       context: context,
-      builder: (context) => _CategorySelectorDialog(
+      builder: (context) => CategorySelectorDialog(
         categories: categories,
         allCategories: _transactionType == 'expense'
             ? _expenseCategories
@@ -494,26 +638,63 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                 });
               } else if (state.status == TransactionStatus.success &&
                   state.lastCreatedTransaction != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(widget.transactionToEdit != null
-                        ? '¡Transacción actualizada exitosamente!'
-                        : '¡Transacción creada exitosamente!'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
+                // Check Budget Alert
+                if (state.budgetAlertStatus == BudgetThresholdStatus.warning ||
+                    state.budgetAlertStatus == BudgetThresholdStatus.exceeded) {
+                  final isExceeded =
+                      state.budgetAlertStatus == BudgetThresholdStatus.exceeded;
+                  final category = state.budgetAlertCategoryName ?? 'Categoría';
 
-                // If it was an update, we should also emit state to update details screen?
-                // The Bloc already emits TransactionUpdated.
-                // We handle navigation pop here.
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (ctx) => AlertDialog(
+                      title: Row(
+                        children: [
+                          Icon(isExceeded ? Icons.error : Icons.warning,
+                              color: isExceeded ? Colors.red : Colors.orange),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              child: Text(isExceeded
+                                  ? '¡Presupuesto Excedido!'
+                                  : '¡Alerta de Presupuesto!')),
+                        ],
+                      ),
+                      content: Text(isExceeded
+                          ? 'Has superado el 100% de tu presupuesto para "$category". Intenta reducir gastos.'
+                          : 'Has alcanzado el 80% de tu presupuesto para "$category". Ten cuidado.'),
+                      actions: [
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(ctx).pop(); // Close Dialog
+                            // Close Screen
+                            if (Navigator.canPop(context)) {
+                              Navigator.of(context).pop(true);
+                            }
+                          },
+                          child: const Text('Entendido'),
+                        )
+                      ],
+                    ),
+                  );
+                } else {
+                  // Standard Success Feedback
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(widget.transactionToEdit != null
+                          ? '¡Transacción actualizada exitosamente!'
+                          : '¡Transacción creada exitosamente!'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
 
-                Future.delayed(const Duration(milliseconds: 500), () {
-                  // Verificamos mounted nuevamente por si acaso
-                  if (!context.mounted) return;
-                  if (Navigator.canPop(context)) {
-                    Navigator.of(context).pop(true);
-                  }
-                });
+                  Future.delayed(const Duration(milliseconds: 500), () {
+                    if (!context.mounted) return;
+                    if (Navigator.canPop(context)) {
+                      Navigator.of(context).pop(true);
+                    }
+                  });
+                }
               } else if (state.status == TransactionStatus.failure) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -521,6 +702,35 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                     backgroundColor: Colors.red,
                   ),
                 );
+              }
+
+              // Handle Exchange Rate Fetching
+              if (state.exchangeRate != null && _showConversion) {
+                // Update controller if the rate is new/changed and user isn't typing?
+                // Ideally we check if it matches recent request.
+                // For now, we update it and calc destination.
+                // We compare roughly to avoid overwrite if user manually set it.
+                // But since this triggers on explicit "fetch", we overwrite.
+                if (state.status == TransactionStatus.success ||
+                    state.status == TransactionStatus.initial) {
+                  // Avoid overwriting during error?
+                  // Check if rate in state roughly differs from current text to avoid loops if needed
+                  // But basic 'on event' is better. Since this is a Listener, it reacts to state changes.
+                  // We might need a flag "isFetchingRate" or checking previous state.
+                  // Simple approach: Update if it looks different or we just requested it.
+                  // Actually, we can't easily know if "we just requested it" without more state flags.
+                  // Alternatively, we trusted the Bloc to only emit new rate when requested.
+                  final currentRate =
+                      double.tryParse(_exchangeRateController.text);
+                  if (currentRate != state.exchangeRate && !_isManualRate) {
+                    _exchangeRateController.text =
+                        state.exchangeRate.toString();
+                    _calculateDestinationAmount();
+                  }
+                  // BETTER: If we are here, and exchangeRate is present, we assume user wanted it if they pressed the button.
+                  // But if block keeps emitting, we might overwrite manual edits.
+                  // Let's rely on the user pressing the button to set `_isManualRate = false` temporarily?
+                }
               }
             },
           ),
@@ -545,7 +755,9 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
 
   Widget _buildTransactionForm(bool isLoading, String type) {
     final userState = context.read<UserBloc>().state;
-    final currency = userState is UserLoaded ? userState.user.currency : 'COP';
+    // Use account currency if selected, else user currency
+    final currency = _selectedAccount?.currency ??
+        (userState is UserLoaded ? userState.user.currency : 'COP');
 
     int keyIndex = 0;
     if (type == 'expense') keyIndex = 0;
@@ -575,18 +787,48 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                 prefixIcon: const Icon(Icons.attach_money),
                 suffixText: currency,
                 border: const OutlineInputBorder(),
+                helperText: 'Puedes escribir operaciones (ej. 15+20)',
               ),
-              keyboardType: TextInputType.number,
+              keyboardType: TextInputType
+                  .text, // Change to text to allow symbols, or specialized keyboard? Phone keypads usually don't have '+'. Text is safer.
+              // Actually, ensure we can still type numbers easily. `TextInputType.numberWithOptions(decimal: true)` might not show +, depends on OS.
+              // `TextInputType.visiblePassword` or `text` is safest for custom chars.
               inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
+                // Allow digits, dots, and math operators
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9\.\+\-\*\/]')),
               ],
+              onFieldSubmitted: (value) {
+                final result = MathExpressionParser.evaluate(value);
+                if (result != null) {
+                  _amountController.text = result.toStringAsFixed(
+                      0); // Or 2 decimals? Let's use clean formatting.
+                  // If it's a clean int, show int.
+                  if (result % 1 == 0) {
+                    _amountController.text = result.toInt().toString();
+                  } else {
+                    _amountController.text = result.toString();
+                  }
+                  // And trigger updates
+                  if (_showConversion) _calculateDestinationAmount();
+                }
+              },
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'Por favor ingresa el monto';
                 }
-                final amount = double.tryParse(value.replaceAll(',', ''));
+                // Try evaluate first in case user didn't hit enter
+                var amount = double.tryParse(value.replaceAll(',', ''));
+                if (amount == null) {
+                  // Try parse expression
+                  final result = MathExpressionParser.evaluate(value);
+                  if (result != null) {
+                    amount = result;
+                    // Optional: auto-fix text? might be side-effecty for validator.
+                  }
+                }
+
                 if (amount == null || amount <= 0) {
-                  return 'El monto debe ser mayor a 0';
+                  return 'Monto inválido o operación mal formada';
                 }
                 return null;
               },
@@ -621,6 +863,7 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                   : (value) {
                       setState(() {
                         _selectedAccount = value;
+                        _checkCurrencyMismatch();
                       });
                     },
               validator: (value) {
@@ -628,6 +871,17 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                   return 'Por favor selecciona una cuenta';
                 }
                 return null;
+              },
+            ),
+            const SizedBox(height: 24),
+
+            // Payee Selector
+            PayeeSelector(
+              selectedPayeeId: _selectedPayeeId,
+              onChanged: (id) {
+                setState(() {
+                  _selectedPayeeId = id;
+                });
               },
             ),
             const SizedBox(height: 24),
@@ -662,6 +916,7 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                     : (value) {
                         setState(() {
                           _selectedToAccount = value;
+                          _checkCurrencyMismatch();
                         });
                       },
                 validator: (value) {
@@ -672,6 +927,77 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                 },
               ),
               const SizedBox(height: 24),
+
+              // Sección de Conversión
+              if (_showConversion) ...[
+                const Divider(),
+                Text(
+                  '💱 Conversión de Divisas',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue,
+                      ),
+                ),
+                const SizedBox(height: 16),
+
+                // Tasa de cambio
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _exchangeRateController,
+                        decoration: const InputDecoration(
+                          labelText: 'Tasa de Cambio',
+                          helperText: '1 Moneda Origen = X Moneda Destino',
+                          prefixIcon: Icon(Icons.currency_exchange),
+                          border: OutlineInputBorder(),
+                        ),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d*\.?\d*')),
+                        ],
+                        onChanged: (value) {
+                          _isManualRate = true;
+                          _calculateDestinationAmount();
+                        },
+                        enabled: !isLoading,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.refresh),
+                      tooltip: 'Obtener tasa actual',
+                      onPressed: isLoading
+                          ? null
+                          : () {
+                              _isManualRate = false;
+                              _fetchExchangeRate();
+                            },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Monto Destino
+                TextFormField(
+                  controller: _destinationAmountController,
+                  decoration: const InputDecoration(
+                    labelText: 'Monto a Recibir (Destino)',
+                    prefixIcon: Icon(Icons.monetization_on_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                  ],
+                  onChanged: (value) => _calculateRateFromDestination(),
+                  enabled: !isLoading,
+                ),
+                const SizedBox(height: 24),
+              ],
             ],
 
             // Categoría (no transferencias)
@@ -757,7 +1083,7 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
                   border: OutlineInputBorder(),
                 ),
                 child: Text(
-                  DateFormat('dd/MM/yyyy').format(_selectedDate),
+                  DateFormat('dd/MM/yyyy HH:mm a').format(_selectedDate),
                 ),
               ),
             ),
@@ -781,6 +1107,26 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
               ),
               maxLines: 3,
               enabled: !isLoading,
+            ),
+            const SizedBox(height: 24),
+
+            // Opciones Adicionales
+            SwitchListTile(
+              title: const Text('Transacción Pendiente'),
+              subtitle:
+                  const Text('Marcar si aún no se ha confirmado en banco'),
+              value: _isPending,
+              onChanged: isLoading
+                  ? null
+                  : (bool value) {
+                      setState(() {
+                        _isPending = value;
+                      });
+                    },
+              secondary: Icon(
+                _isPending ? Icons.pending_actions : Icons.check_circle_outline,
+                color: _isPending ? Colors.orange : Colors.grey,
+              ),
             ),
             const SizedBox(height: 32),
 
@@ -812,162 +1158,6 @@ class _CreateTransactionViewState extends State<CreateTransactionView>
           ],
         ),
       ),
-    );
-  }
-}
-
-class _CategorySelectorDialog extends StatefulWidget {
-  final List<CategoryEntity> categories;
-  final List<CategoryEntity> allCategories;
-  final int? selectedId;
-
-  const _CategorySelectorDialog({
-    required this.categories,
-    required this.allCategories,
-    this.selectedId,
-  });
-
-  @override
-  State<_CategorySelectorDialog> createState() =>
-      _CategorySelectorDialogState();
-}
-
-class _CategorySelectorDialogState extends State<_CategorySelectorDialog> {
-  final Set<int> _expandedCategories = {};
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.selectedId != null) {
-      _expandSelectedCategory();
-    }
-  }
-
-  void _expandSelectedCategory() {
-    try {
-      final selected = widget.allCategories.firstWhere(
-        (c) => c.id == widget.selectedId,
-      );
-      if (selected.parentId != null) {
-        _expandedCategories.add(selected.parentId!);
-      } else {
-        // Si es una categoría padre con subcategorías, la expandimos también
-        // solo si el usuario quiere ver qué hay dentro, pero mejor solo expandir si es hijo.
-        // Opcional: expandir si es padre y se seleccionó explícitamente.
-        // Por ahora, solo expandimos padres de hijos seleccionados.
-      }
-    } catch (_) {}
-  }
-
-  Color _hexToColor(String? hexString) {
-    if (hexString == null) return Colors.grey;
-    final buffer = StringBuffer();
-    if (hexString.length == 7) buffer.write('ff');
-    buffer.write(hexString.replaceFirst('#', ''));
-    try {
-      return Color(int.parse(buffer.toString(), radix: 16));
-    } catch (e) {
-      return Colors.grey;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final parentCategories =
-        widget.categories.where((c) => c.parentId == null).toList();
-
-    return AlertDialog(
-      title: const Text('Seleccionar Categoría'),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView.builder(
-          shrinkWrap: true,
-          itemCount: parentCategories.length,
-          itemBuilder: (context, index) {
-            final category = parentCategories[index];
-            final subcategories = widget.allCategories
-                .where((c) => c.parentId == category.id)
-                .toList();
-            final isExpanded = _expandedCategories.contains(category.id);
-
-            return Column(
-              children: [
-                ListTile(
-                  selected: category.id == widget.selectedId,
-                  selectedTileColor:
-                      Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: _hexToColor(category.color).withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Center(
-                      child: Text(
-                        category.icon ?? '?',
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                    ),
-                  ),
-                  title: Text(category.name),
-                  subtitle: subcategories.isNotEmpty
-                      ? Text('${subcategories.length} subcategorías')
-                      : null,
-                  trailing: subcategories.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            isExpanded ? Icons.expand_less : Icons.expand_more,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              if (isExpanded) {
-                                _expandedCategories.remove(category.id);
-                              } else {
-                                _expandedCategories.add(category.id!);
-                              }
-                            });
-                          },
-                        )
-                      : null,
-                  onTap: () {
-                    Navigator.of(context).pop(category);
-                  },
-                ),
-                if (isExpanded && subcategories.isNotEmpty)
-                  Container(
-                    color: Colors.grey.withValues(alpha: 0.1),
-                    padding: const EdgeInsets.only(left: 32),
-                    child: Column(
-                      children: subcategories.map((sub) {
-                        return ListTile(
-                          selected: sub.id == widget.selectedId,
-                          selectedTileColor: Theme.of(context)
-                              .primaryColor
-                              .withValues(alpha: 0.1),
-                          leading: Text(
-                            sub.icon ?? '?',
-                            style: const TextStyle(fontSize: 20),
-                          ),
-                          title: Text(sub.name),
-                          onTap: () {
-                            Navigator.of(context).pop(sub);
-                          },
-                        );
-                      }).toList(),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
-        ),
-      ],
     );
   }
 }

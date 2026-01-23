@@ -20,6 +20,9 @@ class UserModel extends Equatable {
   /// The currency code (e.g., 'USD', 'COP')
   final String currency;
 
+  /// Whether to show budget alerts (1 or 0)
+  final int isBudgetAlertsEnabled;
+
   /// Creation timestamp (ISO 8601 string)
   final String createdAt;
 
@@ -33,6 +36,7 @@ class UserModel extends Equatable {
     required this.birthDate,
     required this.country,
     required this.currency,
+    this.isBudgetAlertsEnabled = 1,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -45,6 +49,7 @@ class UserModel extends Equatable {
       birthDate: map['birth_date'] as String,
       country: map['country'] as String,
       currency: map['currency'] as String,
+      isBudgetAlertsEnabled: (map['is_budget_alerts_enabled'] as int?) ?? 1,
       createdAt: map['created_at'] as String,
       updatedAt: map['updated_at'] as String,
     );
@@ -58,6 +63,7 @@ class UserModel extends Equatable {
       'birth_date': birthDate,
       'country': country,
       'currency': currency,
+      'is_budget_alerts_enabled': isBudgetAlertsEnabled,
       'created_at': createdAt,
       'updated_at': updatedAt,
     };
@@ -71,6 +77,7 @@ class UserModel extends Equatable {
       birthDate: entity.birthDate.toIso8601String().split('T')[0], // YYYY-MM-DD
       country: entity.country,
       currency: entity.currency,
+      isBudgetAlertsEnabled: entity.isBudgetAlertsEnabled ? 1 : 0,
       createdAt: entity.createdAt.toIso8601String(),
       updatedAt: entity.updatedAt.toIso8601String(),
     );
@@ -84,6 +91,7 @@ class UserModel extends Equatable {
       birthDate: DateTime.parse(birthDate),
       country: country,
       currency: currency,
+      isBudgetAlertsEnabled: isBudgetAlertsEnabled == 1,
       createdAt: DateTime.parse(createdAt),
       updatedAt: DateTime.parse(updatedAt),
     );
@@ -96,6 +104,7 @@ class UserModel extends Equatable {
         birthDate,
         country,
         currency,
+        isBudgetAlertsEnabled,
         createdAt,
         updatedAt,
       ];

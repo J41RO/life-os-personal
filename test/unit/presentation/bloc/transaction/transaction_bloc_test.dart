@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:mockito/annotations.dart';
 import 'package:personal_finance/domain/entities/transaction_entity.dart';
+import 'package:personal_finance/domain/entities/user_entity.dart';
 
 import 'package:personal_finance/domain/usecases/transaction/create_expense_usecase.dart';
 import 'package:personal_finance/domain/usecases/transaction/create_income_usecase.dart';
@@ -19,6 +20,10 @@ import 'package:personal_finance/presentation/bloc/transaction/transaction_bloc.
 import 'package:personal_finance/presentation/bloc/transaction/transaction_event.dart';
 import 'package:personal_finance/presentation/bloc/transaction/transaction_state.dart';
 import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_type_usecase.dart';
+import 'package:personal_finance/domain/usecases/transaction/get_exchange_rate_usecase.dart';
+import 'package:personal_finance/domain/usecases/transaction/search_transactions_usecase.dart';
+import 'package:personal_finance/domain/usecases/user/get_current_user_usecase.dart';
+import 'package:personal_finance/domain/usecases/budget/check_budget_threshold_usecase.dart';
 
 import 'transaction_bloc_test.mocks.dart';
 
@@ -34,6 +39,10 @@ import 'transaction_bloc_test.mocks.dart';
   UpdateTransactionUseCase,
   DeleteTransactionUseCase,
   GetTransactionsByTypeUseCase,
+  GetExchangeRateUseCase,
+  SearchTransactionsUseCase,
+  GetCurrentUserUseCase,
+  CheckBudgetThresholdUseCase,
 ])
 void main() {
   late TransactionBloc bloc;
@@ -48,6 +57,10 @@ void main() {
   late MockUpdateTransactionUseCase mockUpdateTransaction;
   late MockDeleteTransactionUseCase mockDeleteTransaction;
   late MockGetTransactionsByTypeUseCase mockGetTransactionsByType;
+  late MockGetExchangeRateUseCase mockGetExchangeRate;
+  late MockSearchTransactionsUseCase mockSearchTransactions;
+  late MockGetCurrentUserUseCase mockGetCurrentUser;
+  late MockCheckBudgetThresholdUseCase mockCheckBudgetThreshold;
 
   setUp(() {
     mockCreateExpense = MockCreateExpenseUseCase();
@@ -61,19 +74,46 @@ void main() {
     mockUpdateTransaction = MockUpdateTransactionUseCase();
     mockDeleteTransaction = MockDeleteTransactionUseCase();
     mockGetTransactionsByType = MockGetTransactionsByTypeUseCase();
+    mockGetExchangeRate = MockGetExchangeRateUseCase();
+    mockSearchTransactions = MockSearchTransactionsUseCase();
+    mockGetCurrentUser = MockGetCurrentUserUseCase();
+    mockCheckBudgetThreshold = MockCheckBudgetThresholdUseCase();
 
     // Default stubs
     when(mockCalculateMonthlyExpenses.call(
       userId: anyNamed('userId'),
       year: anyNamed('year'),
       month: anyNamed('month'),
+      targetCurrency: anyNamed('targetCurrency'),
     )).thenAnswer((_) async => const Right(0.0));
 
     when(mockCalculateMonthlyIncome.call(
       userId: anyNamed('userId'),
       year: anyNamed('year'),
       month: anyNamed('month'),
+      targetCurrency: anyNamed('targetCurrency'),
     )).thenAnswer((_) async => const Right(0.0));
+
+    // Default stub for getCurrentUser - returns a test user
+    final testUser = UserEntity(
+      id: 1,
+      fullName: 'Test User',
+      birthDate: DateTime(1990, 1, 1),
+      country: 'Colombia',
+      currency: 'COP',
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    when(mockGetCurrentUser.call()).thenAnswer((_) async => Right(testUser));
+
+    // Default stub for checkBudgetThreshold - returns no alert
+    when(mockCheckBudgetThreshold.call(
+      userId: anyNamed('userId'),
+      categoryId: anyNamed('categoryId'),
+      transactionDate: anyNamed('transactionDate'),
+    )).thenAnswer((_) async => const Right(
+          BudgetThresholdResult(BudgetThresholdStatus.none, ''),
+        ));
 
     bloc = TransactionBloc(
       createExpense: mockCreateExpense,
@@ -87,6 +127,10 @@ void main() {
       updateTransaction: mockUpdateTransaction,
       deleteTransaction: mockDeleteTransaction,
       getTransactionsByType: mockGetTransactionsByType,
+      getExchangeRate: mockGetExchangeRate,
+      searchTransactions: mockSearchTransactions,
+      getCurrentUser: mockGetCurrentUser,
+      checkBudgetThreshold: mockCheckBudgetThreshold,
     );
   });
 
@@ -126,6 +170,7 @@ void main() {
             notes: anyNamed('notes'),
             tags: anyNamed('tags'),
             isRecurring: anyNamed('isRecurring'),
+            isPending: anyNamed('isPending'),
           )).thenAnswer((_) async => Right(testTransaction));
 
           when(mockGetMonthlyTransactions.call(
@@ -142,16 +187,19 @@ void main() {
           categoryId: 1,
           amount: 100.0,
           transactionDate: DateTime.now(),
+          targetCurrency: 'COP',
         )),
         expect: () => [
           const TransactionState(status: TransactionStatus.loading),
           TransactionState(
             status: TransactionStatus.success,
             lastCreatedTransaction: testTransaction,
+            budgetAlertCategoryName: '',
           ),
           TransactionState(
             status: TransactionStatus.success,
             transactions: [testTransaction],
+            budgetAlertCategoryName: '',
             // lastCreatedTransaction is null by default copyWith behavior, preventing duplicate alerts
           ),
         ],
@@ -172,12 +220,14 @@ void main() {
             userId: anyNamed('userId'),
             year: anyNamed('year'),
             month: anyNamed('month'),
+            targetCurrency: anyNamed('targetCurrency'),
           )).thenAnswer((_) async => const Right(100.0));
 
           when(mockCalculateMonthlyIncome.call(
             userId: anyNamed('userId'),
             year: anyNamed('year'),
             month: anyNamed('month'),
+            targetCurrency: anyNamed('targetCurrency'),
           )).thenAnswer((_) async => const Right(200.0));
           return bloc;
         },
@@ -185,6 +235,7 @@ void main() {
           userId: 1,
           year: 2025,
           month: 1,
+          targetCurrency: 'COP',
         )),
         wait: const Duration(milliseconds: 500),
         expect: () => [
@@ -216,6 +267,7 @@ void main() {
             userId: anyNamed('userId'),
             year: anyNamed('year'),
             month: anyNamed('month'),
+            targetCurrency: anyNamed('targetCurrency'),
           )).thenAnswer((_) async => const Right(5000.0));
           return bloc;
         },
@@ -223,6 +275,7 @@ void main() {
           userId: 1,
           year: 2025,
           month: 1,
+          targetCurrency: 'COP',
         )),
         expect: () => [
           const TransactionState(monthlyExpenses: 5000.0),
@@ -245,7 +298,8 @@ void main() {
 
           return bloc;
         },
-        act: (bloc) => bloc.add(UpdateTransactionEvent(testTransaction)),
+        act: (bloc) => bloc.add(
+            UpdateTransactionEvent(testTransaction, targetCurrency: 'COP')),
         expect: () => [
           const TransactionState(status: TransactionStatus.loading),
           TransactionUpdated(testTransaction),
@@ -283,6 +337,7 @@ void main() {
           userId: 1,
           year: 2025,
           month: 1,
+          targetCurrency: 'COP',
         )),
         expect: () => [
           TransactionState(

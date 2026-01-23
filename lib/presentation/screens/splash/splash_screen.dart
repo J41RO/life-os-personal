@@ -11,6 +11,11 @@ import 'bloc/splash_event.dart';
 import 'bloc/splash_state.dart';
 import 'package:personal_finance/features/monitoring/presentation/widgets/mandatory_update_screen.dart';
 import 'package:personal_finance/features/monitoring/presentation/widgets/optional_update_dialog.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import '../../bloc/security/security_bloc.dart';
+import '../../bloc/security/security_event.dart';
+import '../../bloc/security/security_state.dart';
+import '../security/lock_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -24,20 +29,40 @@ class SplashScreen extends StatelessWidget {
   }
 }
 
-class SplashView extends StatelessWidget {
+class SplashView extends StatefulWidget {
   const SplashView({super.key});
+
+  @override
+  State<SplashView> createState() => _SplashViewState();
+}
+
+class _SplashViewState extends State<SplashView> {
+  String _version = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    if (mounted) {
+      setState(() {
+        _version = 'v${packageInfo.version}';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return BlocListener<SplashBloc, SplashState>(
       listener: (context, state) {
         if (state is SplashBlockUpdate) {
-          // Caso A: Bloqueo Total -> Navegar y matar ruta anterior
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(builder: (_) => const MandatoryUpdateScreen()),
           );
         } else if (state is SplashShowUpdateMessage) {
-          // Caso B: Aviso Opcional
           showDialog(
             context: context,
             barrierDismissible: false,
@@ -45,7 +70,6 @@ class SplashView extends StatelessWidget {
               version: state.latestVersion,
               onLaterPressed: () {
                 Navigator.pop(dialogContext); // Cerrar dialogo
-                // MANUAL HANDOVER: Iniciar Auth Check
                 _initUserCheck(context);
               },
               onUpdatePressed: () {
@@ -54,7 +78,6 @@ class SplashView extends StatelessWidget {
             ),
           );
         } else if (state is SplashDone) {
-          // Caso C: Todo OK -> Iniciar Auth Check inmediatamente
           if (state.canNavigate) {
             _initUserCheck(context);
           }
@@ -85,9 +108,9 @@ class SplashView extends StatelessWidget {
                 style: TextStyle(fontSize: 14, color: Colors.grey),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'v1.0.0', // TODO: Get from PackageInfo
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+              Text(
+                _version.isEmpty ? 'Loading...' : _version,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
               const SizedBox(height: 24),
             ],
@@ -98,7 +121,6 @@ class SplashView extends StatelessWidget {
   }
 
   void _initUserCheck(BuildContext context) {
-    // Navigate to UserSessionCheck wrapper which provides the UserBloc
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const UserSessionCheck()),
     );
@@ -115,8 +137,9 @@ class UserSessionCheck extends StatelessWidget {
       child: BlocConsumer<UserBloc, UserState>(
         listener: (context, state) {
           if (state is UserLoaded) {
+            // User exists, now check security
             Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const HomeScreen()),
+              MaterialPageRoute(builder: (_) => const SecurityCheckScreen()),
             );
           } else if (state is UserEmpty) {
             Navigator.of(context).pushReplacement(
@@ -128,13 +151,56 @@ class UserSessionCheck extends StatelessWidget {
           if (state is UserError) {
             return Scaffold(
               body: Center(
-                child: Text('Error: ${state.message}'), // Simple error display
+                child: Text('Error: ${state.message}'),
               ),
             );
           }
           return const Scaffold(
               body: Center(child: CircularProgressIndicator()));
         },
+      ),
+    );
+  }
+}
+
+class SecurityCheckScreen extends StatelessWidget {
+  const SecurityCheckScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => sl<SecurityBloc>()..add(const CheckAuthStatus()),
+      child: BlocListener<SecurityBloc, SecurityState>(
+        listener: (context, state) {
+          if (state is SecurityLocked) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                  builder: (_) => BlocProvider(
+                        create: (_) => sl<SecurityBloc>()
+                          ..add(
+                              const CheckAuthStatus()), // Re-check or just init
+                        child: const LockScreen(mode: LockScreenMode.verify),
+                      )),
+            );
+          } else if (state is SecurityUnauthenticated) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                  builder: (_) => BlocProvider(
+                        create: (_) => sl<SecurityBloc>(),
+                        child: const LockScreen(mode: LockScreenMode.create),
+                      )),
+            );
+          } else if (state is SecurityError) {
+            // Fail open: If security check fails (e.g., plugin not found),
+            // allow access but warn or log. For MVP/User experience, go to Home.
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const HomeScreen()),
+            );
+          }
+        },
+        child: const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        ),
       ),
     );
   }
