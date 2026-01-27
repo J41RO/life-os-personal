@@ -41,3 +41,18 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Test reports and logs
+*.txt
+*.log
+test_*.txt
+int_test_*.txt
+widget_*.txt
+analysis_report.txt
+analysis.txt
+build_history.json
+currency_test_output.txt
+
+# Scripts
+scripts/
+
