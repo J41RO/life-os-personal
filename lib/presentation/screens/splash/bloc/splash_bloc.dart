@@ -65,12 +65,7 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
   }
 
   Future<void> _checkFoundersStatus(Emitter<SplashState> emit) async {
-    // 1. Check if we already claimed or skipped to avoid network calls every time
-    final successStored =
-        sharedPreferences.getBool('founders_success_shown') ?? false;
-    if (successStored) return;
-
-    // 2. Try to Claim
+    // 1. Try to Claim
     final deviceUuid = sharedPreferences.getString('device_uuid');
     if (deviceUuid != null) {
       final result = await foundersService.claimFounderSlot(deviceUuid);
@@ -78,12 +73,13 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
         // New Founder! Show Welcome
         emit(SplashFoundersSuccess(result.slot!));
 
-        // Mark as shown so we don't show it again on next reboot
+        // Mark as shown (optional now, but good for local cache)
         await sharedPreferences.setBool('founders_success_shown', true);
 
-        // Wait for user interaction or short delay if handled by UI
+        // Wait longer so the user can see the congratulations
+        await Future.delayed(const Duration(seconds: 4));
       } else if (result.alreadyFounder) {
-        // Already a founder but maybe reinstall?
+        // Already a founder
         await sharedPreferences.setBool('founders_success_shown', true);
       }
     }

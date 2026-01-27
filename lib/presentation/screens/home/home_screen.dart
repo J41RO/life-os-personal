@@ -183,6 +183,23 @@ class _HomeViewState extends State<HomeView> {
               },
             ),
             actions: [
+              // Founder Badge
+              BlocBuilder<LicenseBloc, LicenseState>(
+                builder: (context, state) {
+                  if (state is LicenseLoaded &&
+                      state.status.status == 'lifetime') {
+                    return const Padding(
+                      padding: EdgeInsets.only(right: 8.0),
+                      child: Tooltip(
+                        message: 'Founder de Life OS',
+                        child:
+                            Icon(Icons.workspace_premium, color: Colors.amber),
+                      ),
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
               // Notifications Bell
               BlocBuilder<BudgetBloc, BudgetState>(
                 builder: (context, budgetState) {
