@@ -8,7 +8,8 @@ class FoundersService {
 
   Future<FoundersStatus> checkStatus() async {
     try {
-      final response = await _dio.get('${ApiConfig.baseUrl}/api/${ApiConfig.apiVersion}/founders/status');
+      final response = await _dio.get(
+          '${ApiConfig.baseUrl}/api/${ApiConfig.apiVersion}/founders/status');
       return FoundersStatus.fromJson(response.data);
     } catch (e) {
       // In case of error/offline, assume closed to be safe
@@ -21,10 +22,16 @@ class FoundersService {
     }
   }
 
-  Future<ClaimResult> claimFounderSlot(String deviceUuid) async {
+  Future<ClaimResult> claimFounderSlot(String deviceUuid,
+      {String? name, String? email}) async {
     try {
-      final response =
-          await _dio.post('${ApiConfig.baseUrl}/api/${ApiConfig.apiVersion}/founders/claim', data: {'device_uuid': deviceUuid});
+      final response = await _dio.post(
+          '${ApiConfig.baseUrl}/api/${ApiConfig.apiVersion}/founders/claim',
+          data: {
+            'device_uuid': deviceUuid,
+            'name': name,
+            'email': email,
+          });
       return ClaimResult.fromJson(response.data);
     } catch (e) {
       return ClaimResult(success: false, reason: 'NETWORK_ERROR');

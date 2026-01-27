@@ -12,10 +12,12 @@ abstract class CloudConfig {
   // Type: Desktop Application
   static const String googleClientId = String.fromEnvironment(
       'GOOGLE_CLIENT_ID',
-      defaultValue: 'YOUR_CLIENT_ID_HERE'); // Replace or use --dart-define
+      defaultValue:
+          '122286459611-jpj6uagb01dcajucie6e61d1vbtrupic.apps.googleusercontent.com'); // Replace or use --dart-define
   static const String googleClientSecret = String.fromEnvironment(
       'GOOGLE_CLIENT_SECRET',
-      defaultValue: 'YOUR_CLIENT_SECRET_HERE'); // Replace or use --dart-define
+      defaultValue:
+          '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'); // Replace or use --dart-define
 
   static const List<String> googleScopes = [
     'https://www.googleapis.com/auth/drive.file',

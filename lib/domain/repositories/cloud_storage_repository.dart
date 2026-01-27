@@ -1,6 +1,12 @@
 import 'dart:io';
 import '../entities/backup_metadata.dart';
 
+class UploadResult {
+  final String id;
+  final int size;
+  UploadResult(this.id, this.size);
+}
+
 abstract class CloudStorageRepository {
   /// Signs the user in to the cloud provider.
   Future<void> signIn();
@@ -17,7 +23,14 @@ abstract class CloudStorageRepository {
   /// Uploads a file to the configured app folder.
   /// [file] is the local file to upload.
   /// [remoteName] is the name to ensure in the cloud (e.g. 'backup.db.aes').
-  Future<void> uploadFile(File file, String remoteName);
+  /// Returns the result containing ID and verified size.
+  Future<UploadResult> uploadFile(File file, String remoteName);
+
+  /// Returns the size of the remote file in bytes, or null if not found.
+  Future<int?> getFileSize(String remoteName);
+
+  /// Returns the size of the remote file by ID (Strong Consistency).
+  Future<int?> getFileSizeById(String fileId);
 
   /// Downloads a file from the app folder.
   /// Returns the downloaded File (usually to a temp path).

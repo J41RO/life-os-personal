@@ -9,6 +9,8 @@ abstract class UpdateEvent extends Equatable {
 
 class CheckForUpdatesEvent extends UpdateEvent {}
 
+class StartPollingEvent extends UpdateEvent {}
+
 class DownloadUpdateEvent extends UpdateEvent {
   final String url;
   const DownloadUpdateEvent(this.url);

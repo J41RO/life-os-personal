@@ -273,7 +273,7 @@ class GoogleDriveRepositoryImpl implements CloudStorageRepository {
   }
 
   @override
-  Future<void> uploadFile(File file, String remoteName) async {
+  Future<UploadResult> uploadFile(File file, String remoteName) async {
     if (_driveApi == null) await signIn();
     if (_driveApi == null) throw Exception('Not signed in');
 
@@ -283,13 +283,66 @@ class GoogleDriveRepositoryImpl implements CloudStorageRepository {
 
     if (existingFileId != null) {
       final driveFile = drive.File();
-      await _driveApi!.files
-          .update(driveFile, existingFileId, uploadMedia: media);
+      final result = await _driveApi!.files.update(
+        driveFile,
+        existingFileId,
+        uploadMedia: media,
+        $fields: 'id, size',
+      );
+      return UploadResult(
+        result.id!,
+        int.tryParse(result.size ?? '0') ?? 0,
+      );
     } else {
       final driveFile = drive.File()
         ..name = remoteName
         ..parents = [folderId];
-      await _driveApi!.files.create(driveFile, uploadMedia: media);
+      final result = await _driveApi!.files.create(
+        driveFile,
+        uploadMedia: media,
+        $fields: 'id, size',
+      );
+      return UploadResult(
+        result.id!,
+        int.tryParse(result.size ?? '0') ?? 0,
+      );
+    }
+  }
+
+  @override
+  Future<int?> getFileSize(String remoteName) async {
+    if (_driveApi == null) await signIn();
+    if (_driveApi == null) throw Exception('Not signed in');
+
+    final folderId = await _getOrCreateAppFolderId();
+    final fileId = await _findFileId(remoteName, folderId);
+
+    if (fileId == null) return null;
+
+    final file = await _driveApi!.files.get(
+      fileId,
+      $fields: 'size',
+    ) as drive.File;
+
+    return int.tryParse(file.size ?? '0');
+  }
+
+  @override
+  Future<int?> getFileSizeById(String fileId) async {
+    if (_driveApi == null) await signIn();
+    if (_driveApi == null) throw Exception('Not signed in');
+
+    try {
+      final file = await _driveApi!.files.get(
+        fileId,
+        $fields: 'size, trashed',
+      ) as drive.File;
+
+      if (file.trashed == true) return null;
+      return int.tryParse(file.size ?? '0');
+    } catch (e) {
+      debugPrint('Error getting file size by ID: $e');
+      return null;
     }
   }
 

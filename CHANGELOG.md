@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.0.8] - 2026-01-27
+
+### Added
+- **Secure Self-Uninstall System**: Nuevo módulo de autodestrucción segura.
+- **Zona de Peligro**: Nueva sección en Configuración para acciones destructivas.
+- **Atomic Backup Verification**: Verificación de integridad de copias de seguridad en tiempo real.
+- **In-App Error Reporting**: Diagnóstico detallado en diálogos de error.
+
+### Changed
+- **Backup Logic**: Migrado de "Check-After-Upload" a "Atomic Result Check" para evitar condiciones de carrera en Google Drive.
+- **Installer**: Script de Inno Setup actualizado para incluir hook de `--backup-emergency`.
+
+### Fixed
+- Error "Backup verification failed" causado por latencia de indexado en Google Drive.
+- Autenticación 401 en backups automáticos (Credenciales actualizadas).
+
+---
+
+## [v1.0.7] - 2026-01-27
+*Internal RC for Secure Uninstall Verification*
+
+---
+
 ## [v1.0.6] - 2026-01-26
 
 ### Added

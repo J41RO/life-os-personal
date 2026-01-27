@@ -31,6 +31,7 @@ import '../../../../features/update/presentation/bloc/update_state.dart';
 import '../../../../features/update/presentation/dialogs/update_download_dialog.dart';
 import '../../../core/services/telemetry_service.dart';
 import '../../../core/services/feedback_service.dart'; // Importante
+import '../../../core/services/uninstall_service.dart';
 
 /// Screen for managing application settings.
 class SettingsScreen extends StatefulWidget {
@@ -545,6 +546,85 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _uninstallApp() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('🧨 Desinstalar Aplicación'),
+        content: const Text(
+          '¿Estás seguro de que quieres desinstalar Life OS Finance?\n\n'
+          '🔐 PROCESO SEGURO:\n'
+          '1. Se subirá una copia de seguridad OBLIGATORIA a tu Google Drive.\n'
+          '2. Si el backup falla, la desinstalación se cancela.\n'
+          '3. Si el backup es exitoso, se borrará la aplicación y todos sus datos locales.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            child: const Text('Desinstalar de forma Segura'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      // Show loading dialog
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => const AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Verificando Google Drive y subiendo backup seguro...'),
+              Text('NO cierres la aplicación.', style: TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+      );
+
+      try {
+        final error = await sl<UninstallService>().initiateSelfDestruct();
+        if (!mounted) return;
+        Navigator.pop(context); // Close loading
+
+        if (error != null) {
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('❌ Desinstalación Abortada'),
+              content: Text(
+                  'Error de seguridad:\n$error\n\nNo se desinstalará la app.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Entendido'))
+              ],
+            ),
+          );
+        } else {
+          // Success usually kills the app
+        }
+      } catch (e) {
+        if (mounted) {
+          Navigator.pop(context); // Close loading
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error crítico: $e')),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1043,6 +1123,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: Icons.code,
             title: 'Licencia',
             subtitle: 'MIT License',
+          ),
+
+          const SizedBox(height: 32),
+
+          // ZONA DE PELIGRO
+          _buildSectionHeader('ZONA DE PELIGRO'),
+          const SizedBox(height: 8),
+          _buildSettingCard(
+            icon: Icons.dangerous,
+            title: 'Desinstalar Aplicación',
+            subtitle: 'Backup automático + Borrado completo',
+            trailing: const Icon(Icons.chevron_right, color: Colors.red),
+            onTap: _uninstallApp,
+            textColor: Colors.red,
           ),
         ],
       ),

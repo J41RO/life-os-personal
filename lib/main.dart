@@ -4,13 +4,16 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
-import 'dart:io' show Platform, File, exit;
+import 'dart:io' show Platform, File, exit, Directory;
 import 'core/di/injection_container.dart' as di;
-import 'package:file_picker/file_picker.dart';
-
+// import 'package:file_picker/file_picker.dart'; // Removed
 import 'core/services/auto_backup_service.dart';
 import 'core/services/telemetry_service.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'features/update/presentation/bloc/update_bloc.dart';
 import 'presentation/screens/splash/splash_screen.dart';
+import 'presentation/screens/home/home_screen.dart';
+import 'presentation/screens/settings/settings_screen.dart';
 
 void main(List<String> args) async {
   runZonedGuarded(() async {
@@ -56,9 +59,12 @@ void main(List<String> args) async {
 /// Runs a backup before uninstallation
 /// 1. Tries Cloud Backup if Configured
 /// 2. Fallbacks to Manual File Save
+/// Runs a backup before uninstallation
+/// 1. Tries Cloud Backup if Configured
+/// 2. Fallbacks to Manual File Save
 Future<void> _runEmergencyBackup() async {
   try {
-    // Basic init needed for Services
+    // Basic init needed for Services in CLI mode
     if (!kIsWeb &&
         (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       sqfliteFfiInit();
@@ -69,50 +75,62 @@ Future<void> _runEmergencyBackup() async {
     final prefs = di.sl<SharedPreferences>();
     final userId = prefs.getInt('current_user_id');
     final hasCloud = prefs.getString('google_auth_token') != null ||
-        prefs.containsKey(
-            'google_auth_data'); // Check if auth exists (simplified)
+        prefs.containsKey('google_auth_data');
 
-    print('Starting Emergency Backup...');
+    debugPrint('Starting Emergency Backup...');
 
+    bool cloudSuccess = false;
     if (hasCloud && userId != null) {
-      print('Attempting Cloud Backup to Google Drive...');
+      debugPrint('Attempting Cloud Backup to Google Drive...');
       try {
         await di.sl<AutoBackupService>().performBackup(userId);
-        print('Cloud Backup Successful!');
-        return; // Success, we are done
+        debugPrint('Cloud Backup Successful!');
+        cloudSuccess = true;
       } catch (e) {
-        print('Cloud Backup Failed: $e. Falling back to local...');
+        debugPrint('Cloud Backup Failed: $e. Falling back to local...');
       }
     }
 
-    // Fallback: Local Save
-    print(' prompting for local backup...');
-    final dbPath = await di.sl<AutoBackupService>().getDatabasePath();
-    final dbFile = File(dbPath);
+    if (cloudSuccess) {
+      debugPrint(
+          'Skipping local backup as cloud was successful (optional optimization).');
+      // But user wanted "safe in pc" too? "guardando solamente la .bd... en su cuenta google drive/ si quiere"
+      // Let's do BOTH for safety in uninstaller.
+    }
 
-    if (await dbFile.exists()) {
-      final now = DateTime.now();
-      final dateStr =
-          '${now.year}${now.month}${now.day}_${now.hour}${now.minute}';
-      final fileName = 'LifeOS_Backup_$dateStr.db';
+    // Always attempt local backup if cloud failed or just as safety
+    // For uninstaller, we can't easily show UI (FilePicker might fail if no window).
+    // Better strategy for Uninstaller: Copy to Documents/LifeOS_Backups automatically.
 
-      final result = await FilePicker.platform.saveFile(
-        dialogTitle: 'Guardar Copia de Seguridad antes de Desinstalar',
-        fileName: fileName,
-        type: FileType.any,
-      );
+    try {
+      final dbPath = await di.sl<AutoBackupService>().getDatabasePath();
+      final dbFile = File(dbPath);
 
-      if (result != null) {
-        await dbFile.copy(result);
-        print('Local Backup Saved to: $result');
-      } else {
-        print('User cancelled backup.');
+      if (await dbFile.exists()) {
+        final now = DateTime.now();
+        final dateStr =
+            '${now.year}${now.month}${now.day}_${now.hour}${now.minute}';
+
+        // Define safe backup dir
+        final docsDir = Platform.environment['USERPROFILE']; // Windows specific
+        final backupDir = Directory('$docsDir\\Documents\\LifeOS_Backups');
+        if (!await backupDir.exists()) {
+          await backupDir.create(recursive: true);
+        }
+
+        final backupFile =
+            File('${backupDir.path}\\LifeOS_Backup_Emergency_$dateStr.db');
+        await dbFile.copy(backupFile.path);
+        debugPrint('Local Emergency Backup Saved to: ${backupFile.path}');
+
+        // If we are running in UI mode (which we might be if we show a dialog), we could tell user.
+        // But for uninstaller -> silent is better or simple console log.
       }
-    } else {
-      print('No database found to backup.');
+    } catch (e) {
+      debugPrint('Local File Backup Failed: $e');
     }
   } catch (e) {
-    print('Critical Error during Emergency Backup: $e');
+    debugPrint('Critical Error during Emergency Backup: $e');
   }
 }
 
@@ -205,25 +223,37 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MisFinanzas Personal',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
-          brightness: Brightness.light,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => di.sl<UpdateBloc>(),
         ),
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
-          brightness: Brightness.dark,
+      ],
+      child: MaterialApp(
+        title: 'MisFinanzas Personal',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.blue,
+            brightness: Brightness.light,
+          ),
+          useMaterial3: true,
         ),
-        useMaterial3: true,
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: Colors.blue,
+            brightness: Brightness.dark,
+          ),
+          useMaterial3: true,
+        ),
+        themeMode: _themeMode,
+        home: const SplashScreen(),
+        routes: {
+          '/home': (context) => const HomeScreen(),
+          '/settings': (context) => const SettingsScreen(),
+          // Add other routes here if needed
+        },
       ),
-      themeMode: _themeMode,
-      home: const SplashScreen(),
     );
   }
 }

@@ -1,7 +1,7 @@
 name: personal_finance
 description: Life OS Finance Personal - Aplicación personal de gestión financiera by MeStocker.
 publish_to: 'none'
-version: 1.0.3+1
+version: 1.0.8+82
 
 environment:
   sdk: '>=3.2.0 <4.0.0'

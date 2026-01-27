@@ -30,6 +30,8 @@ class SplashDone extends SplashState {
   List<Object> get props => [canNavigate];
 }
 
+class SplashFoundersAvailable extends SplashState {}
+
 class SplashFoundersSuccess extends SplashState {
   final int slotNumber;
   const SplashFoundersSuccess(this.slotNumber);

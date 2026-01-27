@@ -104,6 +104,7 @@ import '../../domain/usecases/recurring/process_recurring_transaction_usecase.da
 import '../../domain/usecases/recurring/skip_recurring_transaction_usecase.dart';
 
 import '../../core/services/auto_backup_service.dart';
+import '../../core/services/uninstall_service.dart';
 import '../../core/services/sync_conflict_service.dart';
 
 import '../../core/security/encryption_service.dart';
@@ -431,6 +432,7 @@ Future<void> init() async {
         dbHelper: sl(),
         prefs: sl(),
       ));
+  sl.registerLazySingleton(() => UninstallService(backupService: sl()));
 
   // Repositories
   sl.registerLazySingleton<CloudStorageRepository>(

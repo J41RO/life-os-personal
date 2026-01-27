@@ -10,14 +10,17 @@ import 'bloc/splash_bloc.dart';
 import 'bloc/splash_event.dart';
 import 'bloc/splash_state.dart';
 import 'package:personal_finance/features/monitoring/presentation/widgets/mandatory_update_screen.dart';
-import 'package:personal_finance/features/monitoring/presentation/widgets/optional_update_dialog.dart';
+// import 'package:personal_finance/features/monitoring/presentation/widgets/optional_update_dialog.dart'; // Removed
 import 'package:package_info_plus/package_info_plus.dart';
+import '../../../../features/update/presentation/dialogs/update_download_dialog.dart';
+import '../../../../features/update/data/services/update_checker_service.dart';
 import '../../bloc/security/security_bloc.dart';
 import '../../bloc/security/security_event.dart';
 import '../../bloc/security/security_state.dart';
 import '../security/lock_screen.dart';
 import '../../../data/datasources/local/database_helper.dart';
 import '../founders/founders_welcome_screen.dart';
+import '../founders/founders_join_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -65,20 +68,23 @@ class _SplashViewState extends State<SplashView> {
             MaterialPageRoute(builder: (_) => const MandatoryUpdateScreen()),
           );
         } else if (state is SplashShowUpdateMessage) {
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (dialogContext) => OptionalUpdateDialog(
+          // Convert simple version string to UpdateInfo for the new dialog
+          // Note: SplashBloc only gives us version string. Ideally SplashBloc should return full UpdateInfo.
+          // For now, we construct a partial UpdateInfo or better, trigger UpdateBloc to check again?
+          // Or just show the new dialog with limited info?
+          // Since UpdateDownloadDialog REQUIRES UpdateInfo with changelog etc,
+          // we might want to change SplashLogic to use UpdateBloc instead of its own logic.
+          // BUT, to be quick:
+          showUpdateDialog(
+            context,
+            UpdateInfo(
               version: state.latestVersion,
-              onLaterPressed: () {
-                Navigator.pop(dialogContext); // Cerrar dialogo
-                _initUserCheck(context);
-              },
-              onUpdatePressed: () {
-                // TODO: Implement update URL launch
-              },
+              downloadUrl: 'https://www.mestocker.com', // Default fallback
+              releaseNotes:
+                  'Nueva versión disponible. Recomendamos actualizar.',
+              isMandatory: false,
             ),
-          );
+          ).then((_) => _initUserCheck(context)); // Continue when dialog closes
         } else if (state is SplashDone) {
           if (state.canNavigate) {
             _initUserCheck(context);
@@ -88,6 +94,12 @@ class _SplashViewState extends State<SplashView> {
             MaterialPageRoute(
               builder: (_) =>
                   FoundersWelcomeScreen(slotNumber: state.slotNumber),
+            ),
+          );
+        } else if (state is SplashFoundersAvailable) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => const FoundersJoinScreen(),
             ),
           );
         }

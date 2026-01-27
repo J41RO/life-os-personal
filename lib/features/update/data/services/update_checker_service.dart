@@ -1,62 +1,39 @@
 import 'package:dio/dio.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:pub_semver/pub_semver.dart';
+import '../../../../core/config/api_config.dart';
 
 class UpdateCheckerService {
   final Dio _dio;
 
-  // GitHub Repository Info
-  static const String _owner = 'J41RO';
-  static const String _repo = 'life-os-personal';
-
   UpdateCheckerService({Dio? dio}) : _dio = dio ?? Dio();
 
-  Future<UpdateInfo?> check({String? currentVersionStr}) async {
+  Future<UpdateInfo?> check() async {
     try {
-      // 1. Get current version
-      final Version currentVersion;
-      if (currentVersionStr != null) {
-        currentVersion = Version.parse(currentVersionStr);
-      } else {
-        final packageInfo = await PackageInfo.fromPlatform();
-        currentVersion = Version.parse(packageInfo.version);
-      }
+      final packageInfo = await PackageInfo.fromPlatform();
+      final currentVersion = packageInfo.version;
 
-      // 2. Fetch latest release from GitHub
       final response = await _dio.get(
-        'https://api.github.com/repos/$_owner/$_repo/releases/latest',
+        '${ApiConfig.baseUrl}/api/${ApiConfig.apiVersion}/updates/check',
+        queryParameters: {
+          'current_version': currentVersion,
+          'platform': 'windows',
+        },
       );
 
       if (response.statusCode == 200) {
         final data = response.data;
-        final tagName = data['tag_name'] as String;
-        // Remove 'v' prefix if present
-        final cleanTag =
-            tagName.startsWith('v') ? tagName.substring(1) : tagName;
-        final latestVersion = Version.parse(cleanTag);
 
-        // 3. Compare versions
-        if (latestVersion > currentVersion) {
-          // Find asset
-          final assets = data['assets'] as List;
-          final asset = assets.firstWhere(
-            (a) =>
-                (a['name'] as String).endsWith('.exe') ||
-                (a['name'] as String).endsWith('.zip'),
-            orElse: () => null,
+        if (data['update_available'] == true) {
+          return UpdateInfo(
+            version: data['latest_version'],
+            downloadUrl: data['download_url'],
+            releaseNotes: data['changelog'] ?? '',
+            isMandatory: data['is_mandatory'] ?? false,
+            buildNumber: data['build_number'] ?? 0,
           );
-
-          if (asset != null) {
-            return UpdateInfo(
-              version: latestVersion.toString(),
-              downloadUrl: asset['browser_download_url'],
-              releaseNotes: data['body'] ?? '',
-            );
-          }
         }
       }
     } catch (e) {
-      // Fail silently or log
       print('Update check failed: $e');
     }
     return null;
@@ -67,10 +44,16 @@ class UpdateInfo {
   final String version;
   final String downloadUrl;
   final String releaseNotes;
+  final bool isMandatory;
+  final int buildNumber;
 
   UpdateInfo({
     required this.version,
     required this.downloadUrl,
     required this.releaseNotes,
+    this.isMandatory = false,
+    this.buildNumber = 0,
   });
+
+  bool get updateAvailable => true; // Constant because we only return info if available
 }

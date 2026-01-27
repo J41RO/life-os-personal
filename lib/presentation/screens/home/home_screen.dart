@@ -84,7 +84,7 @@ class HomeScreen extends StatelessWidget {
           create: (_) => sl<BackupBloc>()..add(CheckBackupStatusEvent()),
         ),
         BlocProvider(
-          create: (_) => sl<UpdateBloc>(), // Check triggered in _loadData
+          create: (_) => sl<UpdateBloc>()..add(StartPollingEvent()),
         ),
       ],
       child: const HomeView(),
@@ -145,9 +145,6 @@ class _HomeViewState extends State<HomeView> {
 
       // Check recurring transactions
       context.read<RecurringBloc>().add(CheckDueRecurringEvent(userId));
-
-      // Check for Updates
-      context.read<UpdateBloc>().add(CheckForUpdatesEvent());
     }
   }
 
@@ -343,327 +340,401 @@ class _HomeViewState extends State<HomeView> {
               ),
             ],
           ),
-          body: RefreshIndicator(
-            onRefresh: () async {
-              _refreshData();
-            },
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Trial Banner
-                  BlocBuilder<LicenseBloc, LicenseState>(
-                    builder: (context, state) {
-                      if (state is LicenseLoaded && !state.status.isPro) {
-                        return const Padding(
-                          padding: EdgeInsets.only(bottom: 16.0),
-                          child: TrialBanner(),
-                        );
-                      }
-                      return const SizedBox.shrink();
-                    },
-                  ),
-
-                  // Balance Total
-                  BlocBuilder<AccountBloc, AccountState>(
-                    builder: (context, state) {
-                      double totalBalance = 0;
-                      if (state is AccountsLoaded) {
-                        totalBalance = state.totalBalance;
-                      } else if (state is TotalBalanceLoaded) {
-                        totalBalance = state.totalBalance;
-                      }
-
-                      return BlocBuilder<UserBloc, UserState>(
-                        builder: (context, userState) {
-                          final currency = userState is UserLoaded
-                              ? userState.user.currency
-                              : 'COP';
-                          return BalanceCard(
-                            balance: totalBalance,
-                            currency: currency,
-                          );
-                        },
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Mis Cuentas
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Mis Cuentas',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          // Navigate to AccountsListScreen
-                          final userBloc = context.read<UserBloc>();
-                          final accountBloc = context.read<AccountBloc>();
-
-                          Navigator.of(context)
-                              .push(
-                                MaterialPageRoute(
-                                  builder: (_) => MultiBlocProvider(
-                                    providers: [
-                                      BlocProvider.value(value: userBloc),
-                                      BlocProvider.value(value: accountBloc),
-                                    ],
-                                    child: const AccountsListScreen(),
+          body: Column(
+            children: [
+              // Global Update Banner (Always on top of content)
+              BlocBuilder<UpdateBloc, UpdateState>(
+                builder: (context, state) {
+                  if (state.updateInfo != null &&
+                      state.updateInfo!.updateAvailable &&
+                      !state.updateInfo!.isMandatory) {
+                    return Material(
+                      color: Colors.amber[700],
+                      child: InkWell(
+                        onTap: () =>
+                            showUpdateDialog(context, state.updateInfo!),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 10),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.system_update,
+                                  color: Colors.white, size: 20),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Text(
+                                  'Nueva actualización disponible. Toca para ver las novedades.',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
                                   ),
                                 ),
-                              )
-                              .then((_) => _refreshData()); // Refresh on return
-                        },
-                        child: const Text('Ver todas'),
+                              ),
+                              const Icon(Icons.arrow_forward_ios,
+                                  size: 14, color: Colors.white),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  BlocBuilder<AccountBloc, AccountState>(
-                    builder: (context, state) {
-                      if (state is AccountsLoaded) {
-                        if (state.accounts.isEmpty) {
-                          return Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                children: [
-                                  const Icon(
-                                    Icons.account_balance_wallet_outlined,
-                                    size: 48,
-                                    color: Colors.grey,
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    _refreshData();
+                  },
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Trial Banner
+                        BlocBuilder<LicenseBloc, LicenseState>(
+                          builder: (context, state) {
+                            if (state is LicenseLoaded && !state.status.isPro) {
+                              return const Padding(
+                                padding: EdgeInsets.only(bottom: 16.0),
+                                child: TrialBanner(),
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          },
+                        ),
+
+                        // Balance Total
+                        BlocBuilder<LicenseBloc, LicenseState>(
+                          builder: (context, state) {
+                            if (state is LicenseLoaded && !state.status.isPro) {
+                              return const Padding(
+                                padding: EdgeInsets.only(bottom: 16.0),
+                                child: TrialBanner(),
+                              );
+                            }
+                            return const SizedBox.shrink();
+                          },
+                        ),
+
+                        // Balance Total
+                        BlocBuilder<AccountBloc, AccountState>(
+                          builder: (context, state) {
+                            double totalBalance = 0;
+                            if (state is AccountsLoaded) {
+                              totalBalance = state.totalBalance;
+                            } else if (state is TotalBalanceLoaded) {
+                              totalBalance = state.totalBalance;
+                            }
+
+                            return BlocBuilder<UserBloc, UserState>(
+                              builder: (context, userState) {
+                                final currency = userState is UserLoaded
+                                    ? userState.user.currency
+                                    : 'COP';
+                                return BalanceCard(
+                                  balance: totalBalance,
+                                  currency: currency,
+                                );
+                              },
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Mis Cuentas
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Mis Cuentas',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                  const SizedBox(height: 16),
-                                  const Text(
-                                    'No tienes cuentas',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                // Navigate to AccountsListScreen
+                                final userBloc = context.read<UserBloc>();
+                                final accountBloc = context.read<AccountBloc>();
+
+                                Navigator.of(context)
+                                    .push(
+                                      MaterialPageRoute(
+                                        builder: (_) => MultiBlocProvider(
+                                          providers: [
+                                            BlocProvider.value(value: userBloc),
+                                            BlocProvider.value(
+                                                value: accountBloc),
+                                          ],
+                                          child: const AccountsListScreen(),
+                                        ),
+                                      ),
+                                    )
+                                    .then((_) =>
+                                        _refreshData()); // Refresh on return
+                              },
+                              child: const Text('Ver todas'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        BlocBuilder<AccountBloc, AccountState>(
+                          builder: (context, state) {
+                            if (state is AccountsLoaded) {
+                              if (state.accounts.isEmpty) {
+                                return Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Column(
+                                      children: [
+                                        const Icon(
+                                          Icons.account_balance_wallet_outlined,
+                                          size: 48,
+                                          color: Colors.grey,
+                                        ),
+                                        const SizedBox(height: 16),
+                                        const Text(
+                                          'No tienes cuentas',
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        const Text(
+                                          'Crea tu primera cuenta para comenzar',
+                                          style: TextStyle(color: Colors.grey),
+                                        ),
+                                        const SizedBox(height: 16),
+                                        ElevatedButton.icon(
+                                          key: const Key(
+                                              'home_empty_create_btn'),
+                                          onPressed: () =>
+                                              _navigateToCreateAccount(context),
+                                          icon: const Icon(Icons.add),
+                                          label: const Text('Crear Cuenta'),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
-                                  const Text(
-                                    'Crea tu primera cuenta para comenzar',
-                                    style: TextStyle(color: Colors.grey),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  ElevatedButton.icon(
-                                    key: const Key('home_empty_create_btn'),
-                                    onPressed: () =>
-                                        _navigateToCreateAccount(context),
-                                    icon: const Icon(Icons.add),
-                                    label: const Text('Crear Cuenta'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }
+                                );
+                              }
 
-                        return BlocBuilder<UserBloc, UserState>(
-                          builder: (context, userState) {
-                            final homeCurrency = userState is UserLoaded
-                                ? userState.user.currency
-                                : null;
+                              return BlocBuilder<UserBloc, UserState>(
+                                builder: (context, userState) {
+                                  final homeCurrency = userState is UserLoaded
+                                      ? userState.user.currency
+                                      : null;
 
-                            return SizedBox(
-                              height: 170,
-                              child: ListView.builder(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: state.accounts.length,
-                                itemBuilder: (context, index) {
-                                  final account = state.accounts[index];
-                                  return GestureDetector(
-                                    onTap: () => _navigateToAccountDetails(
-                                        context, account),
-                                    child: AccountCard(
-                                      account: account,
-                                      homeCurrency: homeCurrency,
+                                  return SizedBox(
+                                    height: 170,
+                                    child: ListView.builder(
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: state.accounts.length,
+                                      itemBuilder: (context, index) {
+                                        final account = state.accounts[index];
+                                        return GestureDetector(
+                                          onTap: () =>
+                                              _navigateToAccountDetails(
+                                                  context, account),
+                                          child: AccountCard(
+                                            account: account,
+                                            homeCurrency: homeCurrency,
+                                          ),
+                                        );
+                                      },
                                     ),
                                   );
                                 },
-                              ),
-                            );
-                          },
-                        );
-                      } // End if (state is AccountsLoaded)
+                              );
+                            } // End if (state is AccountsLoaded)
 
-                      if (state is AccountLoading) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
+                            if (state is AccountLoading) {
+                              return const Center(
+                                  child: CircularProgressIndicator());
+                            }
 
-                      return const SizedBox.shrink();
-                    }, // End builder
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Resumen del mes
-                  Text(
-                    'Este Mes',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
+                            return const SizedBox.shrink();
+                          }, // End builder
                         ),
-                  ),
-                  const SizedBox(height: 8),
-                  BlocBuilder<TransactionBloc, TransactionState>(
-                    builder: (context, state) {
-                      return BlocBuilder<UserBloc, UserState>(
-                        builder: (context, userState) {
-                          final currency = userState is UserLoaded
-                              ? userState.user.currency
-                              : 'COP';
+                        const SizedBox(height: 24),
 
-                          return Row(
-                            children: [
-                              Expanded(
-                                child: MonthSummaryCard(
-                                  title: 'Gastos',
-                                  amount: state.monthlyExpenses,
-                                  currency: currency,
-                                  icon: Icons.trending_down,
-                                  color: Colors.red,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: MonthSummaryCard(
-                                  title: 'Ingresos',
-                                  amount: state.monthlyIncome,
-                                  currency: currency,
-                                  icon: Icons.trending_up,
-                                  color: Colors.green,
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Transacciones recientes
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Transacciones Recientes',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          // Capture existing Blocs to pass to the new route
-                          final userBloc = context.read<UserBloc>();
-                          final transactionBloc =
-                              context.read<TransactionBloc>();
-                          final accountBloc = context.read<AccountBloc>();
-                          final categoryBloc = context.read<CategoryBloc>();
-
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => MultiBlocProvider(
-                                providers: [
-                                  BlocProvider.value(value: userBloc),
-                                  BlocProvider.value(value: transactionBloc),
-                                  BlocProvider.value(value: accountBloc),
-                                  BlocProvider.value(value: categoryBloc),
-                                ],
-                                child: const TransactionsListScreen(),
-                              ),
-                            ),
-                          );
-                        },
-                        child: const Text('Ver todas'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  BlocBuilder<TransactionBloc, TransactionState>(
-                    builder: (context, state) {
-                      final recentTransactions =
-                          state.transactions.take(5).toList();
-
-                      if (state.transactions.isEmpty) {
-                        return const Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.receipt_long_outlined,
-                                  size: 48,
-                                  color: Colors.grey,
-                                ),
-                                SizedBox(height: 16),
-                                Text(
-                                  'No hay transacciones',
-                                  style: TextStyle(
-                                    fontSize: 16,
+                        // Resumen del mes
+                        Text(
+                          'Este Mes',
+                          style:
+                              Theme.of(context).textTheme.titleLarge?.copyWith(
                                     fontWeight: FontWeight.bold,
                                   ),
-                                ),
-                              ],
+                        ),
+                        const SizedBox(height: 8),
+                        BlocBuilder<TransactionBloc, TransactionState>(
+                          builder: (context, state) {
+                            return BlocBuilder<UserBloc, UserState>(
+                              builder: (context, userState) {
+                                final currency = userState is UserLoaded
+                                    ? userState.user.currency
+                                    : 'COP';
+
+                                return Row(
+                                  children: [
+                                    Expanded(
+                                      child: MonthSummaryCard(
+                                        title: 'Gastos',
+                                        amount: state.monthlyExpenses,
+                                        currency: currency,
+                                        icon: Icons.trending_down,
+                                        color: Colors.red,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: MonthSummaryCard(
+                                        title: 'Ingresos',
+                                        amount: state.monthlyIncome,
+                                        currency: currency,
+                                        icon: Icons.trending_up,
+                                        color: Colors.green,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Transacciones recientes
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Transacciones Recientes',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                             ),
-                          ),
-                        );
-                      }
+                            TextButton(
+                              onPressed: () {
+                                // Capture existing Blocs to pass to the new route
+                                final userBloc = context.read<UserBloc>();
+                                final transactionBloc =
+                                    context.read<TransactionBloc>();
+                                final accountBloc = context.read<AccountBloc>();
+                                final categoryBloc =
+                                    context.read<CategoryBloc>();
 
-                      return Column(
-                        children: recentTransactions.map((transaction) {
-                          return BlocBuilder<UserBloc, UserState>(
-                            builder: (context, userState) {
-                              final homeCurrency = userState is UserLoaded
-                                  ? userState.user.currency
-                                  : 'COP';
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => MultiBlocProvider(
+                                      providers: [
+                                        BlocProvider.value(value: userBloc),
+                                        BlocProvider.value(
+                                            value: transactionBloc),
+                                        BlocProvider.value(value: accountBloc),
+                                        BlocProvider.value(value: categoryBloc),
+                                      ],
+                                      child: const TransactionsListScreen(),
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: const Text('Ver todas'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        BlocBuilder<TransactionBloc, TransactionState>(
+                          builder: (context, state) {
+                            final recentTransactions =
+                                state.transactions.take(5).toList();
 
-                              // Resolver moneda específica de la transacción basada en su cuenta
-                              String txCurrency = homeCurrency;
-                              final accountState =
-                                  context.read<AccountBloc>().state;
-                              if (accountState is AccountsLoaded) {
-                                try {
-                                  final account = accountState.accounts
-                                      .firstWhere(
-                                          (a) => a.id == transaction.accountId);
-                                  txCurrency = account.currency;
-                                } catch (_) {}
-                              }
-
-                              return TransactionListItem(
-                                transaction: transaction,
-                                currency: txCurrency,
-                                homeCurrency: homeCurrency,
-                                onTap: () =>
-                                    _navigateToDetails(context, transaction),
-                                onStatusToggle: (isPending) {
-                                  context.read<TransactionBloc>().add(
-                                        UpdateTransactionEvent(
-                                          transaction.copyWith(
-                                              isPending: isPending),
-                                          targetCurrency: homeCurrency,
+                            if (state.transactions.isEmpty) {
+                              return const Card(
+                                child: Padding(
+                                  padding: EdgeInsets.all(24),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.receipt_long_outlined,
+                                        size: 48,
+                                        color: Colors.grey,
+                                      ),
+                                      SizedBox(height: 16),
+                                      Text(
+                                        'No hay transacciones',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
                                         ),
-                                      );
-                                },
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               );
-                            },
-                          );
-                        }).toList(),
-                      );
-                    },
+                            }
+
+                            return Column(
+                              children: recentTransactions.map((transaction) {
+                                return BlocBuilder<UserBloc, UserState>(
+                                  builder: (context, userState) {
+                                    final homeCurrency = userState is UserLoaded
+                                        ? userState.user.currency
+                                        : 'COP';
+
+                                    // Resolver moneda específica de la transacción basada en su cuenta
+                                    String txCurrency = homeCurrency;
+                                    final accountState =
+                                        context.read<AccountBloc>().state;
+                                    if (accountState is AccountsLoaded) {
+                                      try {
+                                        final account = accountState.accounts
+                                            .firstWhere((a) =>
+                                                a.id == transaction.accountId);
+                                        txCurrency = account.currency;
+                                      } catch (_) {}
+                                    }
+
+                                    return TransactionListItem(
+                                      transaction: transaction,
+                                      currency: txCurrency,
+                                      homeCurrency: homeCurrency,
+                                      onTap: () => _navigateToDetails(
+                                          context, transaction),
+                                      onStatusToggle: (isPending) {
+                                        context.read<TransactionBloc>().add(
+                                              UpdateTransactionEvent(
+                                                transaction.copyWith(
+                                                    isPending: isPending),
+                                                targetCurrency: homeCurrency,
+                                              ),
+                                            );
+                                      },
+                                    );
+                                  },
+                                );
+                              }).toList(),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 80), // Padding for FAB
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 80), // Padding for FAB
-                ],
+                ),
               ),
-            ),
+            ],
           ),
           floatingActionButton: BlocBuilder<AccountBloc, AccountState>(
             builder: (context, accountState) {

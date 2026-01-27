@@ -65,23 +65,47 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
   }
 
   Future<void> _checkFoundersStatus(Emitter<SplashState> emit) async {
-    // 1. Try to Claim
+    // 1. Check Status ONLY (Do not claim yet)
     final deviceUuid = sharedPreferences.getString('device_uuid');
     if (deviceUuid != null) {
-      final result = await foundersService.claimFounderSlot(deviceUuid);
-      if (result.success && result.slot != null && !result.alreadyFounder) {
-        // New Founder! Show Welcome
-        emit(SplashFoundersSuccess(result.slot!));
+      // First, check if ALREADY claimed locally to save network (opt)
+      // But for security, we should ping server or check local flag.
+      // Let's assume we ping server status.
 
-        // Mark as shown (optional now, but good for local cache)
-        await sharedPreferences.setBool('founders_success_shown', true);
+      // We need a way to check if 'I am founder' without claiming.
+      // The current API 'claim' handles both check and claim.
+      // Ideally we should use 'status' endpoint but that gives global status.
+      // Or we can try to claim and if it says "MISSING_NAME", we know we need input?
+      // But the current API claims immediately if data is missing (as optional).
+      // So we must change the flow:
 
-        // Wait longer so the user can see the congratulations
-        await Future.delayed(const Duration(seconds: 4));
-      } else if (result.alreadyFounder) {
-        // Already a founder
-        await sharedPreferences.setBool('founders_success_shown', true);
+      // A) Check if we already have the flag locally?
+      final isFounderLocal = sharedPreferences.getBool('is_founder') ?? false;
+      if (isFounderLocal) {
+        emit(const SplashDone(canNavigate: true));
+        return;
       }
+
+      // B) Check global status to see if slots are open
+      final status = await foundersService.checkStatus();
+      if (status.isOpen && status.slotsRemaining > 0) {
+        // It's open! Suggest joining.
+        // But wait, what if I AM already a founder but cleared cache?
+        // The 'claim' endpoint handles idempotency (returns success if already founder).
+
+        // STRATEGY:
+        // Navigate to Join Screen.
+        // Join Screen calls claim.
+        // If claim returns "Already Founder", it handles it gracefully.
+        // If claim returns "Success (New)", it handles it.
+
+        emit(SplashFoundersAvailable());
+      } else {
+        // Closed or Error
+        emit(const SplashDone(canNavigate: true));
+      }
+    } else {
+      emit(const SplashDone(canNavigate: true));
     }
   }
 }

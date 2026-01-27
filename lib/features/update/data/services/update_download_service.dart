@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class UpdateDownloadService {
   final Dio _dio;
@@ -11,11 +12,14 @@ class UpdateDownloadService {
       {Function(int, int)? onProgress, String? customPath}) async {
     try {
       final String savePath;
+      final extension = url.toLowerCase().endsWith('.zip') ? '.zip' : '.exe';
+
       if (customPath != null) {
         savePath = customPath;
       } else {
-        final tempDir = await getTemporaryDirectory();
-        savePath = '${tempDir.path}\\update_setup.exe';
+        final tempDir =
+            await getDownloadsDirectory() ?? await getTemporaryDirectory();
+        savePath = '${tempDir.path}\\Life_OS_Update_$extension';
       }
 
       await _dio.download(
@@ -31,11 +35,23 @@ class UpdateDownloadService {
   }
 
   Future<void> launchInstaller(File file) async {
-    // Run the installer silently if possible, or just open it
-    // Using Process.run to launch
-    // Arguments found in typical Inno Setup: /SILENT or /VERYSILENT
-    // But for safety, let's just launch it so user sees the UI.
-    await Process.start(file.path, []);
-    exit(0); // Close current app
+    final path = file.path.toLowerCase();
+
+    if (path.endsWith('.exe')) {
+      await Process.start(file.path, []);
+      exit(0);
+    } else {
+      // Para ZIPs, abrimos la carpeta para que el usuario lo vea
+      final Uri uri = Uri.file(file.parent.path);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri);
+      }
+    }
+  }
+
+  Future<void> launchUrlUri(Uri uri) async {
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 }
