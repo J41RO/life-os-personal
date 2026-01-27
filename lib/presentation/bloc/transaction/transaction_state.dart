@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import '../../../domain/entities/transaction_entity.dart';
+import '../../../domain/usecases/budget/check_budget_threshold_usecase.dart';
 
 /// Status of the transaction operation.
 enum TransactionStatus {
@@ -36,6 +37,15 @@ class TransactionState extends Equatable {
   /// The most recently created transaction, used for triggering one-time UI events like SnackBars.
   final TransactionEntity? lastCreatedTransaction;
 
+  /// Latest exchange rate fetched (optional)
+  final double? exchangeRate;
+
+  /// Budget alert status (for notification)
+  final BudgetThresholdStatus budgetAlertStatus;
+
+  /// Category name for the alert (optional)
+  final String? budgetAlertCategoryName;
+
   /// Creates a [TransactionState].
   const TransactionState({
     this.status = TransactionStatus.initial,
@@ -44,6 +54,9 @@ class TransactionState extends Equatable {
     this.monthlyIncome = 0.0,
     this.errorMessage = '',
     this.lastCreatedTransaction,
+    this.exchangeRate,
+    this.budgetAlertStatus = BudgetThresholdStatus.none,
+    this.budgetAlertCategoryName,
   });
 
   /// Creates a copy of the current state with optional property updates.
@@ -54,6 +67,9 @@ class TransactionState extends Equatable {
     double? monthlyIncome,
     String? errorMessage,
     TransactionEntity? lastCreatedTransaction,
+    double? exchangeRate,
+    BudgetThresholdStatus? budgetAlertStatus,
+    String? budgetAlertCategoryName,
   }) {
     return TransactionState(
       status: status ?? this.status,
@@ -61,8 +77,11 @@ class TransactionState extends Equatable {
       monthlyExpenses: monthlyExpenses ?? this.monthlyExpenses,
       monthlyIncome: monthlyIncome ?? this.monthlyIncome,
       errorMessage: errorMessage ?? this.errorMessage,
-      lastCreatedTransaction:
-          lastCreatedTransaction, // Nullable override logic can be tricky, assuming we want to replace
+      lastCreatedTransaction: lastCreatedTransaction,
+      exchangeRate: exchangeRate ?? this.exchangeRate,
+      budgetAlertStatus: budgetAlertStatus ?? this.budgetAlertStatus,
+      budgetAlertCategoryName:
+          budgetAlertCategoryName ?? this.budgetAlertCategoryName,
     );
   }
 
@@ -76,6 +95,9 @@ class TransactionState extends Equatable {
         monthlyIncome,
         errorMessage,
         lastCreatedTransaction,
+        exchangeRate,
+        budgetAlertStatus,
+        budgetAlertCategoryName,
       ];
 }
 

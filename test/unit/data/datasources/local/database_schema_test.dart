@@ -53,8 +53,8 @@ void main() {
     test('users table should have correct columns', () async {
       final result = await db.rawQuery('PRAGMA table_info(users)');
 
-      // Verificar que hay 7 columnas
-      expect(result.length, 7);
+      // Verificar que hay 8 columnas
+      expect(result.length, 8);
 
       // Verificar cada columna
       final columns = result.map((col) => col['name'] as String).toList();
@@ -63,6 +63,7 @@ void main() {
       expect(columns, contains('birth_date'));
       expect(columns, contains('country'));
       expect(columns, contains('currency'));
+      expect(columns, contains('is_budget_alerts_enabled'));
       expect(columns, contains('created_at'));
       expect(columns, contains('updated_at'));
     });
@@ -310,8 +311,8 @@ void main() {
     test('categories table should have correct columns', () async {
       final result = await db.rawQuery('PRAGMA table_info(categories)');
 
-      // Verificar que hay 10 columnas
-      expect(result.length, 10);
+      // Verificar que hay 11 columnas (incluye display_order)
+      expect(result.length, 11);
 
       // Verificar cada columna
       final columns = result.map((col) => col['name'] as String).toList();
@@ -323,6 +324,7 @@ void main() {
       expect(columns, contains('color'));
       expect(columns, contains('parent_id'));
       expect(columns, contains('is_active'));
+      expect(columns, contains('display_order'));
       expect(columns, contains('created_at'));
       expect(columns, contains('updated_at'));
     });
@@ -562,8 +564,8 @@ void main() {
     test('transactions table should have correct columns', () async {
       final result = await db.rawQuery('PRAGMA table_info(transactions)');
 
-      // Verificar que hay 15 columnas
-      expect(result.length, 15);
+      // Verificar que hay 17 columnas (incluye payee_id y is_pending)
+      expect(result.length, 17);
 
       final columns = result.map((col) => col['name'] as String).toList();
       expect(columns, contains('id'));
@@ -579,6 +581,8 @@ void main() {
       expect(columns, contains('notes'));
       expect(columns, contains('tags'));
       expect(columns, contains('is_recurring'));
+      expect(columns, contains('payee_id'));
+      expect(columns, contains('is_pending'));
       expect(columns, contains('created_at'));
       expect(columns, contains('updated_at'));
     });
@@ -593,7 +597,7 @@ void main() {
     test('transactions table should have foreign keys', () async {
       final result = await db.rawQuery('PRAGMA foreign_key_list(transactions)');
 
-      expect(result.length, 5); // 5 FKs
+      expect(result.length, 6); // 6 FKs (incluye payees)
 
       // Verificar FK a users
       final userFK = result.where((fk) => fk['table'] == 'users').toList();
@@ -605,12 +609,16 @@ void main() {
           result.where((fk) => fk['table'] == 'accounts').toList();
       expect(
           accountFKs.length, 3); // account_id, from_account_id, to_account_id
-      // Nota: SQLite devuelve una fila por constraint. Si hay múltiples constraints a la misma tabla con diferentes columnas, son filas diferentes.
 
       // Verificar FK a categories
       final categoryFK =
           result.where((fk) => fk['table'] == 'categories').toList();
       expect(categoryFK.length, 1);
+
+      // Verificar FK a payees
+      final payeeFK = result.where((fk) => fk['table'] == 'payees').toList();
+      expect(payeeFK.length, 1);
+      expect(payeeFK.first['from'], 'payee_id');
     });
 
     test('should insert and select expense transaction', () async {
@@ -791,14 +799,15 @@ void main() {
     test('budgets table should have correct columns', () async {
       final result = await db.rawQuery('PRAGMA table_info(budgets)');
 
-      // Verify there are 8 columns
-      expect(result.length, 8);
+      // Verify there are 9 columns
+      expect(result.length, 9);
 
       final columns = result.map((col) => col['name'] as String).toList();
       expect(columns, contains('id'));
       expect(columns, contains('user_id'));
       expect(columns, contains('category_id'));
       expect(columns, contains('amount'));
+      expect(columns, contains('rollover_amount'));
       expect(columns, contains('month'));
       expect(columns, contains('year'));
       expect(columns, contains('created_at'));

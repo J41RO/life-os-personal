@@ -20,6 +20,9 @@ class UserEntity extends Equatable {
   /// The currency code (e.g., 'USD', 'COP')
   final String currency;
 
+  /// Whether to show budget alerts
+  final bool isBudgetAlertsEnabled;
+
   /// Creation timestamp
   final DateTime createdAt;
 
@@ -33,6 +36,7 @@ class UserEntity extends Equatable {
     required this.birthDate,
     required this.country,
     required this.currency,
+    this.isBudgetAlertsEnabled = true,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -57,6 +61,7 @@ class UserEntity extends Equatable {
     DateTime? birthDate,
     String? country,
     String? currency,
+    bool? isBudgetAlertsEnabled,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -66,6 +71,8 @@ class UserEntity extends Equatable {
       birthDate: birthDate ?? this.birthDate,
       country: country ?? this.country,
       currency: currency ?? this.currency,
+      isBudgetAlertsEnabled:
+          isBudgetAlertsEnabled ?? this.isBudgetAlertsEnabled,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -78,6 +85,7 @@ class UserEntity extends Equatable {
         birthDate,
         country,
         currency,
+        isBudgetAlertsEnabled,
         createdAt,
         updatedAt,
       ];

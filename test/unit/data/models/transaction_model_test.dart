@@ -183,6 +183,44 @@ void main() {
       expect(convertedEntity.toAccountId, originalEntity.toAccountId);
     });
 
+    test('should map is_pending field correctly', () {
+      final pendingMap = {
+        ...expenseMap,
+        'is_pending': 1,
+      };
+
+      final model = TransactionModel.fromMap(pendingMap);
+      expect(model.isPending, 1);
+      final entity = model.toEntity();
+      expect(entity.isPending, true);
+
+      final confirmedMap = {
+        ...expenseMap,
+        'is_pending': 0,
+      };
+      final confirmedModel = TransactionModel.fromMap(confirmedMap);
+      expect(confirmedModel.isPending, 0);
+      expect(confirmedModel.toEntity().isPending, false);
+    });
+
+    test('should convert entity with isPending to model', () {
+      final entity = TransactionEntity(
+        userId: 1,
+        accountId: 1,
+        type: 'expense',
+        amount: 100,
+        transactionDate: DateTime.now(),
+        isRecurring: false,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        isPending: true,
+      );
+
+      final model = TransactionModel.fromEntity(entity);
+      expect(model.isPending, 1);
+      expect(model.toMap()['is_pending'], 1);
+    });
+
     test('should implement Equatable correctly', () {
       final model1 = TransactionModel.fromMap(expenseMap);
       final model2 = TransactionModel.fromMap(expenseMap);

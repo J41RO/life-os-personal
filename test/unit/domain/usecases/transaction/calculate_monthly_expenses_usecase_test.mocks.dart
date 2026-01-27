@@ -8,8 +8,12 @@ import 'dart:async' as _i4;
 import 'package:dartz/dartz.dart' as _i2;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:personal_finance/core/errors/failures.dart' as _i5;
+import 'package:personal_finance/domain/entities/account_entity.dart' as _i9;
+import 'package:personal_finance/domain/entities/sort_option.dart' as _i7;
 import 'package:personal_finance/domain/entities/transaction_entity.dart'
     as _i6;
+import 'package:personal_finance/domain/repositories/account_repository.dart'
+    as _i8;
 import 'package:personal_finance/domain/repositories/transaction_repository.dart'
     as _i3;
 
@@ -212,8 +216,9 @@ class MockTransactionRepository extends _i1.Mock
       getTransactionsByDateRange(
     int? userId,
     DateTime? startDate,
-    DateTime? endDate,
-  ) =>
+    DateTime? endDate, {
+    _i7.SortOption? sortOption = _i7.SortOption.dateDesc,
+  }) =>
           (super.noSuchMethod(
             Invocation.method(
               #getTransactionsByDateRange,
@@ -222,6 +227,7 @@ class MockTransactionRepository extends _i1.Mock
                 startDate,
                 endDate,
               ],
+              {#sortOption: sortOption},
             ),
             returnValue: _i4.Future<
                     _i2.Either<_i5.Failure, List<_i6.TransactionEntity>>>.value(
@@ -234,6 +240,7 @@ class MockTransactionRepository extends _i1.Mock
                   startDate,
                   endDate,
                 ],
+                {#sortOption: sortOption},
               ),
             )),
           ) as _i4
@@ -257,4 +264,288 @@ class MockTransactionRepository extends _i1.Mock
             )),
           ) as _i4
               .Future<_i2.Either<_i5.Failure, List<_i6.TransactionEntity>>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, double>> getExchangeRate({
+    required String? from,
+    required String? to,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getExchangeRate,
+          [],
+          {
+            #from: from,
+            #to: to,
+          },
+        ),
+        returnValue: _i4.Future<_i2.Either<_i5.Failure, double>>.value(
+            _FakeEither_0<_i5.Failure, double>(
+          this,
+          Invocation.method(
+            #getExchangeRate,
+            [],
+            {
+              #from: from,
+              #to: to,
+            },
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, double>>);
+
+  @override
+  _i4.Future<
+      _i2.Either<_i5.Failure, List<_i6.TransactionEntity>>> searchTransactions(
+    int? userId,
+    String? query,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #searchTransactions,
+          [
+            userId,
+            query,
+          ],
+        ),
+        returnValue: _i4
+            .Future<_i2.Either<_i5.Failure, List<_i6.TransactionEntity>>>.value(
+            _FakeEither_0<_i5.Failure, List<_i6.TransactionEntity>>(
+          this,
+          Invocation.method(
+            #searchTransactions,
+            [
+              userId,
+              query,
+            ],
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, List<_i6.TransactionEntity>>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> saveExchangeRate({
+    required String? fromCurrency,
+    required String? toCurrency,
+    required double? rate,
+    required DateTime? date,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #saveExchangeRate,
+          [],
+          {
+            #fromCurrency: fromCurrency,
+            #toCurrency: toCurrency,
+            #rate: rate,
+            #date: date,
+          },
+        ),
+        returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+            _FakeEither_0<_i5.Failure, void>(
+          this,
+          Invocation.method(
+            #saveExchangeRate,
+            [],
+            {
+              #fromCurrency: fromCurrency,
+              #toCurrency: toCurrency,
+              #rate: rate,
+              #date: date,
+            },
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, void>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, List<Map<String, dynamic>>>>
+      getExchangeRatesHistory() => (super.noSuchMethod(
+            Invocation.method(
+              #getExchangeRatesHistory,
+              [],
+            ),
+            returnValue: _i4.Future<
+                    _i2.Either<_i5.Failure, List<Map<String, dynamic>>>>.value(
+                _FakeEither_0<_i5.Failure, List<Map<String, dynamic>>>(
+              this,
+              Invocation.method(
+                #getExchangeRatesHistory,
+                [],
+              ),
+            )),
+          ) as _i4.Future<_i2.Either<_i5.Failure, List<Map<String, dynamic>>>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, double?>> getExchangeRateForDate({
+    required String? from,
+    required String? to,
+    required DateTime? date,
+  }) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getExchangeRateForDate,
+          [],
+          {
+            #from: from,
+            #to: to,
+            #date: date,
+          },
+        ),
+        returnValue: _i4.Future<_i2.Either<_i5.Failure, double?>>.value(
+            _FakeEither_0<_i5.Failure, double?>(
+          this,
+          Invocation.method(
+            #getExchangeRateForDate,
+            [],
+            {
+              #from: from,
+              #to: to,
+              #date: date,
+            },
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, double?>>);
+}
+
+/// A class which mocks [AccountRepository].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockAccountRepository extends _i1.Mock implements _i8.AccountRepository {
+  MockAccountRepository() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>> getAccount(int? id) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #getAccount,
+          [id],
+        ),
+        returnValue:
+            _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>>.value(
+                _FakeEither_0<_i5.Failure, _i9.AccountEntity>(
+          this,
+          Invocation.method(
+            #getAccount,
+            [id],
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>> createAccount(
+          _i9.AccountEntity? account) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #createAccount,
+          [account],
+        ),
+        returnValue:
+            _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>>.value(
+                _FakeEither_0<_i5.Failure, _i9.AccountEntity>(
+          this,
+          Invocation.method(
+            #createAccount,
+            [account],
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>> updateAccount(
+          _i9.AccountEntity? account) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #updateAccount,
+          [account],
+        ),
+        returnValue:
+            _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>>.value(
+                _FakeEither_0<_i5.Failure, _i9.AccountEntity>(
+          this,
+          Invocation.method(
+            #updateAccount,
+            [account],
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> deleteAccount(int? id) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #deleteAccount,
+          [id],
+        ),
+        returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+            _FakeEither_0<_i5.Failure, void>(
+          this,
+          Invocation.method(
+            #deleteAccount,
+            [id],
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, void>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, List<_i9.AccountEntity>>>
+      getAccountsByUser(int? userId) => (super.noSuchMethod(
+            Invocation.method(
+              #getAccountsByUser,
+              [userId],
+            ),
+            returnValue: _i4
+                .Future<_i2.Either<_i5.Failure, List<_i9.AccountEntity>>>.value(
+                _FakeEither_0<_i5.Failure, List<_i9.AccountEntity>>(
+              this,
+              Invocation.method(
+                #getAccountsByUser,
+                [userId],
+              ),
+            )),
+          ) as _i4.Future<_i2.Either<_i5.Failure, List<_i9.AccountEntity>>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, List<_i9.AccountEntity>>>
+      getActiveAccounts(int? userId) => (super.noSuchMethod(
+            Invocation.method(
+              #getActiveAccounts,
+              [userId],
+            ),
+            returnValue: _i4
+                .Future<_i2.Either<_i5.Failure, List<_i9.AccountEntity>>>.value(
+                _FakeEither_0<_i5.Failure, List<_i9.AccountEntity>>(
+              this,
+              Invocation.method(
+                #getActiveAccounts,
+                [userId],
+              ),
+            )),
+          ) as _i4.Future<_i2.Either<_i5.Failure, List<_i9.AccountEntity>>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>> updateBalance(
+    int? accountId,
+    double? newBalance,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #updateBalance,
+          [
+            accountId,
+            newBalance,
+          ],
+        ),
+        returnValue:
+            _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>>.value(
+                _FakeEither_0<_i5.Failure, _i9.AccountEntity>(
+          this,
+          Invocation.method(
+            #updateBalance,
+            [
+              accountId,
+              newBalance,
+            ],
+          ),
+        )),
+      ) as _i4.Future<_i2.Either<_i5.Failure, _i9.AccountEntity>>);
 }

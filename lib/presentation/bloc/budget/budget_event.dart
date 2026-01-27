@@ -94,3 +94,37 @@ class CalculateBudgetSummaryEvent extends BudgetEvent {
   @override
   List<Object?> get props => [userId, year, month];
 }
+
+/// Event to mark a budget notification as seen
+class MarkBudgetNotificationAsSeenEvent extends BudgetEvent {
+  /// Budget ID to mark as seen
+  final int budgetId;
+
+  /// Constructor
+  const MarkBudgetNotificationAsSeenEvent(this.budgetId);
+
+  @override
+  List<Object?> get props => [budgetId];
+}
+
+/// Event to copy budgets from previous month
+class CopyBudgetsEvent extends BudgetEvent {
+  /// User ID
+  final int userId;
+
+  /// Target Year
+  final int year;
+
+  /// Target Month
+  final int month;
+
+  /// Constructor
+  const CopyBudgetsEvent({
+    required this.userId,
+    required this.year,
+    required this.month,
+  });
+
+  @override
+  List<Object?> get props => [userId, year, month];
+}

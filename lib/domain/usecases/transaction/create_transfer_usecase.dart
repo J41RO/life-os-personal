@@ -29,10 +29,13 @@ class CreateTransferUseCase {
     required int fromAccountId,
     required int toAccountId,
     required double amount,
+    double? destinationAmount,
     required DateTime transactionDate,
     String? description,
     String? notes,
     int? categoryId,
+    int? payeeId,
+    bool isPending = false,
   }) async {
     if (amount <= 0) {
       return const Left(ValidationFailure('Amount must be greater than 0'));
@@ -64,6 +67,7 @@ class CreateTransferUseCase {
               userId: userId,
               accountId: fromAccountId,
               categoryId: categoryId ?? 0,
+              payeeId: payeeId,
               type: 'transfer',
               amount: amount,
               description: description,
@@ -72,6 +76,7 @@ class CreateTransferUseCase {
               toAccountId: toAccountId,
               notes: notes,
               isRecurring: false,
+              isPending: isPending,
               createdAt: now,
               updatedAt: now,
             );
@@ -93,7 +98,10 @@ class CreateTransferUseCase {
                   (failure) => Left(failure),
                   (_) async {
                     // Actualizar balance de cuenta destino (sumar)
-                    final destBalance = toAccount.balance + amount;
+                    // Si hay destinationAmount (multivisa), usarlo. Si no, usar amount original (1:1).
+                    final creditAmount = destinationAmount ?? amount;
+                    final destBalance = toAccount.balance + creditAmount;
+
                     final toBalanceResult = await updateAccountBalance(
                       accountId: toAccountId,
                       newBalance: destBalance,

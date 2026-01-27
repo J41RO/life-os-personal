@@ -72,6 +72,37 @@ class _BudgetsListScreenState extends State<BudgetsListScreen> {
     return months[month - 1];
   }
 
+  void _copyFromPreviousMonth() {
+    final userState = context.read<UserBloc>().state;
+    if (userState is UserLoaded) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Copiar Presupuestos'),
+          content: const Text(
+              'Esto copiará los presupuestos del mes anterior a este mes. Si ya existe un presupuesto para una categoría, se omitirá.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancelar'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.read<BudgetBloc>().add(CopyBudgetsEvent(
+                      userId: userState.user.id!,
+                      year: _currentYear,
+                      month: _currentMonth,
+                    ));
+              },
+              child: const Text('Copiar'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
   void _navigateToCreateBudget() async {
     final userBloc = context.read<UserBloc>();
     final budgetBloc = context.read<BudgetBloc>();
@@ -143,6 +174,19 @@ class _BudgetsListScreenState extends State<BudgetsListScreen> {
             IconButton(
               onPressed: _loadBudgets,
               icon: const Icon(Icons.refresh),
+            ),
+            PopupMenuButton<String>(
+              onSelected: (value) {
+                if (value == 'copy') {
+                  _copyFromPreviousMonth();
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'copy',
+                  child: Text('Copiar del mes anterior'),
+                ),
+              ],
             ),
           ],
         ),
@@ -219,8 +263,13 @@ class _BudgetsListScreenState extends State<BudgetsListScreen> {
                               children: [
                                 _buildSummaryItem(context, 'Presupuestado',
                                     state.totalBudgeted, Colors.blue),
-                                _buildSummaryItem(context, 'Gastado',
-                                    state.totalSpent, Colors.orange),
+                                _buildSummaryItem(
+                                    context,
+                                    'Gastado',
+                                    state.totalSpent,
+                                    state.totalSpent > state.totalBudgeted
+                                        ? Colors.red
+                                        : Colors.orange),
                               ],
                             ),
                           ),

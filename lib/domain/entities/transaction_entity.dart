@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'category_entity.dart';
+import 'payee_entity.dart';
 
 /// Entidad de dominio para Transacción
 class TransactionEntity extends Equatable {
@@ -13,6 +15,15 @@ class TransactionEntity extends Equatable {
 
   /// ID of the category (optional for transfers)
   final int? categoryId;
+
+  /// ID of the payee (optional)
+  final int? payeeId;
+
+  /// Full Category Entity (Populated via JOIN)
+  final CategoryEntity? category;
+
+  /// Full Payee Entity (Populated via JOIN)
+  final PayeeEntity? payee;
 
   /// Type of transaction ('income', 'expense', 'transfer')
   final String type;
@@ -41,6 +52,9 @@ class TransactionEntity extends Equatable {
   /// Whether the transaction is recurring
   final bool isRecurring;
 
+  /// Whether the transaction is pending (not clear/confirmed yet)
+  final bool isPending;
+
   /// Creation timestamp
   final DateTime createdAt;
 
@@ -53,6 +67,7 @@ class TransactionEntity extends Equatable {
     required this.userId,
     required this.accountId,
     this.categoryId,
+    this.payeeId,
     required this.type,
     required this.amount,
     this.description,
@@ -62,8 +77,11 @@ class TransactionEntity extends Equatable {
     this.notes,
     this.tags,
     required this.isRecurring,
+    this.isPending = false,
     required this.createdAt,
     required this.updatedAt,
+    this.category,
+    this.payee,
   });
 
   /// Verifica si es ingreso
@@ -87,6 +105,7 @@ class TransactionEntity extends Equatable {
     int? userId,
     int? accountId,
     int? categoryId,
+    int? payeeId,
     String? type,
     double? amount,
     String? description,
@@ -96,14 +115,18 @@ class TransactionEntity extends Equatable {
     String? notes,
     String? tags,
     bool? isRecurring,
+    bool? isPending,
     DateTime? createdAt,
     DateTime? updatedAt,
+    CategoryEntity? category,
+    PayeeEntity? payee,
   }) {
     return TransactionEntity(
       id: id ?? this.id,
       userId: userId ?? this.userId,
       accountId: accountId ?? this.accountId,
       categoryId: categoryId ?? this.categoryId,
+      payeeId: payeeId ?? this.payeeId,
       type: type ?? this.type,
       amount: amount ?? this.amount,
       description: description ?? this.description,
@@ -113,8 +136,11 @@ class TransactionEntity extends Equatable {
       notes: notes ?? this.notes,
       tags: tags ?? this.tags,
       isRecurring: isRecurring ?? this.isRecurring,
+      isPending: isPending ?? this.isPending,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      category: category ?? this.category,
+      payee: payee ?? this.payee,
     );
   }
 
@@ -124,6 +150,7 @@ class TransactionEntity extends Equatable {
         userId,
         accountId,
         categoryId,
+        payeeId,
         type,
         amount,
         description,
@@ -133,8 +160,11 @@ class TransactionEntity extends Equatable {
         notes,
         tags,
         isRecurring,
+        isPending,
         createdAt,
         updatedAt,
+        category,
+        payee,
       ];
 
   @override

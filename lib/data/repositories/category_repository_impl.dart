@@ -133,7 +133,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
         'categories',
         where: 'user_id = ?',
         whereArgs: [userId],
-        orderBy: 'name ASC',
+        orderBy: 'display_order ASC, name ASC',
       );
 
       final categories =
@@ -160,7 +160,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
         'categories',
         where: 'user_id = ? AND type = ?',
         whereArgs: [userId, type],
-        orderBy: 'name ASC',
+        orderBy: 'display_order ASC, name ASC',
       );
 
       final categories =
@@ -186,7 +186,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
         'categories',
         where: 'user_id = ? AND parent_id IS NULL',
         whereArgs: [userId],
-        orderBy: 'name ASC',
+        orderBy: 'display_order ASC, name ASC',
       );
 
       final categories =
@@ -212,7 +212,7 @@ class CategoryRepositoryImpl implements CategoryRepository {
         'categories',
         where: 'parent_id = ?',
         whereArgs: [parentId],
-        orderBy: 'name ASC',
+        orderBy: 'display_order ASC, name ASC',
       );
 
       final categories =
@@ -224,6 +224,75 @@ class CategoryRepositoryImpl implements CategoryRepository {
     } catch (e) {
       return Left(
         UnexpectedFailure('Failed to get subcategories: ${e.toString()}'),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> reorderCategories(
+      List<CategoryEntity> categories) async {
+    try {
+      final db = await databaseHelper.database;
+      await db.transaction((txn) async {
+        for (int i = 0; i < categories.length; i++) {
+          final category = categories[i];
+          if (category.id != null) {
+            await txn.update(
+              'categories',
+              {'display_order': i},
+              where: 'id = ?',
+              whereArgs: [category.id],
+            );
+          }
+        }
+      });
+      return const Right(null);
+    } on DatabaseException catch (e) {
+      return Left(DatabaseFailure(e.toString()));
+    } catch (e) {
+      return Left(
+        UnexpectedFailure('Failed to reorder categories: ${e.toString()}'),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> mergeCategories(
+      int sourceId, int destinationId) async {
+    try {
+      final db = await databaseHelper.database;
+      await db.transaction((txn) async {
+        // 1. Mover transacciones
+        await txn.update(
+          'transactions',
+          {'category_id': destinationId},
+          where: 'category_id = ?',
+          whereArgs: [sourceId],
+        );
+
+        // 2. Mover subcategorías (re-parent)
+        await txn.update(
+          'categories',
+          {'parent_id': destinationId},
+          where: 'parent_id = ?',
+          whereArgs: [sourceId],
+        );
+
+        // 3. Eliminar categoría origen
+        // Usamos delete para asegurar integridad, aunque desactivar sería otra opción.
+        // Asumimos 'hard delete' ya que se fusionó.
+        await txn.delete(
+          'categories',
+          where: 'id = ?',
+          whereArgs: [sourceId],
+        );
+      });
+      return const Right(null);
+    } on DatabaseException catch (e) {
+      return Left(DatabaseFailure(e.toString()));
+    } catch (e) {
+      return Left(
+        UnexpectedFailure('Failed to merge categories: ${e.toString()}'),
       );
     }
   }

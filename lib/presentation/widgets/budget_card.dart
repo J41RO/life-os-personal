@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/icon_mapper.dart';
 import '../../../domain/entities/budget_entity.dart';
 
 /// A card widget that displays budget details including progress and status.
@@ -62,10 +63,23 @@ class BudgetCard extends StatelessWidget {
                       color: categoryColor.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      _getIconData(categoryIcon),
-                      color: categoryColor,
-                      size: 24,
+                    child: Builder(
+                      builder: (context) {
+                        final iconData =
+                            IconMapper.getIconFromName(categoryIcon);
+                        if (iconData != null) {
+                          return Icon(
+                            iconData,
+                            color: categoryColor,
+                            size: 24,
+                          );
+                        }
+                        return Text(
+                          categoryIcon,
+                          style: const TextStyle(fontSize: 24),
+                          textAlign: TextAlign.center,
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -80,10 +94,15 @@ class BudgetCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
+
+                        // Deviation / Difference
                         Text(
-                          'Restante: ${CurrencyFormatter.format(budget.remaining)}',
+                          'Diferencia: ${CurrencyFormatter.format(budget.remaining)}',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: isDark ? Colors.grey[400] : Colors.grey[600],
+                            // Positive remaining = Good (Green), Negative = Bad (Red)
+                            color: budget.remaining >= 0
+                                ? Colors.green
+                                : Colors.red,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -101,64 +120,74 @@ class BudgetCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'de ${CurrencyFormatter.format(budget.amount)}',
+                        'de ${CurrencyFormatter.format(budget.amount + budget.rolloverAmount)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.grey,
                         ),
                       ),
+                      if (budget.rolloverAmount != 0)
+                        Text(
+                          '(${budget.rolloverAmount > 0 ? '+' : ''}${CurrencyFormatter.format(budget.rolloverAmount)} Remanente)',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: budget.rolloverAmount > 0
+                                ? Colors.green
+                                : Colors.red,
+                            fontSize: 10,
+                          ),
+                        ),
                     ],
                   ),
                 ],
               ),
               const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: percentage,
-                  backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
-                  valueColor: AlwaysStoppedAnimation<Color>(statusColor),
-                  minHeight: 8,
-                ),
+              // Enhanced Visual Chart (Bullet Chart)
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxWidth = constraints.maxWidth;
+                  final spentRatio = percentage.clamp(0.0, 1.0);
+                  final barWidth = maxWidth * spentRatio;
+
+                  return Stack(
+                    children: [
+                      // Base Track (Total Budget) - Grey Bar
+                      Container(
+                        height: 12,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.grey[800] : Colors.grey[200],
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+
+                      // Progress Bar (Spent) - Green/Orange/Red
+                      Container(
+                        height: 12,
+                        width: barWidth,
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+
+                      // Optional: Marker for Over Budget (if > 100%)
+                      if (budget.usagePercentage > 1.0)
+                        Positioned(
+                          right: 0,
+                          top: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 2,
+                            color: Colors.white,
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
         ),
       ),
     );
-  }
-
-  IconData _getIconData(String iconName) {
-    // Basic mapping, can be expanded or moved to a utility
-    // Assuming iconName serves as a key or we can try to look it up in Icons
-    // For now, returning a default or mapping common ones if needed.
-    // Ideally this matches what's used in Category creation.
-    // Since we don't have a string-to-icon map handy here without importing full Icon list,
-    // we'll try to find it by name if possible or default.
-    // NOTE: In a real app we'd have a shared IconMapper.
-    switch (iconName) {
-      case 'comida':
-        return Icons.restaurant;
-      case 'transporte':
-        return Icons.directions_car;
-      case 'casa':
-        return Icons.home;
-      case 'entretenimiento':
-        return Icons.movie;
-      case 'salud':
-        return Icons.local_hospital;
-      case 'educacion':
-        return Icons.school;
-      case 'banco':
-        return Icons.account_balance;
-      case 'regalo':
-        return Icons.card_giftcard;
-      case 'shopping_cart':
-        return Icons.shopping_cart;
-      case 'fitness_center':
-        return Icons.fitness_center;
-      // Add more specific mappings as used in CreateCategoryScreen
-      default:
-        return Icons.category; // Fallback
-    }
   }
 }

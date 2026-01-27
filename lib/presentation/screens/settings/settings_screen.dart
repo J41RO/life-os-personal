@@ -3,11 +3,34 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:io';
-import 'package:path_provider/path_provider.dart';
+
 import 'package:file_picker/file_picker.dart';
 import '../../bloc/user/user_bloc.dart';
 import '../../bloc/user/user_state.dart';
+import '../../bloc/user/user_event.dart'; // Importante para LoadUserEvent
+import '../../../data/datasources/local/database_helper.dart'; // Importante para deleteAllData
 import '../../../main.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'exchange_rates_screen.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../../domain/usecases/transaction/export_transactions_usecase.dart';
+import '../../../domain/usecases/settings/backup_database_usecase.dart';
+import '../../../domain/usecases/settings/restore_database_usecase.dart';
+import '../../../core/di/injection_container.dart'; // Para 'sl'
+import '../../../core/errors/failures.dart'; // Para Failure
+import '../../widgets/password_dialog.dart';
+import '../recurring/recurring_list_screen.dart';
+import '../../bloc/recurring/recurring_bloc.dart';
+import '../../bloc/account/account_bloc.dart';
+import '../../bloc/category/category_bloc.dart';
+import '../../bloc/payee/payee_bloc.dart';
+import '../../bloc/backup/backup_bloc.dart';
+import '../../../core/services/auto_backup_service.dart';
+import '../../../../features/update/presentation/bloc/update_bloc.dart';
+import '../../../../features/update/presentation/bloc/update_state.dart';
+import '../../../../features/update/presentation/dialogs/update_download_dialog.dart';
+import '../../../core/services/telemetry_service.dart';
+import '../../../core/services/feedback_service.dart'; // Importante
 
 /// Screen for managing application settings.
 class SettingsScreen extends StatefulWidget {
@@ -21,6 +44,8 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   String _selectedTheme = 'system'; // light, dark, system
   String _selectedCurrency = 'COP';
+  String _selectedLocale = 'system';
+  String _version = 'v1.0.0';
 
   final List<String> _currencies = [
     'COP',
@@ -38,6 +63,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _loadPreferences();
+    // Check cloud status on open
+    context.read<BackupBloc>().add(CheckBackupStatusEvent());
   }
 
   Future<void> _loadPreferences() async {
@@ -45,6 +72,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {
       _selectedTheme = prefs.getString('theme') ?? 'system';
       _selectedCurrency = prefs.getString('currency') ?? 'COP';
+      _selectedLocale = prefs.getString('locale') ?? 'system';
+
+      // Sync with global formatter
+      CurrencyFormatter.setGlobalLocale(
+          _selectedLocale == 'system' ? null : _selectedLocale);
+    });
+
+    // Cargar versión
+    PackageInfo.fromPlatform().then((packageInfo) {
+      if (mounted) {
+        setState(() {
+          _version = 'v${packageInfo.version}';
+        });
+      }
     });
   }
 
@@ -92,7 +133,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Actualizar usuario en DB
     final userState = context.read<UserBloc>().state;
     if (userState is UserLoaded) {
-      // TODO: Implementar UpdateUserEvent para cambiar currency
+      context.read<UserBloc>().add(UpdateUserProfileEvent(
+            userId: userState.user.id!,
+            currency: currency,
+          ));
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -104,31 +149,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _saveLocale(String locale) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('locale', locale);
+
+    // Update global formatter
+    // If 'system', set null to let CurrencyFormatter decide based on currency
+    CurrencyFormatter.setGlobalLocale(locale == 'system' ? null : locale);
+
+    if (!mounted) return;
+
+    setState(() {
+      _selectedLocale = locale;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Formato regional actualizado'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+  }
+
   Future<void> _exportData() async {
     try {
-      // TODO: Implementar exportación real de datos
-      final data = {
-        'version': '1.0.0',
-        'exportDate': DateTime.now().toIso8601String(),
-        'currency': _selectedCurrency,
-        'message': 'Export feature - Coming soon',
-      };
-
-      final jsonString = const JsonEncoder.withIndent('  ').convert(data);
-
-      final directory = await getApplicationDocumentsDirectory();
-      final file = File('${directory.path}/misfinanzas_export.json');
-      await file.writeAsString(jsonString);
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Datos exportados: ${file.path}'),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 3),
-          ),
-        );
+      final userState = context.read<UserBloc>().state;
+      if (userState is! UserLoaded) {
+        throw Exception('Usuario no cargado');
       }
+
+      // 1. Generar CSV
+      final exportUseCase = sl<ExportTransactionsUseCase>();
+      final result = await exportUseCase(userState.user.id!);
+
+      result.fold(
+        (Failure failure) => throw Exception(failure.message),
+        (String csvContent) async {
+          // 2. Seleccionar donde guardar
+          final String? outputFile = await FilePicker.platform.saveFile(
+            dialogTitle: 'Guardar Reporte de Transacciones',
+            fileName:
+                'transacciones_${DateTime.now().toIso8601String().split('T')[0]}.csv',
+            type: FileType.custom,
+            allowedExtensions: ['csv'],
+          );
+
+          if (outputFile != null) {
+            // 3. Escribir archivo
+            final file = File(outputFile);
+            await file.writeAsString(csvContent);
+
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Datos exportados exitosamente a: $outputFile'),
+                  backgroundColor: Colors.green,
+                  duration: const Duration(seconds: 4),
+                ),
+              );
+            }
+          }
+        },
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -141,28 +223,135 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _createBackup() async {
+    try {
+      // 1. Elegir ruta de destino
+      final String? outputFile = await FilePicker.platform.saveFile(
+        dialogTitle: 'Guardar Copia de Seguridad',
+        fileName:
+            'misfinanzas_backup_${DateTime.now().toIso8601String().split('T')[0]}.db',
+        type: FileType
+            .any, // .db no siempre es reconocido, any is safer for saveFile
+      );
+
+      if (outputFile != null) {
+        // 2. Ejecutar Backup
+        final backupUseCase = sl<BackupDatabaseUseCase>();
+        final result = await backupUseCase(outputFile);
+
+        if (!mounted) return;
+
+        result.fold(
+          (failure) => ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al crear backup: ${failure.message}'),
+              backgroundColor: Colors.red,
+            ),
+          ),
+          (path) => ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Backup creado exitosamente en: $path'),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 4),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error inesperado: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _importData() async {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['json'],
+        allowedExtensions: ['json', 'db', 'sqlite'], // Allow DB
       );
 
-      if (result != null && result.files.single.path != null) {
-        final file = File(result.files.single.path!);
-        final jsonString = await file.readAsString();
-        final data = jsonDecode(jsonString);
+      if (!mounted) return;
 
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Archivo cargado: ${data['version'] ?? 'unknown'}'),
-              backgroundColor: Colors.orange,
+      if (result != null && result.files.single.path != null) {
+        final path = result.files.single.path!;
+        final extension = path.split('.').last.toLowerCase();
+
+        if (extension == 'db' || extension == 'sqlite') {
+          // RESTORE BACKUP FLOW
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('⚠️ Restaurar Copia de Seguridad'),
+              content: const Text(
+                'Al restaurar, se reemplazarán TODOS los datos actuales con los del archivo seleccionado.\n\n'
+                'Esta acción no se puede deshacer.\n\n'
+                'La aplicación se reiniciará los datos del usuario después de restaurar.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Cancelar'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                  ),
+                  child: const Text('Restaurar'),
+                ),
+              ],
             ),
           );
-        }
 
-        // TODO: Implementar importación real
+          if (confirmed == true) {
+            final restoreUseCase = sl<RestoreDatabaseUseCase>();
+            final restoreResult = await restoreUseCase(path);
+
+            restoreResult.fold((failure) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                      content: Text('Error al restaurar: ${failure.message}'),
+                      backgroundColor: Colors.red),
+                );
+              }
+            }, (_) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content:
+                          Text('Restauración exitosa. Recargando datos...'),
+                      backgroundColor: Colors.green),
+                );
+
+                // Force reload of user and data
+                // Ideally we should restart the app, but triggering a User Load might be enough for a hot reload feel
+                context.read<UserBloc>().add(const GetCurrentUserEvent());
+              }
+            });
+          }
+        } else {
+          // JSON IMPORT FLOW (Legacy/Placeholder)
+          final file = File(path);
+          final jsonString = await file.readAsString();
+          final data = jsonDecode(jsonString);
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content:
+                    Text('Archivo cargado: ${data['version'] ?? 'unknown'}'),
+                backgroundColor: Colors.orange,
+              ),
+            );
+          }
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -174,6 +363,133 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       }
     }
+  }
+
+  Future<void> _showFeedbackDialog() async {
+    final messageController = TextEditingController();
+    FeedbackType selectedType = FeedbackType.BUG;
+    String? base64Screenshot;
+    String? fileName;
+
+    final deviceUuid =
+        (await SharedPreferences.getInstance()).getString('device_uuid');
+
+    if (!mounted) return;
+
+    await showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Enviar Feedback'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DropdownButtonFormField<FeedbackType>(
+                value: selectedType,
+                items: const [
+                  DropdownMenuItem(
+                      value: FeedbackType.BUG, child: Text('🐛 Bug/Error')),
+                  DropdownMenuItem(
+                      value: FeedbackType.SUGGESTION,
+                      child: Text('💡 Sugerencia')),
+                  DropdownMenuItem(
+                      value: FeedbackType.GENERAL, child: Text('💬 General')),
+                ],
+                onChanged: (v) {
+                  if (v != null) setState(() => selectedType = v);
+                },
+                decoration: const InputDecoration(labelText: 'Tipo'),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: messageController,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Mensaje',
+                  hintText: 'Describe el problema o sugerencia...',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () async {
+                      final result = await FilePicker.platform.pickFiles(
+                        type: FileType.image,
+                        allowMultiple: false,
+                      );
+
+                      if (result != null && result.files.single.path != null) {
+                        final file = File(result.files.single.path!);
+                        final bytes = await file.readAsBytes();
+                        // simplistic checks; for web or complex cases use bytes
+                        final b64 = base64Encode(bytes);
+
+                        setState(() {
+                          fileName = result.files.single.name;
+                          base64Screenshot = b64;
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.camera_alt),
+                    label: const Text('Adjuntar Captura'),
+                  ),
+                  const SizedBox(width: 8),
+                  if (fileName != null)
+                    Expanded(
+                      child: Text(
+                        fileName!,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancelar')),
+            FilledButton(
+                onPressed: () async {
+                  if (messageController.text.isEmpty) return;
+
+                  Navigator.pop(dialogContext); // Close dialog
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Enviando feedback...')));
+
+                  try {
+                    await sl<FeedbackService>().sendFeedback(
+                      deviceUuid: deviceUuid ?? 'unknown',
+                      type: selectedType,
+                      message: messageController.text,
+                      screenshot: base64Screenshot,
+                    );
+
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                        content: Text('¡Feedback enviado!'),
+                        backgroundColor: Colors.green,
+                      ));
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text('Error: $e'),
+                        backgroundColor: Colors.red,
+                        duration: const Duration(seconds: 5),
+                      ));
+                    }
+                  }
+                },
+                child: const Text('Enviar')),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _deleteAllData() async {
@@ -207,13 +523,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     if (confirmed == true && mounted) {
-      // TODO: Implementar borrado real
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Borrado de datos - Próximamente'),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      try {
+        // 1. Borrar DB
+        await DatabaseHelper.instance.deleteAllData();
+
+        if (!mounted) return;
+
+        // 2. Reiniciar la app para limpiar estado (Blocs en memoria)
+        Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+        return;
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al borrar datos: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
     }
   }
 
@@ -246,6 +574,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 8),
           _buildSettingCard(
+            icon: Icons.notifications,
+            title: 'Notificaciones de Presupuesto',
+            subtitle: 'Alerta al llegar al 80% y 100%',
+            trailing: BlocBuilder<UserBloc, UserState>(
+              builder: (context, state) {
+                if (state is UserLoaded) {
+                  return Switch(
+                    value: state.user.isBudgetAlertsEnabled,
+                    onChanged: (value) {
+                      context.read<UserBloc>().add(UpdateUserProfileEvent(
+                            userId: state.user.id!,
+                            isBudgetAlertsEnabled: value,
+                          ));
+                    },
+                  );
+                }
+                return const SizedBox();
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          _buildSettingCard(
             icon: Icons.attach_money,
             title: 'Moneda',
             trailing: DropdownButton<String>(
@@ -260,6 +610,327 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (value != null) _saveCurrency(value);
               },
             ),
+          ),
+          const SizedBox(height: 8),
+          _buildSettingCard(
+            icon: Icons.format_list_numbered,
+            title: 'Formato Regional',
+            subtitle: 'Separador de decimales',
+            trailing: DropdownButton<String>(
+              value: _selectedLocale,
+              items: const [
+                DropdownMenuItem(
+                  value: 'system',
+                  child: Text('Automático (Según Moneda)'),
+                ),
+                DropdownMenuItem(
+                  value: 'es_CO',
+                  child: Text('1.000,00 (Coma)'),
+                ),
+                DropdownMenuItem(
+                  value: 'en_US',
+                  child: Text('1,000.00 (Punto)'),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) _saveLocale(value);
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          _buildSettingCard(
+            icon: Icons.currency_exchange,
+            title: 'Tasas de Cambio Manuales',
+            subtitle: 'Configurar valor del dólar/euro manual',
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => const ExchangeRatesScreen()),
+              );
+            },
+          ),
+
+          const SizedBox(height: 8),
+          _buildSettingCard(
+            icon: Icons.autorenew,
+            title: 'Transacciones Recurrentes',
+            subtitle: 'Administrar pagos y cobros automáticos',
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              final userState = context.read<UserBloc>().state;
+              if (userState is UserLoaded) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => MultiBlocProvider(
+                      providers: [
+                        BlocProvider(create: (_) => sl<RecurringBloc>()),
+                        BlocProvider(
+                            create: (_) =>
+                                sl<AccountBloc>()), // Needed for list/add
+                        BlocProvider(
+                            create: (_) =>
+                                sl<CategoryBloc>()), // Needed for list/add
+                        BlocProvider(
+                            create: (_) =>
+                                sl<PayeeBloc>()), // Needed for list/add
+                      ],
+                      child: RecurringListScreen(userId: userState.user.id!),
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+
+          const SizedBox(height: 32),
+
+          // NUBE Y SEGURIDAD
+          _buildSectionHeader('NUBE Y SEGURIDAD'),
+          const SizedBox(height: 8),
+          BlocBuilder<UserBloc, UserState>(
+            builder: (context, userState) {
+              if (userState is! UserLoaded) return const SizedBox();
+
+              // We need to provide BackupBloc if not globally provided.
+              // Assuming it will be provided in HomeScreen or globally.
+              // For now, let's assume we consume it.
+              // If not found, we should wrap this screen in provider (see navigation logic).
+
+              return BlocConsumer<BackupBloc, BackupState>(
+                listener: (context, state) {
+                  if (state.status == CloudStatus.error) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                          content:
+                              Text(state.errorMessage ?? 'Error desconocido'),
+                          backgroundColor: Colors.red),
+                    );
+                  } else if (state.status == CloudStatus.connected &&
+                      state.lastBackupDate != null) {
+                    // Just finished backup?
+                    // Maybe show toast
+                  }
+                },
+                builder: (context, state) {
+                  final isConnected =
+                      state.status != CloudStatus.disconnected &&
+                          state.status != CloudStatus.checking;
+                  final email = state.userEmail ?? 'No conectado';
+
+                  return Column(
+                    children: [
+                      _buildSettingCard(
+                        icon: Icons.cloud_queue,
+                        title: 'Google Drive',
+                        subtitle: isConnected
+                            ? 'Conectado como $email'
+                            : 'Desconectado',
+                        trailing: state.status == CloudStatus.checking
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2))
+                            : Switch(
+                                value: isConnected,
+                                onChanged: (val) {
+                                  if (val) {
+                                    context
+                                        .read<BackupBloc>()
+                                        .add(ConnectCloudEvent());
+                                  } else {
+                                    context
+                                        .read<BackupBloc>()
+                                        .add(DisconnectCloudEvent());
+                                  }
+                                },
+                              ),
+                      ),
+                      if (isConnected) ...[
+                        const SizedBox(height: 8),
+                        _buildSettingCard(
+                          icon: Icons.backup,
+                          title: 'Copia de Seguridad',
+                          subtitle: state.status == CloudStatus.backingUp
+                              ? 'Subiendo...'
+                              : (state.lastBackupDate != null
+                                  ? 'Última: ${state.lastBackupDate.toString().split('.')[0]}'
+                                  : 'Nunca'),
+                          trailing: state.status == CloudStatus.backingUp
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
+                              : IconButton(
+                                  icon: const Icon(Icons.upload),
+                                  tooltip: 'Respaldar Ahora',
+                                  onPressed: () async {
+                                    final password = await showDialog<String>(
+                                      context: context,
+                                      builder: (context) =>
+                                          const PasswordDialog(
+                                        isRestore: false,
+                                        title: 'Crear Copia de Seguridad',
+                                        description:
+                                            'Crea una contraseña. La necesitarás para restaurar.',
+                                      ),
+                                    );
+
+                                    if (password != null && context.mounted) {
+                                      context.read<BackupBloc>().add(
+                                          CreateBackupEvent(
+                                              userState.user.id!, password));
+                                    }
+                                  },
+                                ),
+                        ),
+                        // [NEW] Toggle: Sincronizar al cerrar
+                        const SizedBox(height: 8),
+                        StatefulBuilder(builder: (context, setStateLocal) {
+                          // Note: ideally this should be in a Bloc, but for simplicity:
+                          // We use sl<AutoBackupService>() directly here or create a small widget
+                          // Let's assume we can fetch it async.
+                          return FutureBuilder<bool>(
+                            future: Future.value(
+                                sl<AutoBackupService>().isAutoBackupEnabled),
+                            builder: (context, snapshot) {
+                              final isAutoBackup = snapshot.data ?? false;
+                              return _buildSettingCard(
+                                icon: Icons.sync,
+                                title: 'Sincronizar al cerrar',
+                                subtitle: 'Respaldo automático al salir',
+                                trailing: Switch(
+                                  value: isAutoBackup,
+                                  onChanged: (val) async {
+                                    await sl<AutoBackupService>()
+                                        .setAutoBackupEnabled(val);
+                                    setStateLocal(() {}); // Rebuild local state
+                                  },
+                                ),
+                              );
+                            },
+                          );
+                        }),
+                        const SizedBox(height: 8),
+                        _buildSettingCard(
+                          icon: Icons.download,
+                          title: 'Restaurar de la Nube',
+                          subtitle: state.status == CloudStatus.restoring
+                              ? 'Descargando...'
+                              : 'Reemplazar datos locales',
+                          trailing: state.status == CloudStatus.restoring
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
+                              : IconButton(
+                                  icon: const Icon(Icons.restore),
+                                  tooltip: 'Restaurar',
+                                  onPressed: () async {
+                                    final confirm = await showDialog<bool>(
+                                        context: context,
+                                        builder: (ctx) => AlertDialog(
+                                              title: const Text(
+                                                  '⚠️ ¿Restaurar Backup?'),
+                                              content: const Text(
+                                                  'Esto reemplazará TODOS los datos actuales con la versión de la nube. No se puede deshacer.'),
+                                              actions: [
+                                                TextButton(
+                                                    onPressed: () =>
+                                                        Navigator.pop(
+                                                            ctx, false),
+                                                    child:
+                                                        const Text('Cancelar')),
+                                                ElevatedButton(
+                                                    style: ElevatedButton
+                                                        .styleFrom(
+                                                            backgroundColor:
+                                                                Colors.red),
+                                                    onPressed: () =>
+                                                        Navigator.pop(
+                                                            ctx, true),
+                                                    child: const Text(
+                                                        'Restaurar')),
+                                              ],
+                                            ));
+                                    if (confirm == true && context.mounted) {
+                                      final password = await showDialog<String>(
+                                        context: context,
+                                        builder: (context) =>
+                                            const PasswordDialog(
+                                          isRestore: true,
+                                          title: 'Restaurar Copia',
+                                          description:
+                                              'Ingresa tu contraseña para desencriptar.',
+                                        ),
+                                      );
+
+                                      if (password != null && context.mounted) {
+                                        context.read<BackupBloc>().add(
+                                            RestoreBackupEvent(
+                                                userState.user.id!, password));
+                                      }
+                                    }
+                                  },
+                                ),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+          // PRIVACIDAD
+          const SizedBox(height: 32),
+          _buildSectionHeader('PRIVACIDAD'),
+          const SizedBox(height: 8),
+          StatefulBuilder(
+            builder: (context, setStateLocal) {
+              return FutureBuilder<bool>(
+                future: Future.value(sl<TelemetryService>().isTelemetryEnabled),
+                builder: (context, snapshot) {
+                  final isEnabled = snapshot.data ?? true;
+                  return _buildSettingCard(
+                    icon: Icons.analytics,
+                    title: 'Enviar estadísticas anónimas',
+                    subtitle:
+                        'Ayuda a mejorar la app enviando datos de uso y errores.',
+                    trailing: Switch(
+                      value: isEnabled,
+                      onChanged: (val) async {
+                        await sl<TelemetryService>().setTelemetryEnabled(val);
+                        setStateLocal(() {});
+
+                        // Feedback
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(val
+                                    ? 'Telemetría activada'
+                                    : 'Telemetría desactivada'),
+                                duration: const Duration(seconds: 1)),
+                          );
+                        }
+                      },
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          _buildSettingCard(
+            icon: Icons.feedback,
+            title: 'Enviar Feedback',
+            subtitle: 'Reportar bug o sugerir mejora',
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showFeedbackDialog(),
           ),
 
           const SizedBox(height: 32),
@@ -284,6 +955,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 8),
           _buildSettingCard(
+            icon: Icons.save,
+            title: 'Crear Copia de Seguridad',
+            subtitle: 'Guardar archivo de base de datos (.db)',
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _createBackup,
+          ),
+          const SizedBox(height: 8),
+          _buildSettingCard(
             icon: Icons.delete_forever,
             title: 'Borrar Todos los Datos',
             subtitle: 'Eliminar todas las transacciones y cuentas',
@@ -297,10 +976,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // ACERCA DE
           _buildSectionHeader('ACERCA DE'),
           const SizedBox(height: 8),
+          // Update Checker
+          BlocConsumer<UpdateBloc, UpdateState>(
+            listenWhen: (previous, current) =>
+                !current.isChecking &&
+                (current.updateInfo != null ||
+                    current.error != null ||
+                    (previous.isChecking &&
+                        current.updateInfo == null &&
+                        current.error == null)),
+            listener: (context, state) {
+              if (state.updateInfo != null && !state.isDownloading) {
+                showUpdateDialog(context, state.updateInfo!);
+              } else if (state.error != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                      content: Text('Error: ${state.error}'),
+                      backgroundColor: Colors.red),
+                );
+              } else if (!state.isChecking &&
+                  state.updateInfo == null &&
+                  state.error == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content: Text('Ya tienes la última versión'),
+                      backgroundColor: Colors.green),
+                );
+              }
+            },
+            builder: (context, state) {
+              return _buildSettingCard(
+                icon: Icons.system_update,
+                title: 'Buscar Actualizaciones',
+                subtitle: state.isChecking
+                    ? 'Buscando...'
+                    : (state.updateInfo != null
+                        ? 'Nueva versión disponible'
+                        : 'Versión actual: $_version'),
+                trailing: state.isChecking
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.chevron_right),
+                onTap: state.isChecking || state.isDownloading
+                    ? null
+                    : () =>
+                        context.read<UpdateBloc>().add(CheckForUpdatesEvent()),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
           _buildSettingCard(
             icon: Icons.info,
             title: 'Versión',
-            subtitle: 'v1.0.0',
+            subtitle: _version,
           ),
           const SizedBox(height: 8),
           _buildSettingCard(

@@ -26,6 +26,9 @@ class CategoryEntity extends Equatable {
   /// Whether the category is active
   final bool isActive;
 
+  /// Order in which categories should be displayed
+  final int displayOrder;
+
   /// Creation timestamp
   final DateTime createdAt;
 
@@ -41,7 +44,8 @@ class CategoryEntity extends Equatable {
     this.icon,
     this.color,
     this.parentId,
-    required this.isActive,
+    this.isActive = true,
+    this.displayOrder = 0,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -68,6 +72,7 @@ class CategoryEntity extends Equatable {
     String? color,
     int? parentId,
     bool? isActive,
+    int? displayOrder,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -80,6 +85,7 @@ class CategoryEntity extends Equatable {
       color: color ?? this.color,
       parentId: parentId ?? this.parentId,
       isActive: isActive ?? this.isActive,
+      displayOrder: displayOrder ?? this.displayOrder,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -95,6 +101,7 @@ class CategoryEntity extends Equatable {
         color,
         parentId,
         isActive,
+        displayOrder,
         createdAt,
         updatedAt,
       ];

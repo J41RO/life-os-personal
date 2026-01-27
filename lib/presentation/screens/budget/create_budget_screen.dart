@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../domain/entities/budget_entity.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/budget/budget_event.dart';
 import '../../bloc/budget/budget_state.dart';
@@ -63,7 +64,7 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
       final userState = context.read<UserBloc>().state;
       if (userState is! UserLoaded) return;
 
-      final amount = double.parse(_amountController.text);
+      final amount = CurrencyFormatter.parse(_amountController.text);
 
       context.read<BudgetBloc>().add(CreateOrUpdateBudgetEvent(
             userId: userState.user.id!,
@@ -114,63 +115,38 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                         // Category Selector
                         BlocBuilder<CategoryBloc, CategoryState>(
                           builder: (context, state) {
-                            List<CategoryEntity> expenseCategories = [];
                             if (state is CategoriesLoaded) {
-                              // Filter only expense categories
-                              expenseCategories = state.categories
+                              final expenseCategories = state.categories
                                   .where(
                                       (c) => c.type == 'expense' && c.isActive)
                                   .toList();
-                            }
 
-                            // Attempt to re-select category if existing but not same object instance
-                            if (widget.budgetToEdit != null &&
-                                _selectedCategory != null &&
-                                expenseCategories.isNotEmpty) {
-                              try {
-                                // Find the category in the list that matches the ID
-                                final matching = expenseCategories.firstWhere(
-                                    (c) => c.id == _selectedCategory!.id);
-                                if (_selectedCategory != matching) {
-                                  _selectedCategory = matching;
-                                }
-                              } catch (_) {}
-                            }
-
-                            return DropdownButtonFormField<CategoryEntity>(
-                              // ignore: deprecated_member_use
-                              value: _selectedCategory,
-                              decoration: const InputDecoration(
-                                labelText: 'Categoría',
-                                border: OutlineInputBorder(),
-                                prefixIcon: Icon(Icons.category),
-                              ),
-                              items: expenseCategories.map((category) {
-                                return DropdownMenuItem(
-                                  value: category,
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                          _getIconData(
-                                              category.icon ?? 'category'),
-                                          color: Color(int.parse(
-                                              (category.color ?? 'FF9E9E9E')
-                                                  .replaceAll('#', ''),
-                                              radix: 16))),
-                                      const SizedBox(width: 8),
-                                      Text(category.name),
-                                    ],
+                              return InkWell(
+                                onTap: () => _showCategorySelector(
+                                    context, expenseCategories),
+                                child: InputDecorator(
+                                  decoration: const InputDecoration(
+                                    labelText: 'Categoría',
+                                    border: OutlineInputBorder(),
+                                    prefixIcon: Icon(Icons.category),
+                                    suffixIcon: Icon(Icons.arrow_drop_down),
                                   ),
-                                );
-                              }).toList(),
-                              onChanged: (value) {
-                                setState(() {
-                                  _selectedCategory = value;
-                                });
-                              },
-                              validator: (value) =>
-                                  value == null ? 'Requerido' : null,
-                            );
+                                  child: Text(
+                                    _selectedCategory?.name ??
+                                        'Seleccionar categoría',
+                                    style: TextStyle(
+                                      color: _selectedCategory == null
+                                          ? Theme.of(context).hintColor
+                                          : Theme.of(context)
+                                              .textTheme
+                                              .bodyLarge
+                                              ?.color,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                            return const CircularProgressIndicator();
                           },
                         ),
                         const SizedBox(height: 16),
@@ -179,17 +155,19 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
                         TextFormField(
                           controller: _amountController,
                           decoration: const InputDecoration(
-                            labelText: 'Monto Mensual',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.attach_money),
-                          ),
+                              labelText: 'Monto Mensual',
+                              border: OutlineInputBorder(),
+                              prefixIcon: Icon(Icons.attach_money),
+                              helperText: 'Ej: 200000 o 200.000,00'),
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
                               return 'Requerido';
                             }
-                            if (double.tryParse(value) == null) {
+                            // Use sanitizer to check valid number
+                            final parsed = CurrencyFormatter.parse(value);
+                            if (parsed <= 0) {
                               return 'Número inválido';
                             }
                             return null;
@@ -236,8 +214,102 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
     );
   }
 
+  void _showCategorySelector(
+      BuildContext context, List<CategoryEntity> allCategories) {
+    // 1. Filter parents and map children
+    final parents = allCategories.where((c) => c.parentId == null).toList();
+
+    // Sort parents by name
+    parents.sort((a, b) => a.name.compareTo(b.name));
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.7,
+          minChildSize: 0.5,
+          maxChildSize: 0.95,
+          expand: false,
+          builder: (context, scrollController) {
+            return StatefulBuilder(
+              builder: (context, setStateSheet) {
+                // Track expanded states locally within the sheet
+                // We use a static variable or just recreate it?
+                // StatefulBuilder recreates state only if rebuilt from outside?
+                // No, we need to keep state.
+                // But local variables in _showCategorySelector are meaningless inside builder callback if called once.
+                // We need a proper state mechanism.
+                // Since we can't easily add state variables to the method,
+                // we'll rely on a Set defined inside the builder closure?
+                // No, that puts it in build scope.
+                // We need to use a local variable OUTSIDE StatefulBuilder builder but INSIDE showModalBottomSheet builder?
+                // No, DraggableScrollableSheet builder is called when scrolling? No, it builds the child.
+
+                // Better approach: Use a Set defined in the method scope?
+                // No, the method returns.
+                // We define the Set inside `_showCategorySelector` but outside `showModalBottomSheet`?
+                // No, that won't persist if the sheet rebuilds?
+                // Actually `showModalBottomSheet` holds the widget.
+
+                return _CategorySelectorSheetContent(
+                  parents: parents,
+                  allCategories: allCategories,
+                  scrollController: scrollController,
+                  onSelected: (category) {
+                    setState(() {
+                      _selectedCategory = category;
+                    });
+                    Navigator.pop(context);
+                  },
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _CategorySelectorSheetContent extends StatefulWidget {
+  final List<CategoryEntity> parents;
+  final List<CategoryEntity> allCategories;
+  final ScrollController scrollController;
+  final Function(CategoryEntity) onSelected;
+
+  const _CategorySelectorSheetContent({
+    required this.parents,
+    required this.allCategories,
+    required this.scrollController,
+    required this.onSelected,
+  });
+
+  @override
+  State<_CategorySelectorSheetContent> createState() =>
+      _CategorySelectorSheetContentState();
+}
+
+class _CategorySelectorSheetContentState
+    extends State<_CategorySelectorSheetContent> {
+  final Set<int> _expandedCategories = {};
+
+  Color _hexToColor(String? hexString) {
+    if (hexString == null) return Colors.grey;
+    final buffer = StringBuffer();
+    if (hexString.length == 7) buffer.write('ff');
+    buffer.write(hexString.replaceFirst('#', ''));
+    try {
+      return Color(int.parse(buffer.toString(), radix: 16));
+    } catch (e) {
+      return Colors.grey;
+    }
+  }
+
   IconData _getIconData(String iconName) {
-    // Duplicate of method in BudgetCard, ideally shared.
     switch (iconName) {
       case 'comida':
         return Icons.restaurant;
@@ -262,5 +334,115 @@ class _CreateBudgetScreenState extends State<CreateBudgetScreen> {
       default:
         return Icons.category;
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Text(
+            'Seleccionar Categoría',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            controller: widget.scrollController,
+            itemCount: widget.parents.length,
+            itemBuilder: (context, index) {
+              final parent = widget.parents[index];
+              final children = widget.allCategories
+                  .where((c) => c.parentId == parent.id)
+                  .toList();
+              // Sort children
+              children.sort((a, b) => a.name.compareTo(b.name));
+
+              final isExpanded = _expandedCategories.contains(parent.id);
+
+              return Column(
+                children: [
+                  ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor:
+                          _hexToColor(parent.color).withValues(alpha: 0.2),
+                      child: Icon(
+                        _getIconData(parent.icon ?? 'category'),
+                        color: _hexToColor(parent.color),
+                      ),
+                    ),
+                    title: Text(parent.name,
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    trailing: children.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(isExpanded
+                                ? Icons.expand_less
+                                : Icons.expand_more),
+                            onPressed: () {
+                              setState(() {
+                                if (isExpanded) {
+                                  _expandedCategories.remove(parent.id);
+                                } else {
+                                  _expandedCategories.add(parent.id!);
+                                }
+                              });
+                            },
+                          )
+                        : null,
+                    onTap: () {
+                      if (children.isEmpty) {
+                        widget.onSelected(parent);
+                      } else {
+                        setState(() {
+                          if (isExpanded) {
+                            _expandedCategories.remove(parent.id);
+                          } else {
+                            _expandedCategories.add(parent.id!);
+                          }
+                        });
+                      }
+                    },
+                  ),
+                  if (isExpanded && children.isNotEmpty)
+                    Container(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.black12
+                          : Colors.grey[50],
+                      padding: const EdgeInsets.only(left: 16),
+                      child: Column(
+                        children: [
+                          // Parent as "All in..."
+                          ListTile(
+                            contentPadding:
+                                const EdgeInsets.only(left: 56, right: 16),
+                            title: Text('Todo en ${parent.name}',
+                                style: const TextStyle(
+                                    fontStyle: FontStyle.italic)),
+                            onTap: () => widget.onSelected(parent),
+                          ),
+                          ...children.map((child) {
+                            return ListTile(
+                              contentPadding:
+                                  const EdgeInsets.only(left: 56, right: 16),
+                              leading: Icon(
+                                _getIconData(child.icon ?? 'category'),
+                                size: 20,
+                                color: Colors.grey,
+                              ),
+                              title: Text(child.name),
+                              onTap: () => widget.onSelected(child),
+                            );
+                          }),
+                        ],
+                      ),
+                    )
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 }

@@ -27,11 +27,14 @@ class AccountsLoaded extends AccountState {
   /// List of accounts
   final List<AccountEntity> accounts;
 
+  /// The calculated total balance in home currency
+  final double totalBalance;
+
   /// Constructor
-  const AccountsLoaded(this.accounts);
+  const AccountsLoaded(this.accounts, {this.totalBalance = 0.0});
 
   @override
-  List<Object?> get props => [accounts];
+  List<Object?> get props => [accounts, totalBalance];
 }
 
 /// State when account is created

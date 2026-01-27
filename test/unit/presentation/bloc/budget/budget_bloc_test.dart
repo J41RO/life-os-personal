@@ -9,11 +9,18 @@ import 'package:personal_finance/domain/usecases/budget/calculate_budget_summary
 import 'package:personal_finance/domain/usecases/budget/create_or_update_budget_usecase.dart';
 import 'package:personal_finance/domain/usecases/budget/delete_budget_usecase.dart';
 import 'package:personal_finance/domain/usecases/budget/get_monthly_budgets_usecase.dart';
+import 'package:personal_finance/domain/usecases/budget/copy_budgets_from_previous_month_usecase.dart';
 import 'package:personal_finance/presentation/bloc/budget/budget_bloc.dart';
 import 'package:personal_finance/presentation/bloc/budget/budget_event.dart';
 import 'package:personal_finance/presentation/bloc/budget/budget_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'budget_bloc_test.mocks.dart';
+
+class MockSharedPreferences extends Mock implements SharedPreferences {}
+
+class MockCopyBudgetsFromPreviousMonthUseCase extends Mock
+    implements CopyBudgetsFromPreviousMonthUseCase {}
 
 @GenerateMocks([
   GetMonthlyBudgetsUseCase,
@@ -27,18 +34,25 @@ void main() {
   late MockCreateOrUpdateBudgetUseCase mockCreateOrUpdateBudget;
   late MockDeleteBudgetUseCase mockDeleteBudget;
   late MockCalculateBudgetSummaryUseCase mockCalculateBudgetSummary;
+  late MockCopyBudgetsFromPreviousMonthUseCase mockCopyBudgetsFromPreviousMonth;
+  late MockSharedPreferences mockSharedPreferences;
 
   setUp(() {
     mockGetMonthlyBudgets = MockGetMonthlyBudgetsUseCase();
     mockCreateOrUpdateBudget = MockCreateOrUpdateBudgetUseCase();
     mockDeleteBudget = MockDeleteBudgetUseCase();
     mockCalculateBudgetSummary = MockCalculateBudgetSummaryUseCase();
+    mockCopyBudgetsFromPreviousMonth =
+        MockCopyBudgetsFromPreviousMonthUseCase();
+    mockSharedPreferences = MockSharedPreferences();
 
     bloc = BudgetBloc(
       getMonthlyBudgets: mockGetMonthlyBudgets,
       createOrUpdateBudget: mockCreateOrUpdateBudget,
       deleteBudget: mockDeleteBudget,
       calculateBudgetSummary: mockCalculateBudgetSummary,
+      copyBudgetsFromPreviousMonth: mockCopyBudgetsFromPreviousMonth,
+      sharedPreferences: mockSharedPreferences,
     );
   });
 

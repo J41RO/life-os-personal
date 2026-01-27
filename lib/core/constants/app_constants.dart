@@ -4,7 +4,7 @@ class AppConstants {
   static const String appName = 'MisFinanzas Personal';
 
   /// Versión actual de la aplicación
-  static const String appVersion = '0.1.1';
+  static const String appVersion = '1.0.0';
 
   // Base de datos
 
@@ -12,7 +12,7 @@ class AppConstants {
   static const String dbName = 'personal_finance.db';
 
   /// Versión de la base de datos
-  static const int dbVersion = 7;
+  static const int dbVersion = 17;
 
   /// Carpeta donde se almacenan las bases de datos
   static const String dbFolder = 'databases';

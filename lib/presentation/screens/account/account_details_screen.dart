@@ -30,14 +30,17 @@ class AccountDetailsScreen extends StatelessWidget {
             const SnackBar(content: Text('Cuenta actualizada correctamente')),
           );
           Navigator.pop(context); // Volver al home
+        } else if (state is AccountDeactivated) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Cuenta archivada correctamente')),
+          );
+          Navigator.pop(context);
         } else if (state is AccountDeleted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Cuenta eliminada correctamente')),
           );
           Navigator.pop(context); // Volver al home
-          Navigator.pop(context); // Cerrar detalles? No, listener is here.
-          // Si estamos en detalles y se borra, pop cierra detalles.
-          // Pero si venimos de lista -> detalles, pop cierra detalles y vuelve a lista.
+          Navigator.pop(context); // Cerrar detalles
         } else if (state is AccountError) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -55,6 +58,11 @@ class AccountDetailsScreen extends StatelessWidget {
               icon: const Icon(Icons.edit),
               tooltip: 'Editar Cuenta',
               onPressed: () => _navigateToEdit(context),
+            ),
+            IconButton(
+              icon: const Icon(Icons.archive),
+              tooltip: 'Archivar Cuenta',
+              onPressed: () => _confirmArchive(context),
             ),
             IconButton(
               icon: const Icon(Icons.delete),
@@ -264,6 +272,34 @@ class AccountDetailsScreen extends StatelessWidget {
             },
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
             child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmArchive(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('¿Archivar cuenta?'),
+        content: const Text(
+          'La cuenta se ocultará de la lista principal, pero el historial de transacciones SE MANTENDRÁ guardado.\n\nNo perderás ningún dato.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.orange),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              context.read<AccountBloc>().add(
+                    DeactivateAccountEvent(account.id!),
+                  );
+            },
+            child: const Text('Sí, Archivar'),
           ),
         ],
       ),

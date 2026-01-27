@@ -12,28 +12,34 @@ import 'package:personal_finance/presentation/bloc/user/user_bloc.dart';
 import 'package:personal_finance/presentation/bloc/user/user_event.dart';
 import 'package:personal_finance/presentation/bloc/user/user_state.dart';
 
+import 'package:personal_finance/core/services/google_auth_service.dart';
+
 import 'user_bloc_test.mocks.dart';
 
 @GenerateMocks([
   GetCurrentUserUseCase,
   CreateUserUseCase,
   UpdateUserProfileUseCase,
+  GoogleAuthService,
 ])
 void main() {
   late UserBloc bloc;
   late MockGetCurrentUserUseCase mockGetCurrentUser;
   late MockCreateUserUseCase mockCreateUser;
   late MockUpdateUserProfileUseCase mockUpdateUserProfile;
+  late MockGoogleAuthService mockGoogleAuthService;
 
   setUp(() {
     mockGetCurrentUser = MockGetCurrentUserUseCase();
     mockCreateUser = MockCreateUserUseCase();
     mockUpdateUserProfile = MockUpdateUserProfileUseCase();
+    mockGoogleAuthService = MockGoogleAuthService();
 
     bloc = UserBloc(
       getCurrentUser: mockGetCurrentUser,
       createUser: mockCreateUser,
       updateUserProfile: mockUpdateUserProfile,
+      googleAuthService: mockGoogleAuthService,
     );
   });
 

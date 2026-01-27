@@ -27,15 +27,21 @@ class BudgetLoaded extends BudgetState {
   /// Total amount spent
   final double totalSpent;
 
+  /// Identifiers of notifications that have been seen/dismissed by the user
+  /// Format: "${budget.id}_${year}_${month}"
+  final List<String> seenNotificationKeys;
+
   /// Constructor
   const BudgetLoaded({
     required this.budgets,
     required this.totalBudgeted,
     required this.totalSpent,
+    this.seenNotificationKeys = const [],
   });
 
   @override
-  List<Object?> get props => [budgets, totalBudgeted, totalSpent];
+  List<Object?> get props =>
+      [budgets, totalBudgeted, totalSpent, seenNotificationKeys];
 }
 
 /// State indicating an error occurred

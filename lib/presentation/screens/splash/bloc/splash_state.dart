@@ -29,3 +29,10 @@ class SplashDone extends SplashState {
   @override
   List<Object> get props => [canNavigate];
 }
+
+class SplashFoundersSuccess extends SplashState {
+  final int slotNumber;
+  const SplashFoundersSuccess(this.slotNumber);
+  @override
+  List<Object> get props => [slotNumber];
+}

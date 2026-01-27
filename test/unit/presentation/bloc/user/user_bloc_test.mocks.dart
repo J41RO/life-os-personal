@@ -6,8 +6,11 @@
 import 'dart:async' as _i5;
 
 import 'package:dartz/dartz.dart' as _i3;
+import 'package:google_sign_in/google_sign_in.dart' as _i11;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:personal_finance/core/errors/failures.dart' as _i6;
+import 'package:personal_finance/core/services/google_auth_service.dart'
+    as _i10;
 import 'package:personal_finance/domain/entities/user_entity.dart' as _i7;
 import 'package:personal_finance/domain/repositories/user_repository.dart'
     as _i2;
@@ -167,6 +170,7 @@ class MockUpdateUserProfileUseCase extends _i1.Mock
     DateTime? birthDate,
     String? country,
     String? currency,
+    bool? isBudgetAlertsEnabled,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -178,6 +182,7 @@ class MockUpdateUserProfileUseCase extends _i1.Mock
             #birthDate: birthDate,
             #country: country,
             #currency: currency,
+            #isBudgetAlertsEnabled: isBudgetAlertsEnabled,
           },
         ),
         returnValue: _i5.Future<_i3.Either<_i6.Failure, _i7.UserEntity>>.value(
@@ -192,8 +197,37 @@ class MockUpdateUserProfileUseCase extends _i1.Mock
               #birthDate: birthDate,
               #country: country,
               #currency: currency,
+              #isBudgetAlertsEnabled: isBudgetAlertsEnabled,
             },
           ),
         )),
       ) as _i5.Future<_i3.Either<_i6.Failure, _i7.UserEntity>>);
+}
+
+/// A class which mocks [GoogleAuthService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockGoogleAuthService extends _i1.Mock implements _i10.GoogleAuthService {
+  MockGoogleAuthService() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i5.Future<_i11.GoogleSignInAccount?> signIn() => (super.noSuchMethod(
+        Invocation.method(
+          #signIn,
+          [],
+        ),
+        returnValue: _i5.Future<_i11.GoogleSignInAccount?>.value(),
+      ) as _i5.Future<_i11.GoogleSignInAccount?>);
+
+  @override
+  _i5.Future<void> signOut() => (super.noSuchMethod(
+        Invocation.method(
+          #signOut,
+          [],
+        ),
+        returnValue: _i5.Future<void>.value(),
+        returnValueForMissingStub: _i5.Future<void>.value(),
+      ) as _i5.Future<void>);
 }

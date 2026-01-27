@@ -62,10 +62,28 @@ class AccountBloc extends Bloc<AccountEvent, AccountState> {
       activeOnly: event.activeOnly,
     );
 
-    result.fold(
-      (failure) => emit(AccountError(failure.message)),
-      (accounts) => emit(AccountsLoaded(accounts)),
+    if (result.isLeft()) {
+      final failure = result.fold((f) => f, (_) => throw StateError('unreachable'));
+      emit(AccountError(failure.message));
+      return;
+    }
+
+    final accounts = result.fold((_) => throw StateError('unreachable'), (a) => a);
+
+    // Calculate accurate multi-currency total
+    final totalResult = await getTotalBalance(
+      userId: event.userId,
+      includeInactive: !event.activeOnly,
     );
+
+    if (totalResult.isLeft()) {
+      // Safe fallback: emit loaded with 0 total
+      emit(AccountsLoaded(accounts, totalBalance: 0.0));
+      return;
+    }
+
+    final calculatedTotal = totalResult.fold((_) => 0.0, (t) => t);
+    emit(AccountsLoaded(accounts, totalBalance: calculatedTotal));
   }
 
   Future<void> _onCreateAccount(

@@ -1,13 +1,15 @@
 name: personal_finance
 description: Life OS Finance Personal - Aplicación personal de gestión financiera by MeStocker.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0-beta+1
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   
   # State Management
@@ -22,6 +24,7 @@ dependencies:
   
   # Network
   dio: ^5.4.0
+  http: ^1.2.0
   package_info_plus: ^5.0.1
   pub_semver: ^2.1.4
   url_launcher: ^6.2.1
@@ -29,7 +32,7 @@ dependencies:
   shared_preferences: ^2.2.2
   
   # Internacionalización
-  intl: ^0.19.0
+  intl: ^0.20.0
   
   # Database
   sqflite: ^2.3.0
@@ -39,6 +42,23 @@ dependencies:
   
   # Security & Storage
   file_picker: ^6.1.1
+  local_auth: ^3.0.0
+  flutter_secure_storage: ^4.2.1
+  csv: ^6.0.0
+  sqflite_common_ffi_web: ^0.4.2+3
+  
+  # UI Components
+  table_calendar: ^3.0.9
+  fl_chart: ^0.66.0
+
+  # Cryptography & Cloud
+  pointycastle: ^3.7.3
+  encrypt: ^5.0.3
+  google_sign_in: ^6.2.1
+  googleapis: ^13.1.0
+  googleapis_auth: ^1.6.0
+  extension_google_sign_in_as_googleapis_auth: ^2.0.12
+  google_fonts: ^8.0.0
 
 dev_dependencies:
   flutter_launcher_icons: "^0.13.1"
@@ -54,6 +74,7 @@ dev_dependencies:
   # Testing
   mockito: ^5.4.4
   build_runner: ^2.4.8
+  mocktail: ^1.0.3
 
 
   # Bloc Testing

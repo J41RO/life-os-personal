@@ -5,6 +5,7 @@ import '../../bloc/user/user_bloc.dart';
 import '../../bloc/user/user_event.dart';
 import '../../bloc/user/user_state.dart';
 import '../home/home_screen.dart';
+import '../../../core/constants/app_constants.dart';
 
 /// Screen for new user onboarding
 class OnboardingScreen extends StatelessWidget {
@@ -166,7 +167,48 @@ class _OnboardingViewState extends State<OnboardingView> {
                                     color: Colors.grey,
                                   ),
                         ),
-                        const SizedBox(height: 48),
+                        const SizedBox(height: 32),
+                        // Google Sign In Button
+                        ElevatedButton.icon(
+                          onPressed: isLoading
+                              ? null
+                              : () {
+                                  context
+                                      .read<UserBloc>()
+                                      .add(const SignInWithGoogleEvent());
+                                },
+                          icon: Image.asset(
+                            'assets/icon/google_logo.png',
+                            height: 24,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(Icons.login),
+                          ),
+                          label: const Text(
+                            'Continuar con Google',
+                            style: TextStyle(
+                              color: Colors.black87,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.black87,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            side: const BorderSide(color: Colors.grey),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        const Row(
+                          children: [
+                            Expanded(child: Divider()),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 16),
+                              child: Text('O crea un perfil local'),
+                            ),
+                            Expanded(child: Divider()),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
                         // Nombre completo
                         TextFormField(
                           key: const Key('onboarding_name'),
@@ -278,6 +320,20 @@ class _OnboardingViewState extends State<OnboardingView> {
                                   style: TextStyle(fontSize: 16),
                                 ),
                         ),
+                        const SizedBox(height: 48),
+                        // Version Info Footer
+                        Center(
+                          child: Text(
+                            'v${AppConstants.appVersion} • ${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')} ${DateTime.now().hour.toString().padLeft(2, '0')}:${DateTime.now().minute.toString().padLeft(2, '0')}',
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Colors.grey.shade400,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                       ],
                     ),
                   ),

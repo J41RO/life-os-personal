@@ -3,15 +3,21 @@ import '../../../../features/monitoring/domain/entities/app_status.dart';
 import '../../../../features/monitoring/domain/usecases/check_startup_status_usecase.dart';
 import 'splash_event.dart';
 import 'splash_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/services/founders_service.dart';
 import '../../../../features/monitoring/domain/usecases/register_device_usecase.dart';
 
 class SplashBloc extends Bloc<SplashEvent, SplashState> {
   final CheckStartupStatusUseCase checkStartupStatusUseCase;
   final RegisterDeviceUseCase registerDeviceUseCase;
+  final FoundersService foundersService;
+  final SharedPreferences sharedPreferences;
 
   SplashBloc({
     required this.checkStartupStatusUseCase,
     required this.registerDeviceUseCase,
+    required this.foundersService,
+    required this.sharedPreferences,
   }) : super(SplashInitial()) {
     on<AppStarted>(_onAppStarted);
   }
@@ -35,10 +41,10 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
       },
       (status) async {
         // TICKET-050: Silent Device Registration
-        // If not matched loop (mandatory), try to register/start trial
         if (status != AppUpdateStatus.mandatoryUpdate) {
           await registerDeviceUseCase();
-          // We ignore the result (Fail Open/Silent)
+          // FOUNDERS: Check & Claim Logic
+          await _checkFoundersStatus(emit);
         }
 
         switch (status) {
@@ -56,5 +62,30 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
         }
       },
     );
+  }
+
+  Future<void> _checkFoundersStatus(Emitter<SplashState> emit) async {
+    // 1. Check if we already claimed or skipped to avoid network calls every time
+    final successStored =
+        sharedPreferences.getBool('founders_success_shown') ?? false;
+    if (successStored) return;
+
+    // 2. Try to Claim
+    final deviceUuid = sharedPreferences.getString('device_uuid');
+    if (deviceUuid != null) {
+      final result = await foundersService.claimFounderSlot(deviceUuid);
+      if (result.success && result.slot != null && !result.alreadyFounder) {
+        // New Founder! Show Welcome
+        emit(SplashFoundersSuccess(result.slot!));
+
+        // Mark as shown so we don't show it again on next reboot
+        await sharedPreferences.setBool('founders_success_shown', true);
+
+        // Wait for user interaction or short delay if handled by UI
+      } else if (result.alreadyFounder) {
+        // Already a founder but maybe reinstall?
+        await sharedPreferences.setBool('founders_success_shown', true);
+      }
+    }
   }
 }

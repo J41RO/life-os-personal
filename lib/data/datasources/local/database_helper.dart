@@ -1,6 +1,10 @@
+import 'dart:async'; // StreamController
+import 'dart:io'; // File
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart'; // Add Web FFI support
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:flutter/foundation.dart'; // kIsWeb, debugPrint
 import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/exceptions.dart' as core_error;
 
@@ -33,39 +37,85 @@ class DatabaseHelper {
     return _database!;
   }
 
-  /// Ruta de base de datos para pruebas
+  /// Obtener ruta de base de datos para pruebas
   static String? _testPath;
+
+  /// Obtener la ruta absoluta del archivo de base de datos
+  Future<String> getDatabasePath() async {
+    if (_testPath != null) return _testPath!;
+
+    final appDir = await getApplicationSupportDirectory();
+    return join(
+      appDir.path,
+      AppConstants.dbFolder,
+      AppConstants.dbName,
+    );
+  }
 
   /// Establecer ruta de base de datos para pruebas
   static void setTestDatabasePath(String? path) {
     _testPath = path;
   }
 
+  // Stream for migration status updates
+  final _migrationStatusController = StreamController<String>.broadcast();
+  Stream<String> get migrationStatus => _migrationStatusController.stream;
+
   /// Inicializar la base de datos
   Future<Database> _initDatabase() async {
     try {
-      // Inicializar FFI para Windows
-      sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfi;
-
-      // Usar ruta de prueba si está definida
-      if (_testPath != null) {
-        return await openDatabase(
-          _testPath!,
-          version: AppConstants.dbVersion,
-          onConfigure: _onConfigure,
-          onCreate: _onCreate,
-          onUpgrade: _onUpgrade,
-        );
+      // Inicializar FFI solo si NO es Web (Windows/Linux/MacOS)
+      if (kIsWeb) {
+        databaseFactory = databaseFactoryFfiWeb;
+      } else {
+        sqfliteFfiInit();
+        databaseFactory = databaseFactoryFfi;
       }
 
-      // Obtener ruta para almacenar la DB
-      final appDir = await getApplicationSupportDirectory();
-      final dbPath = join(
-        appDir.path,
-        AppConstants.dbFolder,
-        AppConstants.dbName,
-      );
+      String dbPath;
+      // Usar ruta de prueba si está definida
+      if (_testPath != null) {
+        dbPath = _testPath!;
+      } else {
+        // Obtener ruta para almacenar la DB
+        if (kIsWeb) {
+          dbPath = AppConstants.dbName; // En Web usamos path relativo simple
+        } else {
+          final appDir = await getApplicationSupportDirectory();
+          dbPath = join(
+            appDir.path,
+            AppConstants.dbFolder,
+            AppConstants.dbName,
+          );
+        }
+      }
+
+      // Auto-Backup Pre-Open (Safety Check)
+      // Only on Desktop/Mobile (requieres File access)
+      if (!kIsWeb && _testPath == null) {
+        final dbFile = File(dbPath);
+        if (await dbFile.exists()) {
+          try {
+            final backupDir =
+                Directory(join(dirname(dbPath), 'backups', 'pre_migration'));
+            if (!await backupDir.exists()) {
+              await backupDir.create(recursive: true);
+            }
+            // Keep only last 2 backups
+            /* Simple rotation logic could be added here, currently just overwriting 'last'
+                   or creating timestamped ones. Let's create timestamped for safety but user 
+                   should be aware of space. For this MVP, let's keep 'safety_backup.db' 
+                   that is overwritten on every launch, ensuring we have the state BG (Before Go).
+                */
+            final backupPath = join(backupDir.path, 'safety_backup.db');
+            await dbFile.copy(backupPath);
+            debugPrint('Safety backup created at $backupPath');
+          } catch (e) {
+            debugPrint('Failed to create safety backup: $e');
+            // Non-blocking, proceed with app launch
+          }
+        }
+      }
 
       // Abrir/crear base de datos
       return await openDatabase(
@@ -98,6 +148,7 @@ class DatabaseHelper {
         birth_date TEXT NOT NULL,
         country TEXT NOT NULL,
         currency TEXT NOT NULL,
+        is_budget_alerts_enabled INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       )
@@ -133,10 +184,44 @@ class DatabaseHelper {
         color TEXT,
         parent_id INTEGER,
         is_active INTEGER NOT NULL DEFAULT 1,
+        display_order INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
         FOREIGN KEY (parent_id) REFERENCES categories(id) ON DELETE SET NULL
+      )
+    ''');
+
+    // Crear tabla payees (antes de transactions por FK)
+    await db.execute('''
+      CREATE TABLE payees(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        type TEXT,
+        icon TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+      )
+    ''');
+
+    // Crear tabla debts
+    await db.execute('''
+      CREATE TABLE debts(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        type TEXT NOT NULL,
+        amount REAL NOT NULL,
+        current_balance REAL NOT NULL,
+        interest_rate REAL,
+        due_date TEXT NOT NULL,
+        contact_name TEXT NOT NULL,
+        description TEXT,
+        is_paid INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
       )
     ''');
 
@@ -156,13 +241,41 @@ class DatabaseHelper {
         notes TEXT,
         tags TEXT,
         is_recurring INTEGER NOT NULL DEFAULT 0,
+        payee_id INTEGER,
+        is_pending INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
         FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
         FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
         FOREIGN KEY (from_account_id) REFERENCES accounts(id) ON DELETE SET NULL,
-        FOREIGN KEY (to_account_id) REFERENCES accounts(id) ON DELETE SET NULL
+        FOREIGN KEY (to_account_id) REFERENCES accounts(id) ON DELETE SET NULL,
+        FOREIGN KEY (payee_id) REFERENCES payees(id) ON DELETE SET NULL
+      )
+    ''');
+
+    // Crear tabla recurrings (NEW)
+    await db.execute('''
+      CREATE TABLE recurring_transactions(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        account_id INTEGER NOT NULL,
+        category_id INTEGER,
+        payee_id INTEGER,
+        type TEXT NOT NULL,
+        amount REAL NOT NULL,
+        description TEXT,
+        frequency TEXT NOT NULL,
+        start_date TEXT NOT NULL,
+        next_run_date TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        last_run_date TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+        FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
+        FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+        FOREIGN KEY (payee_id) REFERENCES payees(id) ON DELETE SET NULL
       )
     ''');
 
@@ -173,6 +286,7 @@ class DatabaseHelper {
         user_id INTEGER NOT NULL,
         category_id INTEGER NOT NULL,
         amount REAL NOT NULL,
+        rollover_amount REAL NOT NULL DEFAULT 0.0,
         month INTEGER NOT NULL,
         year INTEGER NOT NULL,
         created_at TEXT NOT NULL,
@@ -182,31 +296,288 @@ class DatabaseHelper {
         UNIQUE(user_id, category_id, month, year)
       )
     ''');
+
+    // Crear tabla exchange_rates
+    await db.execute('''
+      CREATE TABLE exchange_rates(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        from_currency TEXT NOT NULL,
+        to_currency TEXT NOT NULL,
+        rate REAL NOT NULL,
+        date TEXT NOT NULL,
+        is_manual INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        UNIQUE(from_currency, to_currency, date)
+      )
+    ''');
+
+    // Crear tabla de logs de migración (System Table)
+    await db.execute('''
+      CREATE TABLE _migration_logs(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        from_version INTEGER NOT NULL,
+        to_version INTEGER NOT NULL,
+        status TEXT NOT NULL, -- 'SUCCESS', 'FIALED'
+        error_message TEXT,
+        executed_at TEXT NOT NULL
+      )
+    ''');
+
+    // Log initial creation
+    await db.insert('_migration_logs', {
+      'from_version': 0,
+      'to_version': version,
+      'status': 'SUCCESS',
+      'executed_at': DateTime.now().toIso8601String(),
+    });
   }
 
   /// Actualizar schema cuando cambia la versión
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Sistema de migrations incrementales
-    if (oldVersion < 7) {
-      // Recrear tabla budgets para asegurar que tenga las columnas correctas (year, month)
-      // Dado que es una feature nueva, podemos recrearla sin migrar datos complejos por ahora
-      await db.execute('DROP TABLE IF EXISTS budgets');
+    // Notify start
+    _migrationStatusController
+        .add('Iniciando actualización... v$oldVersion -> v$newVersion');
+    debugPrint('Database Upgrade: v$oldVersion -> v$newVersion');
+
+    // Log start (if table exists, might not exist if coming from very old version, but we create it in onCreate for new users.
+    // Older users won't have it until we create it here if needed?
+    // Actually, we should check if _migration_logs exists and create it if not, for existing users.)
+    // For simplicity, let's try to create it first if not exists.
+    try {
       await db.execute('''
-        CREATE TABLE budgets(
+        CREATE TABLE IF NOT EXISTS _migration_logs(
           id INTEGER PRIMARY KEY AUTOINCREMENT,
-          user_id INTEGER NOT NULL,
-          category_id INTEGER NOT NULL,
-          amount REAL NOT NULL,
-          month INTEGER NOT NULL,
-          year INTEGER NOT NULL,
-          created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL,
-          FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-          FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE CASCADE,
-          UNIQUE(user_id, category_id, month, year)
+          from_version INTEGER NOT NULL,
+          to_version INTEGER NOT NULL,
+          status TEXT NOT NULL,
+          error_message TEXT,
+          executed_at TEXT NOT NULL
         )
       ''');
+    } catch (_) {}
+
+    final upgradeStartTime = DateTime.now();
+
+    try {
+      // Sistema de migrations incrementales
+      if (oldVersion < 7) {
+        _migrationStatusController.add('Optimizando tabla de presupuestos...');
+        // Recrear tabla budgets para asegurar que tenga las columnas correctas (year, month)
+        // Dado que es una feature nueva, podemos recrearla sin migrar datos complejos por ahora
+        await db.execute('DROP TABLE IF EXISTS budgets');
+        await db.execute('''
+            CREATE TABLE budgets(
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              user_id INTEGER NOT NULL,
+              category_id INTEGER NOT NULL,
+              amount REAL NOT NULL,
+              rollover_amount REAL NOT NULL DEFAULT 0.0,
+              month INTEGER NOT NULL,
+              year INTEGER NOT NULL,
+              created_at TEXT NOT NULL,
+              updated_at TEXT NOT NULL,
+              FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+              FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE CASCADE,
+              UNIQUE(user_id, category_id, month, year)
+            )
+          ''');
+      }
+
+      if (oldVersion < 8) {
+        _migrationStatusController
+            .add('Añadiendo soporte de tasas de cambio...');
+        // Create exchange_rates table
+        await db.execute('''
+            CREATE TABLE exchange_rates(
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              from_currency TEXT NOT NULL,
+              to_currency TEXT NOT NULL,
+              rate REAL NOT NULL,
+              date TEXT NOT NULL,
+              created_at TEXT NOT NULL,
+              UNIQUE(from_currency, to_currency, date)
+            )
+          ''');
+      }
+
+      if (oldVersion < 9) {
+        // Add is_manual column to exchange_rates (default 0)
+        try {
+          await db.execute(
+              'ALTER TABLE exchange_rates ADD COLUMN is_manual INTEGER NOT NULL DEFAULT 0');
+        } catch (e) {
+          // Ignore if already exists (dev safety)
+        }
+      }
+
+      if (oldVersion < 10) {
+        _migrationStatusController.add('Configurando beneficiarios...');
+        // Create payees table
+        await db.execute('''
+            CREATE TABLE payees(
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              user_id INTEGER NOT NULL,
+              name TEXT NOT NULL,
+              type TEXT,
+              created_at TEXT NOT NULL,
+              updated_at TEXT NOT NULL,
+              FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+            )
+          ''');
+
+        // Add payee_id to transactions
+        try {
+          await db
+              .execute('ALTER TABLE transactions ADD COLUMN payee_id INTEGER');
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      if (oldVersion < 11) {
+        // Add is_pending to transactions
+        try {
+          await db.execute(
+              'ALTER TABLE transactions ADD COLUMN is_pending INTEGER NOT NULL DEFAULT 0');
+        } catch (e) {
+          // Ignore if already exists
+        }
+      }
+
+      if (oldVersion < 12) {
+        // Add display_order to categories
+        try {
+          await db.execute(
+              'ALTER TABLE categories ADD COLUMN display_order INTEGER NOT NULL DEFAULT 0');
+        } catch (e) {
+          // Ignore if already exists
+        }
+      }
+
+      if (oldVersion < 13) {
+        // Add is_budget_alerts_enabled to users
+        try {
+          await db.execute(
+              'ALTER TABLE users ADD COLUMN is_budget_alerts_enabled INTEGER NOT NULL DEFAULT 1');
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      if (oldVersion < 14) {
+        // Add rollover_amount to budgets
+        try {
+          await db.execute(
+              'ALTER TABLE budgets ADD COLUMN rollover_amount REAL NOT NULL DEFAULT 0.0');
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      if (oldVersion < 15) {
+        // Add icon to payees
+        try {
+          await db.execute('ALTER TABLE payees ADD COLUMN icon TEXT');
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      if (oldVersion < 16) {
+        _migrationStatusController.add('Migrando módulo de deudas...');
+        // Add debts table
+        try {
+          await db.execute('''
+              CREATE TABLE debts(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                type TEXT NOT NULL,
+                amount REAL NOT NULL,
+                current_balance REAL NOT NULL,
+                interest_rate REAL,
+                due_date TEXT NOT NULL,
+                contact_name TEXT NOT NULL,
+                description TEXT,
+                is_paid INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+              )
+            ''');
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      if (oldVersion < 17) {
+        _migrationStatusController.add('Activar transacciones recurrentes...');
+        // Add recurring_transactions table
+        try {
+          await db.execute('''
+              CREATE TABLE recurring_transactions(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                account_id INTEGER NOT NULL,
+                category_id INTEGER,
+                payee_id INTEGER,
+                type TEXT NOT NULL,
+                amount REAL NOT NULL,
+                description TEXT,
+                frequency TEXT NOT NULL,
+                start_date TEXT NOT NULL,
+                next_run_date TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                last_run_date TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+                FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
+                FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+                FOREIGN KEY (payee_id) REFERENCES payees(id) ON DELETE SET NULL
+              )
+            ''');
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      // Log SUCCESS
+      await db.insert('_migration_logs', {
+        'from_version': oldVersion,
+        'to_version': newVersion,
+        'status': 'SUCCESS',
+        'executed_at': DateTime.now().toIso8601String(),
+      });
+
+      _migrationStatusController.add(''); // Clear status
+    } catch (e) {
+      // Log FAILURE
+      await db.insert('_migration_logs', {
+        'from_version': oldVersion,
+        'to_version': newVersion,
+        'status': 'FAILED',
+        'error_message': e.toString(),
+        'executed_at': DateTime.now().toIso8601String(),
+      });
+      _migrationStatusController.add('Error en migración: $e');
+      rethrow;
     }
+  }
+
+  /// Borrar todos los datos (Factory Reset)
+  Future<void> deleteAllData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      // Orden importante por Foreign Keys
+      await txn.delete('transactions');
+      await txn.delete('budgets');
+      await txn.delete('accounts');
+      await txn.delete('categories');
+      // No borramos 'users' para mantener la sesión/configuración básica si se desea
+      // O si es factory reset total, también users.
+      // En este caso, el requerimiento es borrar transacciones, cuentas, configs...
+      await txn.delete('users');
+    });
   }
 
   /// Cerrar la base de datos

@@ -32,7 +32,7 @@ class OptionalUpdateDialog extends StatelessWidget {
         ),
         FilledButton(
           onPressed: () async {
-            final Uri url = Uri.parse('https://mestocker.com/downloads');
+            final Uri url = Uri.parse('https://mestocker-web.vercel.app');
             if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
               debugPrint('Could not launch $url');
             }

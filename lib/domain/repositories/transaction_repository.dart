@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import '../../core/errors/failures.dart';
 import '../entities/transaction_entity.dart';
+import '../entities/sort_option.dart';
 
 /// Repository interface para operaciones de Transacción
 abstract class TransactionRepository {
@@ -45,11 +46,42 @@ abstract class TransactionRepository {
   Future<Either<Failure, List<TransactionEntity>>> getTransactionsByDateRange(
     int userId,
     DateTime startDate,
-    DateTime endDate,
-  );
+    DateTime endDate, {
+    SortOption sortOption = SortOption.dateDesc,
+  });
 
   /// Obtiene transacciones recurrentes de un usuario
   Future<Either<Failure, List<TransactionEntity>>> getRecurringTransactions(
     int userId,
   );
+
+  /// Obtiene la tasa de cambio actual entre dos monedas
+  Future<Either<Failure, double>> getExchangeRate({
+    required String from,
+    required String to,
+  });
+
+  /// Busca transacciones por consulta (descripción o notas)
+  Future<Either<Failure, List<TransactionEntity>>> searchTransactions(
+    int userId,
+    String query,
+  );
+
+  /// Guarda una tasa de cambio manual
+  Future<Either<Failure, void>> saveExchangeRate({
+    required String fromCurrency,
+    required String toCurrency,
+    required double rate,
+    required DateTime date,
+  });
+
+  /// Obtiene el historial de tasas de cambio
+  Future<Either<Failure, List<Map<String, dynamic>>>> getExchangeRatesHistory();
+
+  /// Obtiene la tasa de cambio para una fecha específica
+  Future<Either<Failure, double?>> getExchangeRateForDate({
+    required String from,
+    required String to,
+    required DateTime date,
+  });
 }

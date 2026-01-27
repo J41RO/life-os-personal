@@ -36,7 +36,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    app.main();
+    app.main([]);
     await tester.pumpAndSettle();
 
     // 1. Onboarding Flow

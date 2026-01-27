@@ -39,13 +39,18 @@ class DeviceRepositoryImpl implements DeviceRepository {
       // 2. Get App Metadata
       final packageInfo = await PackageInfo.fromPlatform();
       final appVersion = packageInfo.version;
-      final platform = Platform.isAndroid
-          ? 'android'
-          : Platform.isIOS
-              ? 'ios'
-              : Platform.isWindows
-                  ? 'windows'
-                  : 'unknown';
+      String platform;
+      if (kIsWeb) {
+        platform = 'web';
+      } else {
+        platform = Platform.isAndroid
+            ? 'android'
+            : Platform.isIOS
+                ? 'ios'
+                : Platform.isWindows
+                    ? 'windows'
+                    : 'unknown';
+      }
 
       // 3. Call API
       final response = await dio.post(
