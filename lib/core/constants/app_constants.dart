@@ -12,7 +12,7 @@ class AppConstants {
   static const String dbName = 'personal_finance.db';
 
   /// Versión de la base de datos
-  static const int dbVersion = 17;
+  static const int dbVersion = 21;
 
   /// Carpeta donde se almacenan las bases de datos
   static const String dbFolder = 'databases';

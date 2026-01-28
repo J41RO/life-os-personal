@@ -1,96 +1,119 @@
+import 'dart:convert';
+import 'dart:math';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:encrypt/encrypt.dart' as encrypt;
-
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:encrypt/encrypt.dart' as encrypt_lib;
+import 'package:crypto/crypto.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:pointycastle/export.dart';
 
 class EncryptionService {
-  EncryptionService();
+  final FlutterSecureStorage _secureStorage;
+  static const _keyStorageKey = 'aes_master_key';
 
-  /// Derives a 32-byte key from a password using PBKDF2 with HMAC-SHA256.
-  Uint8List _deriveKey(String password, Uint8List salt) {
-    // PBKDF2 with HMAC-SHA256, 10000 iterations, 32 bytes output (256 bits)
-    final params = Pbkdf2Parameters(salt, 10000, 32);
-    final kdf = PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))..init(params);
-    return kdf.process(Uint8List.fromList(password.codeUnits));
-  }
+  encrypt_lib.Key? _key;
 
-  /// Generates a secure random salt of length [length].
-  Uint8List _generateRandomBytes(int length) {
-    final random = encrypt.SecureRandom(length);
-    return random.bytes;
-  }
+  EncryptionService(this._secureStorage);
 
-  /// Encrypts a file using AES-256 and a password-derived key.
-  /// Format: SALT (16) || IV (16) || Encrypted Content
-  Future<File> encryptFile(File file, String password) async {
-    // 1. Generate Salt (16 bytes) & IV (16 bytes)
-    final salt = _generateRandomBytes(16);
-    final iv = encrypt.IV.fromSecureRandom(16);
+  Future<void> init() async {
+    String? encodedKey = await _secureStorage.read(key: _keyStorageKey);
 
-    // 2. Derive Key
-    final keyBytes = _deriveKey(password, salt);
-    final key = encrypt.Key(keyBytes);
-
-    // 3. Encrypt
-    final encrypter = encrypt.Encrypter(encrypt.AES(key));
-    final fileBytes = await file.readAsBytes();
-    final encrypted = encrypter.encryptBytes(fileBytes, iv: iv);
-
-    // 4. Save (Salt + IV + Data)
-    final dir = await getTemporaryDirectory();
-    final encryptedFile = File('${dir.path}/${file.uri.pathSegments.last}.aes');
-
-    final combined = [
-      ...salt,
-      ...iv.bytes,
-      ...encrypted.bytes,
-    ];
-
-    await encryptedFile.writeAsBytes(combined);
-    return encryptedFile;
-  }
-
-  /// Decrypts an .aes file using the provided password.
-  /// Expects format: SALT (16) || IV (16) || Encrypted Content
-  Future<File> decryptFile(File encryptedFile, String password) async {
-    final fileBytes = await encryptedFile.readAsBytes();
-
-    if (fileBytes.length < 32) {
-      throw Exception('Invalid file format: too short');
+    if (encodedKey == null) {
+      final keyBytes =
+          List<int>.generate(32, (i) => Random.secure().nextInt(256));
+      encodedKey = base64Url.encode(keyBytes);
+      await _secureStorage.write(key: _keyStorageKey, value: encodedKey);
     }
 
-    // 1. Extract Salt & IV
-    final salt = fileBytes.sublist(0, 16);
-    final ivBytes = fileBytes.sublist(16, 32);
-    final iv = encrypt.IV(ivBytes);
+    _key = encrypt_lib.Key.fromBase64(encodedKey);
+  }
 
-    // 2. Derive Key (same password + extracted salt = same key)
-    final keyBytes = _deriveKey(password, salt);
-    final key = encrypt.Key(keyBytes);
+  // --- String Encryption (Master Key) ---
 
-    // 3. Decrypt
-    final encrypter = encrypt.Encrypter(encrypt.AES(key));
-    final encryptedData = fileBytes.sublist(32);
+  String encrypt(String plainText) {
+    if (_key == null) throw Exception('EncryptionService not initialized');
+
+    final iv = encrypt_lib.IV.fromLength(16);
+    final encrypter = encrypt_lib.Encrypter(encrypt_lib.AES(_key!));
+
+    final encrypted = encrypter.encrypt(plainText, iv: iv);
+    return '${iv.base64}:${encrypted.base64}';
+  }
+
+  String decrypt(String encryptedFull) {
+    if (_key == null) throw Exception('EncryptionService not initialized');
 
     try {
-      final decryptedBytes = encrypter.decryptBytes(
-        encrypt.Encrypted(encryptedData),
-        iv: iv,
-      );
+      final parts = encryptedFull.split(':');
+      if (parts.length != 2) throw Exception('Invalid encrypted format');
 
-      // 4. Save
-      final dir = await getTemporaryDirectory();
-      // Remove .aes extension
-      final originalName =
-          encryptedFile.uri.pathSegments.last.replaceAll('.aes', '');
-      final decryptedFile = File('${dir.path}/$originalName');
+      final iv = encrypt_lib.IV.fromBase64(parts[0]);
+      final encrypted = encrypt_lib.Encrypted.fromBase64(parts[1]);
 
-      await decryptedFile.writeAsBytes(decryptedBytes);
-      return decryptedFile;
+      final encrypter = encrypt_lib.Encrypter(encrypt_lib.AES(_key!));
+      return encrypter.decrypt(encrypted, iv: iv);
     } catch (e) {
-      throw Exception('Decryption failed: Invalid password or corrupted file.');
+      throw Exception('Decryption failed: $e');
     }
+  }
+
+  // --- File Encryption (Password Based) ---
+
+  Future<File> encryptFile(File file, String password) async {
+    final bytes = await file.readAsBytes();
+    final iv = encrypt_lib.IV.fromLength(16);
+    final salt = List<int>.generate(16, (i) => Random.secure().nextInt(256));
+
+    // Key Derivation: SHA256(Pass + Salt)
+    final key = _deriveKey(password, salt);
+    final encrypter = encrypt_lib.Encrypter(encrypt_lib.AES(key));
+
+    final encrypted = encrypter.encryptBytes(bytes, iv: iv);
+
+    final tempDir = await getTemporaryDirectory();
+    final outFile = File('${tempDir.path}/${file.uri.pathSegments.last}.aes');
+
+    // Format: Salt(16) + IV(16) + Bytes
+    final allBytes = [...salt, ...iv.bytes, ...encrypted.bytes];
+    await outFile.writeAsBytes(Uint8List.fromList(allBytes));
+    return outFile;
+  }
+
+  Future<File> decryptFile(File file, String password) async {
+    final allBytes = await file.readAsBytes();
+
+    if (allBytes.length < 32) {
+      throw Exception('Invalid encrypted file format (too short)');
+    }
+
+    // Extract Salt (first 16)
+    final salt = allBytes.sublist(0, 16);
+    // Extract IV (next 16)
+    final ivBytes = allBytes.sublist(16, 32);
+    final iv = encrypt_lib.IV(Uint8List.fromList(ivBytes));
+    // Extract Cipher
+    final encryptedBytes = allBytes.sublist(32);
+
+    final key = _deriveKey(password, salt);
+    final encrypter = encrypt_lib.Encrypter(encrypt_lib.AES(key));
+
+    final decryptedBytes = encrypter
+        .decryptBytes(encrypt_lib.Encrypted(Uint8List.fromList(encryptedBytes)), iv: iv);
+
+    final tempDir = await getTemporaryDirectory();
+    final fileName = file.uri.pathSegments.last.endsWith('.aes')
+        ? file.uri.pathSegments.last.replaceAll('.aes', '')
+        : '${file.uri.pathSegments.last}.decrypted';
+
+    final outFile = File('${tempDir.path}/$fileName');
+
+    await outFile.writeAsBytes(decryptedBytes);
+    return outFile;
+  }
+
+  encrypt_lib.Key _deriveKey(String password, List<int> salt) {
+    // Simple KDF: SHA256(password + salt)
+    final digest = sha256.convert(utf8.encode(password) + salt);
+    return encrypt_lib.Key(Uint8List.fromList(digest.bytes));
   }
 }

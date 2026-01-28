@@ -145,9 +145,12 @@ class DatabaseHelper {
       CREATE TABLE users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         full_name TEXT NOT NULL,
+        email TEXT,
         birth_date TEXT NOT NULL,
         country TEXT NOT NULL,
         currency TEXT NOT NULL,
+        google_id TEXT UNIQUE,
+        profile_picture_url TEXT,
         is_budget_alerts_enabled INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
@@ -339,25 +342,6 @@ class DatabaseHelper {
         .add('Iniciando actualización... v$oldVersion -> v$newVersion');
     debugPrint('Database Upgrade: v$oldVersion -> v$newVersion');
 
-    // Log start (if table exists, might not exist if coming from very old version, but we create it in onCreate for new users.
-    // Older users won't have it until we create it here if needed?
-    // Actually, we should check if _migration_logs exists and create it if not, for existing users.)
-    // For simplicity, let's try to create it first if not exists.
-    try {
-      await db.execute('''
-        CREATE TABLE IF NOT EXISTS _migration_logs(
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          from_version INTEGER NOT NULL,
-          to_version INTEGER NOT NULL,
-          status TEXT NOT NULL,
-          error_message TEXT,
-          executed_at TEXT NOT NULL
-        )
-      ''');
-    } catch (_) {}
-
-    final upgradeStartTime = DateTime.now();
-
     try {
       // Sistema de migrations incrementales
       if (oldVersion < 7) {
@@ -541,6 +525,81 @@ class DatabaseHelper {
         }
       }
 
+      if (oldVersion < 18) {
+        _migrationStatusController
+            .add('Agregando soporte para Google Sign-In...');
+        // Add Google authentication fields to users table
+        try {
+          await db.execute('ALTER TABLE users ADD COLUMN email TEXT');
+        } catch (e) {
+          // Ignore if already exists
+        }
+        try {
+          await db
+              .execute('ALTER TABLE users ADD COLUMN google_id TEXT UNIQUE');
+        } catch (e) {
+          // Ignore if already exists
+        }
+        try {
+          await db
+              .execute('ALTER TABLE users ADD COLUMN profile_picture_url TEXT');
+        } catch (e) {
+          // Ignore if already exists
+        }
+      }
+
+      if (oldVersion < 19) {
+        _migrationStatusController.add('Reparando schema de usuarios...');
+        // Emergency Fix: Re-attempt adding Google auth columns if they are missing
+        try {
+          await db.execute('ALTER TABLE users ADD COLUMN email TEXT');
+        } catch (e) {
+          // Ignore
+        }
+        try {
+          await db
+              .execute('ALTER TABLE users ADD COLUMN google_id TEXT UNIQUE');
+        } catch (e) {
+          // Ignore
+        }
+        try {
+          await db
+              .execute('ALTER TABLE users ADD COLUMN profile_picture_url TEXT');
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      if (oldVersion < 21) {
+        _migrationStatusController.add('Reparando estructura de base de datos (v21)...');
+        
+        // Helper para verificar columnas
+        bool columnExists(List<Map<String, dynamic>> columns, String columnName) {
+          return columns.any((c) => c['name'] == columnName);
+        }
+
+        final columns = await db.rawQuery('PRAGMA table_info(users)');
+        
+        if (!columnExists(columns, 'email')) {
+          try {
+            await db.execute('ALTER TABLE users ADD COLUMN email TEXT');
+          } catch (e) { debugPrint('Error adding email: $e'); }
+        }
+
+        if (!columnExists(columns, 'google_id')) {
+          try {
+            await db.execute('ALTER TABLE users ADD COLUMN google_id TEXT');
+            await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id)');
+          } catch (e) { debugPrint('Error adding google_id: $e'); }
+        }
+
+        if (!columnExists(columns, 'profile_picture_url')) {
+          try {
+            await db.execute('ALTER TABLE users ADD COLUMN profile_picture_url TEXT');
+          } catch (e) { debugPrint('Error adding profile_picture_url: $e'); }
+        }
+      }
+
       // Log SUCCESS
       await db.insert('_migration_logs', {
         'from_version': oldVersion,
@@ -562,6 +621,29 @@ class DatabaseHelper {
       _migrationStatusController.add('Error en migración: $e');
       rethrow;
     }
+  }
+
+  /// Insert a new user into the database
+  /// Returns the user ID of the inserted user
+  Future<int> insertUser(Map<String, dynamic> userData) async {
+    final db = await database;
+    final now = DateTime.now().toIso8601String();
+
+    // Ensure required fields with defaults
+    final userMap = {
+      'full_name': userData['full_name'] ?? '',
+      'email': userData['email'],
+      'birth_date': userData['birth_date'] ?? now,
+      'country': userData['country'] ?? 'Unknown',
+      'currency': userData['base_currency'] ?? 'USD',
+      'google_id': userData['google_id'],
+      'profile_picture_url': userData['profile_picture_url'],
+      'is_budget_alerts_enabled': userData['is_budget_alerts_enabled'] ?? 1,
+      'created_at': now,
+      'updated_at': now,
+    };
+
+    return await db.insert('users', userMap);
   }
 
   /// Borrar todos los datos (Factory Reset)

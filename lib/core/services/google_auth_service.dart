@@ -7,16 +7,18 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 class GoogleAuthService {
-  static const _clientId =
-      '122286459611-jpj6uagb01dcajucie6e61d1vbtrupic.apps.googleusercontent.com';
+  static String get _clientId => dotenv.env['GOOGLE_CLIENT_ID'] ?? '';
+  static String get _clientSecret => dotenv.env['GOOGLE_CLIENT_SECRET'] ?? '';
 
   static final _googleSignIn = GoogleSignIn(
     clientId: _clientId,
     scopes: [
       'email',
       'profile',
-      // 'https://www.googleapis.com/auth/drive.file', // Para backup futuro
+      'https://www.googleapis.com/auth/drive.file', // For automatic backup
     ],
   );
 
@@ -43,7 +45,11 @@ class GoogleAuthService {
   Future<GoogleSignInAccount?> _signInDesktop() async {
     try {
       // final clientId = ClientId(_clientId);
-      final scopes = ['email', 'profile'];
+      final scopes = [
+        'email',
+        'profile',
+        'https://www.googleapis.com/auth/drive.file',
+      ];
 
       // 1. Iniciar servidor local efímero
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -117,6 +123,7 @@ class GoogleAuthService {
         body: {
           'code': code,
           'client_id': _clientId,
+          'client_secret': _clientSecret, // Required for confidential clients
           'redirect_uri': redirectUri, // Debe coincidir EXACTAMENTE
           'grant_type': 'authorization_code',
         },

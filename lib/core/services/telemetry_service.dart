@@ -62,7 +62,9 @@ class TelemetryService {
       };
 
       // Fire and forget
-      _dio.post('${ApiConfig.telemetryUrl}/session', data: payload).catchError((_) {});
+      _dio
+          .post('${ApiConfig.telemetryUrl}/session', data: payload)
+          .then((_) {}, onError: (_) {});
       debugPrint('[Telemetry] Session tracked: ${jsonEncode(payload)}');
     } catch (e) {
       debugPrint('[Telemetry] Failed to track session: $e');
@@ -87,7 +89,9 @@ class TelemetryService {
         'stack_trace': sanitizedStack,
       };
 
-      _dio.post('${ApiConfig.telemetryUrl}/error', data: payload).catchError((_) {});
+      _dio
+          .post('${ApiConfig.telemetryUrl}/error', data: payload)
+          .then((_) {}, onError: (_) {});
       debugPrint('[Telemetry] Error tracked: ${payload['message']}');
     } catch (e) {
       debugPrint('[Telemetry] Failed to track error: $e');

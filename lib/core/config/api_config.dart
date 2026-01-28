@@ -1,6 +1,5 @@
 class ApiConfig {
-  static const String baseUrl =
-      'http://localhost:3001'; // TODO: Change back to https://api.mestocker.com for prod
+  static const String baseUrl = 'https://api.mestocker.com';
   static const String apiVersion = 'v1';
 
   static String get foundersStatusUrl =>

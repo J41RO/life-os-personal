@@ -6,26 +6,47 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'dart:io' show Platform, File, exit, Directory;
 import 'core/di/injection_container.dart' as di;
-// import 'package:file_picker/file_picker.dart'; // Removed
+import 'package:file_picker/file_picker.dart';
 import 'core/services/auto_backup_service.dart';
 import 'core/services/telemetry_service.dart';
+import 'presentation/bloc/backup/backup_bloc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'features/update/presentation/bloc/update_bloc.dart';
 import 'presentation/screens/splash/splash_screen.dart';
 import 'presentation/screens/home/home_screen.dart';
 import 'presentation/screens/settings/settings_screen.dart';
+import 'presentation/screens/onboarding/welcome_screen.dart';
+import 'presentation/screens/onboarding/complete_profile_screen.dart';
+import 'presentation/screens/onboarding/currency_selection_screen.dart';
+import 'presentation/screens/onboarding/pin_creation_screen.dart';
+
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'core/security/session_timeout_manager.dart';
+import 'presentation/screens/security/lock_screen.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main(List<String> args) async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
 
+    // Load environment variables (Secrets)
+    await dotenv.load(fileName: ".env");
+
     // Check for emergency backup mode (used by uninstaller)
     if (args.contains('--backup-emergency')) {
+      runApp(const MaterialApp(
+        home: Scaffold(
+          body: Center(child: Text('Realizando copia de seguridad...')),
+        ),
+      ));
+
+      await Future.delayed(const Duration(milliseconds: 500));
       await _runEmergencyBackup();
       exit(0);
     }
 
-    // Initialize SQLite FFI for desktop
+    // Initialize SQLite FFI for desktop (Normal Mode)
     if (!kIsWeb &&
         (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       sqfliteFfiInit();
@@ -57,14 +78,8 @@ void main(List<String> args) async {
 }
 
 /// Runs a backup before uninstallation
-/// 1. Tries Cloud Backup if Configured
-/// 2. Fallbacks to Manual File Save
-/// Runs a backup before uninstallation
-/// 1. Tries Cloud Backup if Configured
-/// 2. Fallbacks to Manual File Save
 Future<void> _runEmergencyBackup() async {
   try {
-    // Basic init needed for Services in CLI mode
     if (!kIsWeb &&
         (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       sqfliteFfiInit();
@@ -73,34 +88,15 @@ Future<void> _runEmergencyBackup() async {
     await di.init();
 
     final prefs = di.sl<SharedPreferences>();
-    final userId = prefs.getInt('current_user_id');
     final hasCloud = prefs.getString('google_auth_token') != null ||
         prefs.containsKey('google_auth_data');
 
     debugPrint('Starting Emergency Backup...');
 
-    bool cloudSuccess = false;
-    if (hasCloud && userId != null) {
-      debugPrint('Attempting Cloud Backup to Google Drive...');
-      try {
-        await di.sl<AutoBackupService>().performBackup(userId);
-        debugPrint('Cloud Backup Successful!');
-        cloudSuccess = true;
-      } catch (e) {
-        debugPrint('Cloud Backup Failed: $e. Falling back to local...');
-      }
+    if (hasCloud) {
+      debugPrint('Cloud connection detected, checking status...');
+      di.sl<BackupBloc>().add(CheckBackupStatusEvent());
     }
-
-    if (cloudSuccess) {
-      debugPrint(
-          'Skipping local backup as cloud was successful (optional optimization).');
-      // But user wanted "safe in pc" too? "guardando solamente la .bd... en su cuenta google drive/ si quiere"
-      // Let's do BOTH for safety in uninstaller.
-    }
-
-    // Always attempt local backup if cloud failed or just as safety
-    // For uninstaller, we can't easily show UI (FilePicker might fail if no window).
-    // Better strategy for Uninstaller: Copy to Documents/LifeOS_Backups automatically.
 
     try {
       final dbPath = await di.sl<AutoBackupService>().getDatabasePath();
@@ -111,20 +107,36 @@ Future<void> _runEmergencyBackup() async {
         final dateStr =
             '${now.year}${now.month}${now.day}_${now.hour}${now.minute}';
 
-        // Define safe backup dir
-        final docsDir = Platform.environment['USERPROFILE']; // Windows specific
-        final backupDir = Directory('$docsDir\\Documents\\LifeOS_Backups');
-        if (!await backupDir.exists()) {
-          await backupDir.create(recursive: true);
+        String? selectedDirectory;
+
+        try {
+          debugPrint('Opening Directory Picker...');
+          selectedDirectory = await FilePicker.platform.getDirectoryPath(
+            dialogTitle:
+                'Selecciona dónde GUARDAR tu copia de seguridad (Antes de desinstalar)',
+            lockParentWindow: true,
+          );
+        } catch (e) {
+          debugPrint('File Picker Failed: $e');
+        }
+
+        final docsDir = Platform.environment['USERPROFILE'];
+        final defaultBackupDir =
+            Directory('$docsDir\\Documents\\LifeOS_Backups');
+
+        final targetDir = selectedDirectory != null
+            ? Directory(selectedDirectory)
+            : defaultBackupDir;
+
+        if (!await targetDir.exists()) {
+          await targetDir.create(recursive: true);
         }
 
         final backupFile =
-            File('${backupDir.path}\\LifeOS_Backup_Emergency_$dateStr.db');
+            File('${targetDir.path}\\LifeOS_Backup_Emergency_$dateStr.db');
+
         await dbFile.copy(backupFile.path);
         debugPrint('Local Emergency Backup Saved to: ${backupFile.path}');
-
-        // If we are running in UI mode (which we might be if we show a dialog), we could tell user.
-        // But for uninstaller -> silent is better or simple console log.
       }
     } catch (e) {
       debugPrint('Local File Backup Failed: $e');
@@ -136,10 +148,8 @@ Future<void> _runEmergencyBackup() async {
 
 /// Main application widget
 class MyApp extends StatefulWidget {
-  /// Constructor
   const MyApp({super.key});
 
-  /// Helper to change theme from anywhere
   static void changeTheme(BuildContext context, ThemeMode themeMode) {
     final state = context.findAncestorStateOfType<_MyAppState>();
     state?.changeTheme(themeMode);
@@ -167,9 +177,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Mobile: paused or detached.
-    // Desktop: Some OS trigger this, others don't easily allow hook.
-    // Detached is usually end of life.
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       _triggerAutoBackup();
@@ -178,16 +185,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   Future<void> _triggerAutoBackup() async {
     try {
-      // Need user ID to encrypt. Ideally performBackup should handle 'current user' logic.
-      // But AutoBackupService is low level.
-      // We can get current user ID from SharedPreferences or UserBloc if available.
-      // For now, let's assume we read from SharedPrefs where we might have stored 'last_user_id'
-      // Or we inject UserBloc. But UserBloc is Bloc.
-      // Let's modify AutoBackupService to not need UserID argument IF it can find it?
-      // Or reading from SharedPrefs.
       final prefs = di.sl<SharedPreferences>();
-      final userId =
-          prefs.getInt('current_user_id'); // Assuming we store this on login
+      final userId = prefs.getInt('current_user_id');
       if (userId != null) {
         await di.sl<AutoBackupService>().performBackup(userId);
       }
@@ -230,6 +229,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         ),
       ],
       child: MaterialApp(
+        navigatorKey: navigatorKey,
         title: 'MisFinanzas Personal',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
@@ -247,11 +247,23 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           useMaterial3: true,
         ),
         themeMode: _themeMode,
+        builder: (context, child) {
+          return SessionTimeoutManager(
+            navigatorKey: navigatorKey,
+            timeout: const Duration(minutes: 5),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
         home: const SplashScreen(),
         routes: {
           '/home': (context) => const HomeScreen(),
           '/settings': (context) => const SettingsScreen(),
-          // Add other routes here if needed
+          '/welcome': (context) => const WelcomeScreen(),
+          '/complete-profile': (context) => const CompleteProfileScreen(),
+          '/currency-selection': (context) => const CurrencySelectionScreen(),
+          '/pin-creation': (context) => const PINCreationScreen(),
+          '/lock-verify': (context) =>
+              const LockScreen(mode: LockScreenMode.verify),
         },
       ),
     );

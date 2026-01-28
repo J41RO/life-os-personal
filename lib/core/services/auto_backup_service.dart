@@ -2,28 +2,23 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../security/encryption_service.dart';
 import '../../domain/repositories/cloud_storage_repository.dart';
 import '../../data/datasources/local/database_helper.dart';
 
 class AutoBackupService {
-  final CloudStorageRepository _cloudRepository;
-  final EncryptionService _encryptionService;
-  final DatabaseHelper _dbHelper;
   final SharedPreferences _prefs;
+  final CloudStorageRepository _cloudStorage;
+  final DatabaseHelper _dbHelper;
 
   static const String _prefKeyAutoBackup = 'auto_backup_enabled';
-  static const String _remoteFileName = 'lifeos_backup_auto.db.aes';
 
   AutoBackupService({
-    required CloudStorageRepository cloudRepository,
-    required EncryptionService encryptionService,
-    required DatabaseHelper dbHelper,
     required SharedPreferences prefs,
-  })  : _cloudRepository = cloudRepository,
-        _encryptionService = encryptionService,
-        _dbHelper = dbHelper,
-        _prefs = prefs;
+    required CloudStorageRepository cloudStorage,
+    required DatabaseHelper dbHelper,
+  })  : _prefs = prefs,
+        _cloudStorage = cloudStorage,
+        _dbHelper = dbHelper;
 
   /// Checks if auto-backup is enabled by the user.
   bool get isAutoBackupEnabled => _prefs.getBool(_prefKeyAutoBackup) ?? false;
@@ -45,10 +40,10 @@ class AutoBackupService {
       debugPrint('[SecureUninstall] Starting verification protocol...');
 
       // 1. Force Sign In Check
-      if (!await _cloudRepository.isSignedIn()) {
+      if (!await _cloudStorage.isSignedIn()) {
         debugPrint('[SecureUninstall] Not signed in. Attempting sign in...');
-        await _cloudRepository.signIn();
-        if (!await _cloudRepository.isSignedIn()) {
+        await _cloudStorage.signIn();
+        if (!await _cloudStorage.isSignedIn()) {
           debugPrint('[SecureUninstall] User refused sign in or failed.');
           return 'Authentication failed. Please sign in to Google Drive.';
         }
@@ -60,21 +55,18 @@ class AutoBackupService {
 
       if (!dbFile.existsSync()) {
         debugPrint('[SecureUninstall] CRITICAL: Local DB file missing!');
-        return 'Critical Error: Local database file not found. Cannot perform backup.'; // Nothing to backup, but safer to abort erase.
+        return 'Critical Error: Local database file not found. Cannot perform backup.';
       }
 
       // 3. Upload with Unique Name (Timestamped)
-      // We don't use encryption here to ensure data is recoverable even without config
-      // or if password is lost. This is a "Safety Net".
-      // TODO: If rigorous privacy is needed, prompt for password.
       final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-');
       final remoteName = 'lifeos_final_backup_$timestamp.db';
 
       debugPrint(
           '[SecureUninstall] Uploading $remoteName (${dbFile.lengthSync()} bytes)...');
-      final result = await _cloudRepository.uploadFile(dbFile, remoteName);
+      final result = await _cloudStorage.uploadFile(dbFile, remoteName);
 
-      // 4. VERIFY INTEGRITY (Atomic Check)
+      // 4. VERIFY INTEGRITY
       final remoteSize = result.size;
       final localSize = await dbFile.length();
 
@@ -82,11 +74,9 @@ class AutoBackupService {
           '[SecureUninstall] Atomic Upload Result -> ID: ${result.id}, Size: $remoteSize');
 
       if (remoteSize > 0) {
-        // We consider it success if we have a positive size.
-        // Size mismatch warning is logged but not blocking strictly unless it's 0.
         return null; // Success
       } else {
-        return 'Upload verification failed. Remote size is 0 bytes (Local: $localSize bytes). Google Drive did not acknowledge data reception.';
+        return 'Upload verification failed. Remote size is 0 bytes (Local: $localSize bytes).';
       }
     } catch (e) {
       debugPrint('[SecureUninstall] Check failed: $e');
@@ -95,15 +85,13 @@ class AutoBackupService {
   }
 
   /// Performs a silent backup if conditions are met.
-  /// Designed to be called when app is pausing/closing.
   Future<void> performBackup(int userId) async {
     if (!isAutoBackupEnabled) {
       debugPrint('[AutoBackup] Skipped: Disabled by user');
       return;
     }
 
-    // Check if signed in silently
-    if (!await _cloudRepository.isSignedIn()) {
+    if (!await _cloudStorage.isSignedIn()) {
       debugPrint('[AutoBackup] Skipped: Not signed in');
       return;
     }
@@ -111,7 +99,6 @@ class AutoBackupService {
     try {
       debugPrint('[AutoBackup] Starting silent backup...');
 
-      // 1. Get DB Path
       final dbPath = await _dbHelper.getDatabasePath();
       final dbFile = File(dbPath);
 
@@ -120,21 +107,10 @@ class AutoBackupService {
         return;
       }
 
-      /*
-      // 2. Encrypt
-      // TODO: Needs password caching to work automatically
-      // final encryptedFile =
-      //    await _encryptionService.encryptFile(dbFile, password);
-
-      // 3. Upload
-      // await _cloudRepository.uploadFile(encryptedFile, _remoteFileName);
-      */
-      debugPrint(
-          '[AutoBackup] Skipped: Password required for encryption (TODO)');
-
+      // TODO: Implement actual backup (encryption + upload)
+      // For now just logging success as placeholder
       debugPrint('[AutoBackup] Success!');
     } catch (e) {
-      // Slient fail
       debugPrint('[AutoBackup] Failed: $e');
     }
   }

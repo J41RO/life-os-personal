@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 import '../../../core/di/injection_container.dart';
 import '../../bloc/user/user_bloc.dart';
 import '../../bloc/user/user_event.dart';
 import '../../bloc/user/user_state.dart';
 import '../home/home_screen.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/services/founders_service.dart';
+import '../founders/founders_welcome_screen.dart';
 
 /// Screen for new user onboarding
 class OnboardingScreen extends StatelessWidget {
@@ -81,7 +85,7 @@ class _OnboardingViewState extends State<OnboardingView> {
     }
   }
 
-  void _createUser() {
+  Future<void> _createUser() async {
     if (_formKey.currentState!.validate()) {
       if (_selectedDate == null) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -92,14 +96,85 @@ class _OnboardingViewState extends State<OnboardingView> {
         return;
       }
 
-      context.read<UserBloc>().add(
-            CreateUserEvent(
-              fullName: _nameController.text.trim(),
-              birthDate: _selectedDate!,
-              country: _selectedCountry,
-              currency: _selectedCurrency,
-            ),
+      // Show loading indicator
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+
+      try {
+        // 1. Check Founders program status
+        final foundersService = sl<FoundersService>();
+        final foundersStatus = await foundersService.checkStatus();
+
+        // 2. Get or create device UUID
+        final prefs = sl<SharedPreferences>();
+        String? deviceUuid = prefs.getString('device_uuid');
+        if (deviceUuid == null) {
+          deviceUuid = const Uuid().v4();
+          await prefs.setString('device_uuid', deviceUuid);
+        }
+
+        // 3. Attempt to claim Founder slot if program is open
+        ClaimResult? claimResult;
+        if (foundersStatus.isOpen) {
+          claimResult = await foundersService.claimFounderSlot(
+            deviceUuid,
+            name: _nameController.text.trim(),
+            email: null, // Optional: could add email field to onboarding
           );
+        }
+
+        // Close loading dialog
+        if (mounted) Navigator.of(context).pop();
+
+        // 4. Create user (backend will recognize Founder status via device UUID)
+        if (mounted) {
+          context.read<UserBloc>().add(
+                CreateUserEvent(
+                  fullName: _nameController.text.trim(),
+                  birthDate: _selectedDate!,
+                  country: _selectedCountry,
+                  currency: _selectedCurrency,
+                ),
+              );
+        }
+
+        // 5. Show Founders welcome if successful
+        if (claimResult?.success == true && mounted) {
+          // Wait for user creation to complete, then show welcome
+          Future.delayed(const Duration(milliseconds: 500), () {
+            if (mounted) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => FoundersWelcomeScreen(
+                    slotNumber: claimResult!.slot!,
+                  ),
+                ),
+              );
+            }
+          });
+        }
+      } catch (e) {
+        // Close loading dialog if still open
+        if (mounted) Navigator.of(context).pop();
+
+        // On error, proceed with normal user creation (fallback to STANDARD)
+        if (mounted) {
+          context.read<UserBloc>().add(
+                CreateUserEvent(
+                  fullName: _nameController.text.trim(),
+                  birthDate: _selectedDate!,
+                  country: _selectedCountry,
+                  currency: _selectedCurrency,
+                ),
+              );
+        }
+      }
     }
   }
 

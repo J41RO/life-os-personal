@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import '../config/api_config.dart';
 
-enum FeedbackType { BUG, SUGGESTION, GENERAL }
+enum FeedbackType { bug, suggestion, general }
 
 class FeedbackService {
   final Dio _dio;

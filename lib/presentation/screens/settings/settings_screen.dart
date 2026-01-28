@@ -90,6 +90,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  Future<Map<String, dynamic>> _getUserInfo() async {
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      'deviceUuid': prefs.getString('device_uuid') ?? 'No disponible',
+      'isFounder': prefs.getBool('is_founder') ?? false,
+      'founderSlot': prefs.getInt('founder_slot'),
+    };
+  }
+
   Future<void> _saveTheme(String theme) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('theme', theme);
@@ -368,7 +377,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _showFeedbackDialog() async {
     final messageController = TextEditingController();
-    FeedbackType selectedType = FeedbackType.BUG;
+    FeedbackType selectedType = FeedbackType.bug;
     String? base64Screenshot;
     String? fileName;
 
@@ -387,15 +396,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               DropdownButtonFormField<FeedbackType>(
+                // ignore: deprecated_member_use
                 value: selectedType,
                 items: const [
                   DropdownMenuItem(
-                      value: FeedbackType.BUG, child: Text('🐛 Bug/Error')),
+                      value: FeedbackType.bug, child: Text('🐛 Bug/Error')),
                   DropdownMenuItem(
-                      value: FeedbackType.SUGGESTION,
+                      value: FeedbackType.suggestion,
                       child: Text('💡 Sugerencia')),
                   DropdownMenuItem(
-                      value: FeedbackType.GENERAL, child: Text('💬 General')),
+                      value: FeedbackType.general, child: Text('💬 General')),
                 ],
                 onChanged: (v) {
                   if (v != null) setState(() => selectedType = v);
@@ -458,6 +468,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onPressed: () async {
                   if (messageController.text.isEmpty) return;
 
+                  if (!context.mounted) return;
                   Navigator.pop(dialogContext); // Close dialog
                   ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Enviando feedback...')));
@@ -470,20 +481,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       screenshot: base64Screenshot,
                     );
 
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text('¡Feedback enviado!'),
-                        backgroundColor: Colors.green,
-                      ));
-                    }
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('¡Feedback enviado!'),
+                      backgroundColor: Colors.green,
+                    ));
                   } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text('Error: $e'),
-                        backgroundColor: Colors.red,
-                        duration: const Duration(seconds: 5),
-                      ));
-                    }
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text('Error: $e'),
+                      backgroundColor: Colors.red,
+                      duration: const Duration(seconds: 5),
+                    ));
                   }
                 },
                 child: const Text('Enviar')),
@@ -497,15 +506,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('⚠️ Borrar Todos los Datos'),
+        title: const Text('⚠️ Restablecer de Fábrica'),
         content: const Text(
-          '¿Estás seguro de que deseas borrar TODOS los datos?\n\n'
-          'Esta acción NO se puede deshacer.\n\n'
-          'Se eliminarán:\n'
-          '• Todas las transacciones\n'
-          '• Todas las cuentas\n'
-          '• Todas las categorías\n'
-          '• Configuraciones',
+          '¿Estás seguro de que desea RESTABLECER COMPLETAMENTE la aplicación?\n\n'
+          'Esta acción es IRREVERSIBLE y eliminará:\n'
+          '• Todas las transacciones y cuentas\n'
+          '• Configuraciones y Preferencias\n'
+          '• PIN de seguridad y Credenciales\n'
+          '• Estado de Licencia (se verificará nuevamente)',
         ),
         actions: [
           TextButton(
@@ -517,7 +525,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
             ),
-            child: const Text('Borrar Todo'),
+            child: const Text('BORRAR TODO'),
           ),
         ],
       ),
@@ -528,11 +536,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // 1. Borrar DB
         await DatabaseHelper.instance.deleteAllData();
 
+        // 2. Borrar Preferencias (PIN, Token, Config)
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.clear();
+
         if (!mounted) return;
 
-        // 2. Reiniciar la app para limpiar estado (Blocs en memoria)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Aplicación restablecida de fábrica.'),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 3),
+          ),
+        );
+
+        // 3. Reiniciar navegación a Splash/Welcome
+        // Small delay to let snackbar show? No, restart immediately is better UX for reset.
         Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
-        return;
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -634,6 +654,116 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // PERFIL DE USUARIO
+          _buildSectionHeader('PERFIL DE USUARIO'),
+          const SizedBox(height: 8),
+          BlocBuilder<UserBloc, UserState>(
+            builder: (context, state) {
+              if (state is UserLoaded) {
+                return FutureBuilder<Map<String, dynamic>>(
+                  future: _getUserInfo(),
+                  builder: (context, snapshot) {
+                    final deviceUuid =
+                        snapshot.data?['deviceUuid'] ?? 'Cargando...';
+                    final isFounder = snapshot.data?['isFounder'] ?? false;
+                    final founderSlot = snapshot.data?['founderSlot'];
+
+                    return Card(
+                      elevation: 2,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 30,
+                                  backgroundColor:
+                                      Theme.of(context).primaryColor,
+                                  child: Text(
+                                    state.user.fullName.isNotEmpty
+                                        ? state.user.fullName[0].toUpperCase()
+                                        : '?',
+                                    style: const TextStyle(
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        state.user.fullName,
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      if (isFounder && founderSlot != null)
+                                        Container(
+                                          margin: const EdgeInsets.only(top: 4),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFF59E0B)
+                                                .withValues(alpha: 0.2),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: const Color(0xFFF59E0B),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '★ FOUNDER #$founderSlot',
+                                            style: const TextStyle(
+                                              color: Color(0xFFF59E0B),
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 24),
+                            Row(
+                              children: [
+                                Icon(Icons.devices,
+                                    size: 16, color: Colors.grey[600]),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Device ID: ${deviceUuid.substring(0, 12)}...',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              }
+              return const SizedBox();
+            },
+          ),
+          const SizedBox(height: 24),
+
           // APARIENCIA
           _buildSectionHeader('APARIENCIA'),
           const SizedBox(height: 8),
@@ -1044,8 +1174,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           _buildSettingCard(
             icon: Icons.delete_forever,
-            title: 'Borrar Todos los Datos',
-            subtitle: 'Eliminar todas las transacciones y cuentas',
+            title: 'Restablecer de Fábrica',
+            subtitle: 'Borrar todo: Datos, Claves y Configuración',
             trailing: const Icon(Icons.chevron_right),
             onTap: _deleteAllData,
             textColor: Colors.red,

@@ -4,7 +4,7 @@ import '../../../core/di/injection_container.dart';
 import '../../bloc/user/user_bloc.dart';
 import '../../bloc/user/user_event.dart';
 import '../../bloc/user/user_state.dart';
-import '../onboarding/onboarding_screen.dart';
+import '../onboarding/welcome_screen.dart';
 import '../home/home_screen.dart';
 import 'bloc/splash_bloc.dart';
 import 'bloc/splash_event.dart';
@@ -84,7 +84,9 @@ class _SplashViewState extends State<SplashView> {
                   'Nueva versión disponible. Recomendamos actualizar.',
               isMandatory: false,
             ),
-          ).then((_) => _initUserCheck(context)); // Continue when dialog closes
+          ).then((_) {
+            if (context.mounted) _initUserCheck(context);
+          }); // Continue when dialog closes
         } else if (state is SplashDone) {
           if (state.canNavigate) {
             _initUserCheck(context);
@@ -166,6 +168,7 @@ class _SplashViewState extends State<SplashView> {
   }
 
   void _initUserCheck(BuildContext context) {
+    if (!context.mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const UserSessionCheck()),
     );
@@ -187,8 +190,9 @@ class UserSessionCheck extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const SecurityCheckScreen()),
             );
           } else if (state is UserEmpty) {
+            // New user - show Google Sign-In welcome screen
             Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+              MaterialPageRoute(builder: (_) => const WelcomeScreen()),
             );
           }
         },

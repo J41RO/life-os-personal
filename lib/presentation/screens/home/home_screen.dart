@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/di/injection_container.dart';
 import '../../bloc/user/user_bloc.dart';
 import '../../bloc/user/user_event.dart';
@@ -106,6 +107,29 @@ class _HomeViewState extends State<HomeView> {
   void initState() {
     super.initState();
     _loadData();
+    _autoConnectGoogleDrive();
+  }
+
+  /// Auto-connect Google Drive if enabled during onboarding
+  Future<void> _autoConnectGoogleDrive() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final googleDriveEnabled = prefs.getBool('google_drive_enabled') ?? false;
+      final alreadyConnected =
+          prefs.getBool('google_drive_auto_connected') ?? false;
+
+      // Only auto-connect once after onboarding
+      if (googleDriveEnabled && !alreadyConnected && mounted) {
+        debugPrint('🔄 Auto-connecting Google Drive after onboarding...');
+        context.read<BackupBloc>().add(ConnectCloudEvent());
+
+        // Mark as connected to avoid re-triggering
+        await prefs.setBool('google_drive_auto_connected', true);
+        debugPrint('✅ Google Drive auto-connect triggered');
+      }
+    } catch (e) {
+      debugPrint('⚠️ Failed to auto-connect Google Drive: $e');
+    }
   }
 
   void _loadData() {
@@ -357,12 +381,12 @@ class _HomeViewState extends State<HomeView> {
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 10),
-                          child: Row(
+                          child: const Row(
                             children: [
-                              const Icon(Icons.system_update,
+                              Icon(Icons.system_update,
                                   color: Colors.white, size: 20),
-                              const SizedBox(width: 12),
-                              const Expanded(
+                              SizedBox(width: 12),
+                              Expanded(
                                 child: Text(
                                   'Nueva actualización disponible. Toca para ver las novedades.',
                                   style: TextStyle(
@@ -372,7 +396,7 @@ class _HomeViewState extends State<HomeView> {
                                   ),
                                 ),
                               ),
-                              const Icon(Icons.arrow_forward_ios,
+                              Icon(Icons.arrow_forward_ios,
                                   size: 14, color: Colors.white),
                             ],
                           ),
@@ -395,19 +419,6 @@ class _HomeViewState extends State<HomeView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // Trial Banner
-                        BlocBuilder<LicenseBloc, LicenseState>(
-                          builder: (context, state) {
-                            if (state is LicenseLoaded && !state.status.isPro) {
-                              return const Padding(
-                                padding: EdgeInsets.only(bottom: 16.0),
-                                child: TrialBanner(),
-                              );
-                            }
-                            return const SizedBox.shrink();
-                          },
-                        ),
-
-                        // Balance Total
                         BlocBuilder<LicenseBloc, LicenseState>(
                           builder: (context, state) {
                             if (state is LicenseLoaded && !state.status.isPro) {

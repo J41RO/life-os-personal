@@ -7,11 +7,13 @@ import 'dart:async' as _i9;
 
 import 'package:dartz/dartz.dart' as _i5;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:personal_finance/core/errors/failures.dart' as _i10;
-import 'package:personal_finance/domain/entities/sort_option.dart' as _i15;
+import 'package:mockito/src/dummies.dart' as _i10;
+import 'package:personal_finance/core/errors/failures.dart' as _i12;
+import 'package:personal_finance/core/services/auto_backup_service.dart' as _i8;
+import 'package:personal_finance/domain/entities/sort_option.dart' as _i17;
 import 'package:personal_finance/domain/entities/transaction_entity.dart'
-    as _i11;
-import 'package:personal_finance/domain/entities/user_entity.dart' as _i26;
+    as _i13;
+import 'package:personal_finance/domain/entities/user_entity.dart' as _i28;
 import 'package:personal_finance/domain/repositories/account_repository.dart'
     as _i3;
 import 'package:personal_finance/domain/repositories/budget_repository.dart'
@@ -23,35 +25,35 @@ import 'package:personal_finance/domain/repositories/user_repository.dart'
 import 'package:personal_finance/domain/usecases/account/update_account_balance_usecase.dart'
     as _i4;
 import 'package:personal_finance/domain/usecases/budget/check_budget_threshold_usecase.dart'
-    as _i27;
+    as _i29;
 import 'package:personal_finance/domain/usecases/transaction/calculate_monthly_expenses_usecase.dart'
-    as _i18;
-import 'package:personal_finance/domain/usecases/transaction/calculate_monthly_income_usecase.dart'
-    as _i19;
-import 'package:personal_finance/domain/usecases/transaction/create_expense_usecase.dart'
-    as _i8;
-import 'package:personal_finance/domain/usecases/transaction/create_income_usecase.dart'
-    as _i12;
-import 'package:personal_finance/domain/usecases/transaction/create_transfer_usecase.dart'
-    as _i13;
-import 'package:personal_finance/domain/usecases/transaction/delete_transaction_usecase.dart'
-    as _i21;
-import 'package:personal_finance/domain/usecases/transaction/get_exchange_rate_usecase.dart'
-    as _i23;
-import 'package:personal_finance/domain/usecases/transaction/get_monthly_transactions_usecase.dart'
-    as _i14;
-import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_account_usecase.dart'
-    as _i16;
-import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_category_usecase.dart'
-    as _i17;
-import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_type_usecase.dart'
-    as _i22;
-import 'package:personal_finance/domain/usecases/transaction/search_transactions_usecase.dart'
-    as _i24;
-import 'package:personal_finance/domain/usecases/transaction/update_transaction_usecase.dart'
     as _i20;
-import 'package:personal_finance/domain/usecases/user/get_current_user_usecase.dart'
+import 'package:personal_finance/domain/usecases/transaction/calculate_monthly_income_usecase.dart'
+    as _i21;
+import 'package:personal_finance/domain/usecases/transaction/create_expense_usecase.dart'
+    as _i11;
+import 'package:personal_finance/domain/usecases/transaction/create_income_usecase.dart'
+    as _i14;
+import 'package:personal_finance/domain/usecases/transaction/create_transfer_usecase.dart'
+    as _i15;
+import 'package:personal_finance/domain/usecases/transaction/delete_transaction_usecase.dart'
+    as _i23;
+import 'package:personal_finance/domain/usecases/transaction/get_exchange_rate_usecase.dart'
     as _i25;
+import 'package:personal_finance/domain/usecases/transaction/get_monthly_transactions_usecase.dart'
+    as _i16;
+import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_account_usecase.dart'
+    as _i18;
+import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_category_usecase.dart'
+    as _i19;
+import 'package:personal_finance/domain/usecases/transaction/get_transactions_by_type_usecase.dart'
+    as _i24;
+import 'package:personal_finance/domain/usecases/transaction/search_transactions_usecase.dart'
+    as _i26;
+import 'package:personal_finance/domain/usecases/transaction/update_transaction_usecase.dart'
+    as _i22;
+import 'package:personal_finance/domain/usecases/user/get_current_user_usecase.dart'
+    as _i27;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -133,11 +135,70 @@ class _FakeBudgetRepository_5 extends _i1.SmartFake
         );
 }
 
+/// A class which mocks [AutoBackupService].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockAutoBackupService extends _i1.Mock implements _i8.AutoBackupService {
+  MockAutoBackupService() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  bool get isAutoBackupEnabled => (super.noSuchMethod(
+        Invocation.getter(#isAutoBackupEnabled),
+        returnValue: false,
+      ) as bool);
+
+  @override
+  _i9.Future<void> setAutoBackupEnabled(bool? enabled) => (super.noSuchMethod(
+        Invocation.method(
+          #setAutoBackupEnabled,
+          [enabled],
+        ),
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
+
+  @override
+  _i9.Future<String> getDatabasePath() => (super.noSuchMethod(
+        Invocation.method(
+          #getDatabasePath,
+          [],
+        ),
+        returnValue: _i9.Future<String>.value(_i10.dummyValue<String>(
+          this,
+          Invocation.method(
+            #getDatabasePath,
+            [],
+          ),
+        )),
+      ) as _i9.Future<String>);
+
+  @override
+  _i9.Future<String?> verifyAndBackupForUninstall() => (super.noSuchMethod(
+        Invocation.method(
+          #verifyAndBackupForUninstall,
+          [],
+        ),
+        returnValue: _i9.Future<String?>.value(),
+      ) as _i9.Future<String?>);
+
+  @override
+  _i9.Future<void> performBackup(int? userId) => (super.noSuchMethod(
+        Invocation.method(
+          #performBackup,
+          [userId],
+        ),
+        returnValue: _i9.Future<void>.value(),
+        returnValueForMissingStub: _i9.Future<void>.value(),
+      ) as _i9.Future<void>);
+}
+
 /// A class which mocks [CreateExpenseUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockCreateExpenseUseCase extends _i1.Mock
-    implements _i8.CreateExpenseUseCase {
+    implements _i11.CreateExpenseUseCase {
   MockCreateExpenseUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -171,7 +232,7 @@ class MockCreateExpenseUseCase extends _i1.Mock
       ) as _i4.UpdateAccountBalanceUseCase);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>> call({
+  _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>> call({
     required int? userId,
     required int? accountId,
     int? categoryId,
@@ -203,8 +264,8 @@ class MockCreateExpenseUseCase extends _i1.Mock
           },
         ),
         returnValue:
-            _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>>.value(
-                _FakeEither_3<_i10.Failure, _i11.TransactionEntity>(
+            _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>>.value(
+                _FakeEither_3<_i12.Failure, _i13.TransactionEntity>(
           this,
           Invocation.method(
             #call,
@@ -224,14 +285,14 @@ class MockCreateExpenseUseCase extends _i1.Mock
             },
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>>);
 }
 
 /// A class which mocks [CreateIncomeUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockCreateIncomeUseCase extends _i1.Mock
-    implements _i12.CreateIncomeUseCase {
+    implements _i14.CreateIncomeUseCase {
   MockCreateIncomeUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -265,7 +326,7 @@ class MockCreateIncomeUseCase extends _i1.Mock
       ) as _i4.UpdateAccountBalanceUseCase);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>> call({
+  _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>> call({
     required int? userId,
     required int? accountId,
     int? categoryId,
@@ -297,8 +358,8 @@ class MockCreateIncomeUseCase extends _i1.Mock
           },
         ),
         returnValue:
-            _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>>.value(
-                _FakeEither_3<_i10.Failure, _i11.TransactionEntity>(
+            _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>>.value(
+                _FakeEither_3<_i12.Failure, _i13.TransactionEntity>(
           this,
           Invocation.method(
             #call,
@@ -318,14 +379,14 @@ class MockCreateIncomeUseCase extends _i1.Mock
             },
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>>);
 }
 
 /// A class which mocks [CreateTransferUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockCreateTransferUseCase extends _i1.Mock
-    implements _i13.CreateTransferUseCase {
+    implements _i15.CreateTransferUseCase {
   MockCreateTransferUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -359,7 +420,7 @@ class MockCreateTransferUseCase extends _i1.Mock
       ) as _i4.UpdateAccountBalanceUseCase);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>> call({
+  _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>> call({
     required int? userId,
     required int? fromAccountId,
     required int? toAccountId,
@@ -391,8 +452,8 @@ class MockCreateTransferUseCase extends _i1.Mock
           },
         ),
         returnValue:
-            _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>>.value(
-                _FakeEither_3<_i10.Failure, _i11.TransactionEntity>(
+            _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>>.value(
+                _FakeEither_3<_i12.Failure, _i13.TransactionEntity>(
           this,
           Invocation.method(
             #call,
@@ -412,14 +473,14 @@ class MockCreateTransferUseCase extends _i1.Mock
             },
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>>);
 }
 
 /// A class which mocks [GetMonthlyTransactionsUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockGetMonthlyTransactionsUseCase extends _i1.Mock
-    implements _i14.GetMonthlyTransactionsUseCase {
+    implements _i16.GetMonthlyTransactionsUseCase {
   MockGetMonthlyTransactionsUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -434,11 +495,11 @@ class MockGetMonthlyTransactionsUseCase extends _i1.Mock
       ) as _i2.TransactionRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>> call({
+  _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>> call({
     required int? userId,
     required int? year,
     required int? month,
-    _i15.SortOption? sortOption = _i15.SortOption.dateDesc,
+    _i17.SortOption? sortOption = _i17.SortOption.dateDesc,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -452,8 +513,8 @@ class MockGetMonthlyTransactionsUseCase extends _i1.Mock
           },
         ),
         returnValue: _i9.Future<
-                _i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>.value(
-            _FakeEither_3<_i10.Failure, List<_i11.TransactionEntity>>(
+                _i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>.value(
+            _FakeEither_3<_i12.Failure, List<_i13.TransactionEntity>>(
           this,
           Invocation.method(
             #call,
@@ -466,14 +527,14 @@ class MockGetMonthlyTransactionsUseCase extends _i1.Mock
             },
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>);
 }
 
 /// A class which mocks [GetTransactionsByAccountUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockGetTransactionsByAccountUseCase extends _i1.Mock
-    implements _i16.GetTransactionsByAccountUseCase {
+    implements _i18.GetTransactionsByAccountUseCase {
   MockGetTransactionsByAccountUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -488,7 +549,7 @@ class MockGetTransactionsByAccountUseCase extends _i1.Mock
       ) as _i2.TransactionRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>> call(
+  _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>> call(
           {required int? accountId}) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -497,8 +558,8 @@ class MockGetTransactionsByAccountUseCase extends _i1.Mock
           {#accountId: accountId},
         ),
         returnValue: _i9.Future<
-                _i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>.value(
-            _FakeEither_3<_i10.Failure, List<_i11.TransactionEntity>>(
+                _i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>.value(
+            _FakeEither_3<_i12.Failure, List<_i13.TransactionEntity>>(
           this,
           Invocation.method(
             #call,
@@ -506,14 +567,14 @@ class MockGetTransactionsByAccountUseCase extends _i1.Mock
             {#accountId: accountId},
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>);
 }
 
 /// A class which mocks [GetTransactionsByCategoryUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockGetTransactionsByCategoryUseCase extends _i1.Mock
-    implements _i17.GetTransactionsByCategoryUseCase {
+    implements _i19.GetTransactionsByCategoryUseCase {
   MockGetTransactionsByCategoryUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -528,7 +589,7 @@ class MockGetTransactionsByCategoryUseCase extends _i1.Mock
       ) as _i2.TransactionRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>> call(
+  _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>> call(
           {required int? categoryId}) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -537,8 +598,8 @@ class MockGetTransactionsByCategoryUseCase extends _i1.Mock
           {#categoryId: categoryId},
         ),
         returnValue: _i9.Future<
-                _i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>.value(
-            _FakeEither_3<_i10.Failure, List<_i11.TransactionEntity>>(
+                _i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>.value(
+            _FakeEither_3<_i12.Failure, List<_i13.TransactionEntity>>(
           this,
           Invocation.method(
             #call,
@@ -546,14 +607,14 @@ class MockGetTransactionsByCategoryUseCase extends _i1.Mock
             {#categoryId: categoryId},
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>);
 }
 
 /// A class which mocks [CalculateMonthlyExpensesUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockCalculateMonthlyExpensesUseCase extends _i1.Mock
-    implements _i18.CalculateMonthlyExpensesUseCase {
+    implements _i20.CalculateMonthlyExpensesUseCase {
   MockCalculateMonthlyExpensesUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -577,7 +638,7 @@ class MockCalculateMonthlyExpensesUseCase extends _i1.Mock
       ) as _i3.AccountRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, double>> call({
+  _i9.Future<_i5.Either<_i12.Failure, double>> call({
     required int? userId,
     required int? year,
     required int? month,
@@ -594,8 +655,8 @@ class MockCalculateMonthlyExpensesUseCase extends _i1.Mock
             #targetCurrency: targetCurrency,
           },
         ),
-        returnValue: _i9.Future<_i5.Either<_i10.Failure, double>>.value(
-            _FakeEither_3<_i10.Failure, double>(
+        returnValue: _i9.Future<_i5.Either<_i12.Failure, double>>.value(
+            _FakeEither_3<_i12.Failure, double>(
           this,
           Invocation.method(
             #call,
@@ -608,14 +669,14 @@ class MockCalculateMonthlyExpensesUseCase extends _i1.Mock
             },
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, double>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, double>>);
 }
 
 /// A class which mocks [CalculateMonthlyIncomeUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockCalculateMonthlyIncomeUseCase extends _i1.Mock
-    implements _i19.CalculateMonthlyIncomeUseCase {
+    implements _i21.CalculateMonthlyIncomeUseCase {
   MockCalculateMonthlyIncomeUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -639,7 +700,7 @@ class MockCalculateMonthlyIncomeUseCase extends _i1.Mock
       ) as _i3.AccountRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, double>> call({
+  _i9.Future<_i5.Either<_i12.Failure, double>> call({
     required int? userId,
     required int? year,
     required int? month,
@@ -656,8 +717,8 @@ class MockCalculateMonthlyIncomeUseCase extends _i1.Mock
             #targetCurrency: targetCurrency,
           },
         ),
-        returnValue: _i9.Future<_i5.Either<_i10.Failure, double>>.value(
-            _FakeEither_3<_i10.Failure, double>(
+        returnValue: _i9.Future<_i5.Either<_i12.Failure, double>>.value(
+            _FakeEither_3<_i12.Failure, double>(
           this,
           Invocation.method(
             #call,
@@ -670,14 +731,14 @@ class MockCalculateMonthlyIncomeUseCase extends _i1.Mock
             },
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, double>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, double>>);
 }
 
 /// A class which mocks [UpdateTransactionUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockUpdateTransactionUseCase extends _i1.Mock
-    implements _i20.UpdateTransactionUseCase {
+    implements _i22.UpdateTransactionUseCase {
   MockUpdateTransactionUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -692,30 +753,30 @@ class MockUpdateTransactionUseCase extends _i1.Mock
       ) as _i2.TransactionRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>> call(
-          _i11.TransactionEntity? transaction) =>
+  _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>> call(
+          _i13.TransactionEntity? transaction) =>
       (super.noSuchMethod(
         Invocation.method(
           #call,
           [transaction],
         ),
         returnValue:
-            _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>>.value(
-                _FakeEither_3<_i10.Failure, _i11.TransactionEntity>(
+            _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>>.value(
+                _FakeEither_3<_i12.Failure, _i13.TransactionEntity>(
           this,
           Invocation.method(
             #call,
             [transaction],
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, _i11.TransactionEntity>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, _i13.TransactionEntity>>);
 }
 
 /// A class which mocks [DeleteTransactionUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockDeleteTransactionUseCase extends _i1.Mock
-    implements _i21.DeleteTransactionUseCase {
+    implements _i23.DeleteTransactionUseCase {
   MockDeleteTransactionUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -730,28 +791,28 @@ class MockDeleteTransactionUseCase extends _i1.Mock
       ) as _i2.TransactionRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, void>> call(int? transactionId) =>
+  _i9.Future<_i5.Either<_i12.Failure, void>> call(int? transactionId) =>
       (super.noSuchMethod(
         Invocation.method(
           #call,
           [transactionId],
         ),
-        returnValue: _i9.Future<_i5.Either<_i10.Failure, void>>.value(
-            _FakeEither_3<_i10.Failure, void>(
+        returnValue: _i9.Future<_i5.Either<_i12.Failure, void>>.value(
+            _FakeEither_3<_i12.Failure, void>(
           this,
           Invocation.method(
             #call,
             [transactionId],
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, void>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, void>>);
 }
 
 /// A class which mocks [GetTransactionsByTypeUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockGetTransactionsByTypeUseCase extends _i1.Mock
-    implements _i22.GetTransactionsByTypeUseCase {
+    implements _i24.GetTransactionsByTypeUseCase {
   MockGetTransactionsByTypeUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -766,30 +827,30 @@ class MockGetTransactionsByTypeUseCase extends _i1.Mock
       ) as _i2.TransactionRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>> call(
-          _i22.GetTransactionsByTypeParams? params) =>
+  _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>> call(
+          _i24.GetTransactionsByTypeParams? params) =>
       (super.noSuchMethod(
         Invocation.method(
           #call,
           [params],
         ),
         returnValue: _i9.Future<
-                _i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>.value(
-            _FakeEither_3<_i10.Failure, List<_i11.TransactionEntity>>(
+                _i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>.value(
+            _FakeEither_3<_i12.Failure, List<_i13.TransactionEntity>>(
           this,
           Invocation.method(
             #call,
             [params],
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>);
 }
 
 /// A class which mocks [GetExchangeRateUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockGetExchangeRateUseCase extends _i1.Mock
-    implements _i23.GetExchangeRateUseCase {
+    implements _i25.GetExchangeRateUseCase {
   MockGetExchangeRateUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -804,7 +865,7 @@ class MockGetExchangeRateUseCase extends _i1.Mock
       ) as _i2.TransactionRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, double>> call({
+  _i9.Future<_i5.Either<_i12.Failure, double>> call({
     required String? from,
     required String? to,
   }) =>
@@ -817,8 +878,8 @@ class MockGetExchangeRateUseCase extends _i1.Mock
             #to: to,
           },
         ),
-        returnValue: _i9.Future<_i5.Either<_i10.Failure, double>>.value(
-            _FakeEither_3<_i10.Failure, double>(
+        returnValue: _i9.Future<_i5.Either<_i12.Failure, double>>.value(
+            _FakeEither_3<_i12.Failure, double>(
           this,
           Invocation.method(
             #call,
@@ -829,14 +890,14 @@ class MockGetExchangeRateUseCase extends _i1.Mock
             },
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, double>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, double>>);
 }
 
 /// A class which mocks [SearchTransactionsUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockSearchTransactionsUseCase extends _i1.Mock
-    implements _i24.SearchTransactionsUseCase {
+    implements _i26.SearchTransactionsUseCase {
   MockSearchTransactionsUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -851,7 +912,7 @@ class MockSearchTransactionsUseCase extends _i1.Mock
       ) as _i2.TransactionRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>> call(
+  _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>> call(
     int? userId,
     String? query,
   ) =>
@@ -864,8 +925,8 @@ class MockSearchTransactionsUseCase extends _i1.Mock
           ],
         ),
         returnValue: _i9.Future<
-                _i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>.value(
-            _FakeEither_3<_i10.Failure, List<_i11.TransactionEntity>>(
+                _i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>.value(
+            _FakeEither_3<_i12.Failure, List<_i13.TransactionEntity>>(
           this,
           Invocation.method(
             #call,
@@ -875,14 +936,14 @@ class MockSearchTransactionsUseCase extends _i1.Mock
             ],
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, List<_i11.TransactionEntity>>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, List<_i13.TransactionEntity>>>);
 }
 
 /// A class which mocks [GetCurrentUserUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockGetCurrentUserUseCase extends _i1.Mock
-    implements _i25.GetCurrentUserUseCase {
+    implements _i27.GetCurrentUserUseCase {
   MockGetCurrentUserUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -897,29 +958,29 @@ class MockGetCurrentUserUseCase extends _i1.Mock
       ) as _i6.UserRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, _i26.UserEntity>> call() =>
+  _i9.Future<_i5.Either<_i12.Failure, _i28.UserEntity>> call() =>
       (super.noSuchMethod(
         Invocation.method(
           #call,
           [],
         ),
         returnValue:
-            _i9.Future<_i5.Either<_i10.Failure, _i26.UserEntity>>.value(
-                _FakeEither_3<_i10.Failure, _i26.UserEntity>(
+            _i9.Future<_i5.Either<_i12.Failure, _i28.UserEntity>>.value(
+                _FakeEither_3<_i12.Failure, _i28.UserEntity>(
           this,
           Invocation.method(
             #call,
             [],
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, _i26.UserEntity>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, _i28.UserEntity>>);
 }
 
 /// A class which mocks [CheckBudgetThresholdUseCase].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockCheckBudgetThresholdUseCase extends _i1.Mock
-    implements _i27.CheckBudgetThresholdUseCase {
+    implements _i29.CheckBudgetThresholdUseCase {
   MockCheckBudgetThresholdUseCase() {
     _i1.throwOnMissingStub(this);
   }
@@ -934,7 +995,7 @@ class MockCheckBudgetThresholdUseCase extends _i1.Mock
       ) as _i7.BudgetRepository);
 
   @override
-  _i9.Future<_i5.Either<_i10.Failure, _i27.BudgetThresholdResult>> call({
+  _i9.Future<_i5.Either<_i12.Failure, _i29.BudgetThresholdResult>> call({
     required int? userId,
     required int? categoryId,
     required DateTime? transactionDate,
@@ -950,8 +1011,8 @@ class MockCheckBudgetThresholdUseCase extends _i1.Mock
           },
         ),
         returnValue: _i9
-            .Future<_i5.Either<_i10.Failure, _i27.BudgetThresholdResult>>.value(
-            _FakeEither_3<_i10.Failure, _i27.BudgetThresholdResult>(
+            .Future<_i5.Either<_i12.Failure, _i29.BudgetThresholdResult>>.value(
+            _FakeEither_3<_i12.Failure, _i29.BudgetThresholdResult>(
           this,
           Invocation.method(
             #call,
@@ -963,5 +1024,5 @@ class MockCheckBudgetThresholdUseCase extends _i1.Mock
             },
           ),
         )),
-      ) as _i9.Future<_i5.Either<_i10.Failure, _i27.BudgetThresholdResult>>);
+      ) as _i9.Future<_i5.Either<_i12.Failure, _i29.BudgetThresholdResult>>);
 }

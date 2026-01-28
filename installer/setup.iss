@@ -1,5 +1,5 @@
 #define AppName "Life OS Personal"
-#define AppVersion "1.0.0-beta"
+#define AppVersion "1.1.0"
 #define AppPublisher "MeStocker"
 #define AppURL "https://mestocker.com"
 #define AppExeName "personal_finance.exe"

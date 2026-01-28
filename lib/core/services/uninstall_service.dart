@@ -66,9 +66,6 @@ class UninstallService {
 
       // 3. Kill Self
       exit(0);
-
-      // Unreachable, but for linting
-      return true;
     } catch (e) {
       debugPrint('[UninstallService] Execution failed: $e');
       return false;

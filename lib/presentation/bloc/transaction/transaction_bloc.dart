@@ -15,58 +15,30 @@ import '../../../domain/usecases/transaction/search_transactions_usecase.dart';
 
 import '../../../domain/usecases/user/get_current_user_usecase.dart';
 import '../../../domain/usecases/budget/check_budget_threshold_usecase.dart';
+import '../../../core/services/auto_backup_service.dart';
 
 import 'transaction_event.dart';
 import 'transaction_state.dart';
 
 /// Bloc for managing transaction state
 class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
-  /// Create expense use case
   final CreateExpenseUseCase createExpense;
-
-  /// Create income use case
   final CreateIncomeUseCase createIncome;
-
-  /// Create transfer use case
   final CreateTransferUseCase createTransfer;
-
-  /// Get monthly transactions use case
   final GetMonthlyTransactionsUseCase getMonthlyTransactions;
-
-  /// Get transactions by account use case
   final GetTransactionsByAccountUseCase getTransactionsByAccount;
-
-  /// Get transactions by category use case
   final GetTransactionsByCategoryUseCase getTransactionsByCategory;
-
-  /// Calculate monthly expenses use case
   final CalculateMonthlyExpensesUseCase calculateMonthlyExpenses;
-
-  /// Calculate monthly income use case
   final CalculateMonthlyIncomeUseCase calculateMonthlyIncome;
-
-  /// Update transaction use case
   final UpdateTransactionUseCase updateTransaction;
-
-  /// Delete transaction use case
   final DeleteTransactionUseCase deleteTransaction;
-
-  /// Get transactions by type use case
   final GetTransactionsByTypeUseCase getTransactionsByType;
-
-  /// Get exchange rate use case
   final GetExchangeRateUseCase getExchangeRate;
-
-  /// Search transactions use case
   final SearchTransactionsUseCase searchTransactions;
-
-  /// Get current user use case
   final GetCurrentUserUseCase getCurrentUser;
-
-  /// Check budget threshold use case
   final CheckBudgetThresholdUseCase checkBudgetThreshold;
+  final AutoBackupService autoBackupService;
 
-  /// Constructor
   TransactionBloc({
     required this.createExpense,
     required this.createIncome,
@@ -83,6 +55,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     required this.searchTransactions,
     required this.getCurrentUser,
     required this.checkBudgetThreshold,
+    required this.autoBackupService,
   }) : super(const TransactionState()) {
     on<CreateExpenseEvent>(_onCreateExpense);
     on<CreateIncomeEvent>(_onCreateIncome);
@@ -119,53 +92,52 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
       isPending: event.isPending,
     );
 
-    if (result.isLeft()) {
-      final failure = result.fold((l) => l, (r) => null)!;
-      emit(state.copyWith(
+    await result.fold(
+      (failure) async => emit(state.copyWith(
         status: TransactionStatus.failure,
         errorMessage: failure.message,
-      ));
-      return;
-    }
+      )),
+      (transaction) async {
+        BudgetThresholdStatus alertStatus = BudgetThresholdStatus.none;
+        String? alertCategory;
 
-    final transaction = result.fold((l) => null, (r) => r)!;
-    BudgetThresholdStatus alertStatus = BudgetThresholdStatus.none;
-    String? alertCategory;
+        final userResult = await getCurrentUser();
+        if (userResult.isRight()) {
+          final user = userResult.fold((l) => null, (r) => r)!;
+          if (user.isBudgetAlertsEnabled && event.categoryId != null) {
+            final thresholdResult = await checkBudgetThreshold(
+              userId: event.userId,
+              categoryId: event.categoryId!,
+              transactionDate: event.transactionDate,
+            );
 
-    // Check budget threshold for category
-    final userResult = await getCurrentUser();
-    if (userResult.isRight()) {
-      final user = userResult.fold((l) => null, (r) => r)!;
-      if (user.isBudgetAlertsEnabled && event.categoryId != null) {
-        final thresholdResult = await checkBudgetThreshold(
+            thresholdResult.fold(
+              (_) {},
+              (res) {
+                alertStatus = res.status;
+                alertCategory = res.categoryName;
+              },
+            );
+          }
+        }
+
+        emit(state.copyWith(
+          status: TransactionStatus.success,
+          lastCreatedTransaction: transaction,
+          budgetAlertStatus: alertStatus,
+          budgetAlertCategoryName: alertCategory,
+        ));
+
+        autoBackupService.performBackup(event.userId);
+
+        add(GetMonthlyTransactionsEvent(
           userId: event.userId,
-          categoryId: event.categoryId!,
-          transactionDate: event.transactionDate,
-        );
-
-        thresholdResult.fold(
-          (_) {},
-          (res) {
-            alertStatus = res.status;
-            alertCategory = res.categoryName;
-          },
-        );
-      }
-    }
-
-    emit(state.copyWith(
-      status: TransactionStatus.success,
-      lastCreatedTransaction: transaction,
-      budgetAlertStatus: alertStatus,
-      budgetAlertCategoryName: alertCategory,
-    ));
-
-    add(GetMonthlyTransactionsEvent(
-      userId: event.userId,
-      year: event.transactionDate.year,
-      month: event.transactionDate.month,
-      targetCurrency: event.targetCurrency,
-    ));
+          year: event.transactionDate.year,
+          month: event.transactionDate.month,
+          targetCurrency: event.targetCurrency,
+        ));
+      },
+    );
   }
 
   Future<void> _onCreateIncome(
@@ -199,6 +171,8 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           lastCreatedTransaction: transaction,
         ));
 
+        autoBackupService.performBackup(event.userId);
+
         add(GetMonthlyTransactionsEvent(
           userId: event.userId,
           year: event.transactionDate.year,
@@ -223,10 +197,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
       destinationAmount: event.destinationAmount,
       transactionDate: event.transactionDate,
       description: event.description,
-      // Append exchange rate info to notes if present
-      notes: event.exchangeRate != null
-          ? '${event.notes ?? ''}\n(Tasa: ${event.exchangeRate})'.trim()
-          : event.notes,
+      notes: event.notes,
       categoryId: event.categoryId,
       payeeId: event.payeeId,
       isPending: event.isPending,
@@ -242,6 +213,8 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           status: TransactionStatus.success,
           lastCreatedTransaction: transaction,
         ));
+
+        autoBackupService.performBackup(event.userId);
 
         add(GetMonthlyTransactionsEvent(
           userId: event.userId,
@@ -301,21 +274,17 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
   ) async {
     emit(state.copyWith(status: TransactionStatus.loading));
 
-    final result = await getTransactionsByAccount(
-      accountId: event.accountId,
-    );
+    final result = await getTransactionsByAccount(accountId: event.accountId);
 
     result.fold(
       (failure) => emit(state.copyWith(
         status: TransactionStatus.failure,
         errorMessage: failure.message,
       )),
-      (transactions) {
-        emit(state.copyWith(
-          status: TransactionStatus.success,
-          transactions: transactions,
-        ));
-      },
+      (transactions) => emit(state.copyWith(
+        status: TransactionStatus.success,
+        transactions: transactions,
+      )),
     );
   }
 
@@ -325,21 +294,18 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
   ) async {
     emit(state.copyWith(status: TransactionStatus.loading));
 
-    final result = await getTransactionsByCategory(
-      categoryId: event.categoryId,
-    );
+    final result =
+        await getTransactionsByCategory(categoryId: event.categoryId);
 
     result.fold(
       (failure) => emit(state.copyWith(
         status: TransactionStatus.failure,
         errorMessage: failure.message,
       )),
-      (transactions) {
-        emit(state.copyWith(
-          status: TransactionStatus.success,
-          transactions: transactions,
-        ));
-      },
+      (transactions) => emit(state.copyWith(
+        status: TransactionStatus.success,
+        transactions: transactions,
+      )),
     );
   }
 
@@ -356,9 +322,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
 
     result.fold(
       (failure) => emit(state.copyWith(errorMessage: failure.message)),
-      (totalExpenses) => emit(state.copyWith(
-        monthlyExpenses: totalExpenses,
-      )),
+      (totalExpenses) => emit(state.copyWith(monthlyExpenses: totalExpenses)),
     );
   }
 
@@ -375,9 +339,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
 
     result.fold(
       (failure) => emit(state.copyWith(errorMessage: failure.message)),
-      (totalIncome) => emit(state.copyWith(
-        monthlyIncome: totalIncome,
-      )),
+      (totalIncome) => emit(state.copyWith(monthlyIncome: totalIncome)),
     );
   }
 
@@ -388,10 +350,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     emit(state.copyWith(status: TransactionStatus.loading));
 
     final result = await getTransactionsByType(
-      GetTransactionsByTypeParams(
-        userId: event.userId,
-        type: event.type,
-      ),
+      GetTransactionsByTypeParams(userId: event.userId, type: event.type),
     );
 
     result.fold(
@@ -399,12 +358,10 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
         status: TransactionStatus.failure,
         errorMessage: failure.message,
       )),
-      (transactions) {
-        emit(state.copyWith(
-          status: TransactionStatus.success,
-          transactions: transactions,
-        ));
-      },
+      (transactions) => emit(state.copyWith(
+        status: TransactionStatus.success,
+        transactions: transactions,
+      )),
     );
   }
 
@@ -422,10 +379,9 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
         errorMessage: failure.message,
       )),
       (transaction) {
-        // Emit updated state for listener
         emit(TransactionUpdated(transaction));
+        autoBackupService.performBackup(transaction.userId);
 
-        // Auto-reload monthly transactions
         add(GetMonthlyTransactionsEvent(
           userId: transaction.userId,
           year: transaction.transactionDate.year,
@@ -450,10 +406,9 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
         errorMessage: failure.message,
       )),
       (_) {
-        // Emit deleted state for listener
         emit(const TransactionDeleted());
+        autoBackupService.performBackup(event.userId);
 
-        // Auto-reload monthly transactions
         add(GetMonthlyTransactionsEvent(
           userId: event.userId,
           year: event.year,
@@ -468,12 +423,6 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     GetExchangeRateEvent event,
     Emitter<TransactionState> emit,
   ) async {
-    // Only emit loading for rate if needed, or handle silently?
-    // Let's emit a state change so UI can show loading spinner for rate
-    // But we don't want to reset the whole form status to loading which might block fields?
-    // The current UI uses `state.status == TransactionStatus.loading`.
-    // We should probably add a specific status or field for rate loading, OR just use the general one.
-    // For simplicity, use general one but be careful.
     emit(state.copyWith(status: TransactionStatus.loading));
 
     final result = await getExchangeRate(from: event.from, to: event.to);
@@ -484,7 +433,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
         errorMessage: 'Failed to fetch rate: ${failure.message}',
       )),
       (rate) => emit(state.copyWith(
-        status: TransactionStatus.success, // Or just pure state update?
+        status: TransactionStatus.success,
         exchangeRate: rate,
       )),
     );
@@ -496,22 +445,17 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
   ) async {
     emit(state.copyWith(status: TransactionStatus.loading));
 
-    final result = await searchTransactions(
-      event.userId,
-      event.query,
-    );
+    final result = await searchTransactions(event.userId, event.query);
 
     result.fold(
       (failure) => emit(state.copyWith(
         status: TransactionStatus.failure,
         errorMessage: failure.message,
       )),
-      (transactions) {
-        emit(state.copyWith(
-          status: TransactionStatus.success,
-          transactions: transactions,
-        ));
-      },
+      (transactions) => emit(state.copyWith(
+        status: TransactionStatus.success,
+        transactions: transactions,
+      )),
     );
   }
 }

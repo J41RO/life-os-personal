@@ -23,11 +23,13 @@ import 'package:personal_finance/domain/usecases/transaction/get_transactions_by
 import 'package:personal_finance/domain/usecases/transaction/get_exchange_rate_usecase.dart';
 import 'package:personal_finance/domain/usecases/transaction/search_transactions_usecase.dart';
 import 'package:personal_finance/domain/usecases/user/get_current_user_usecase.dart';
+import 'package:personal_finance/core/services/auto_backup_service.dart';
 import 'package:personal_finance/domain/usecases/budget/check_budget_threshold_usecase.dart';
 
 import 'transaction_bloc_test.mocks.dart';
 
 @GenerateMocks([
+  AutoBackupService,
   CreateExpenseUseCase,
   CreateIncomeUseCase,
   CreateTransferUseCase,
@@ -61,6 +63,7 @@ void main() {
   late MockSearchTransactionsUseCase mockSearchTransactions;
   late MockGetCurrentUserUseCase mockGetCurrentUser;
   late MockCheckBudgetThresholdUseCase mockCheckBudgetThreshold;
+  late MockAutoBackupService mockAutoBackupService;
 
   setUp(() {
     mockCreateExpense = MockCreateExpenseUseCase();
@@ -78,6 +81,10 @@ void main() {
     mockSearchTransactions = MockSearchTransactionsUseCase();
     mockGetCurrentUser = MockGetCurrentUserUseCase();
     mockCheckBudgetThreshold = MockCheckBudgetThresholdUseCase();
+    mockAutoBackupService = MockAutoBackupService();
+
+    // Default stub for auto backup
+    when(mockAutoBackupService.performBackup(any)).thenAnswer((_) async => {});
 
     // Default stubs
     when(mockCalculateMonthlyExpenses.call(
@@ -131,6 +138,7 @@ void main() {
       searchTransactions: mockSearchTransactions,
       getCurrentUser: mockGetCurrentUser,
       checkBudgetThreshold: mockCheckBudgetThreshold,
+      autoBackupService: mockAutoBackupService,
     );
   });
 

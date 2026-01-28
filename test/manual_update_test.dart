@@ -1,46 +1,93 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:dio/dio.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:personal_finance/features/update/data/services/update_checker_service.dart';
 import 'package:personal_finance/features/update/data/services/update_download_service.dart';
-import 'package:dio/dio.dart';
+
+class MockDio extends Mock implements Dio {}
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  test('Integration: Check for updates and download', skip: true, () async {
-    final dio = Dio();
-    final checker = UpdateCheckerService(dio: dio);
+  late MockDio mockDio;
 
-    debugPrint('Checking for updates...');
+  setUp(() {
+    mockDio = MockDio();
+    PackageInfo.setMockInitialValues(
+      appName: 'Life OS Finance',
+      packageName: 'com.mestocker.finance',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+  });
+
+  test('Update Checker and Download Integration (Mocked)', () async {
+    // 1. Setup Mock for Update Check
+    // When checking for updates, return a valid update response
+    when(() =>
+            mockDio.get(any(), queryParameters: any(named: 'queryParameters')))
+        .thenAnswer((_) async => Response(
+              requestOptions: RequestOptions(path: ''),
+              statusCode: 200,
+              data: {
+                'update_available': true,
+                'latest_version': '1.0.5',
+                'download_url': 'http://mock.dl/update.exe',
+                'changelog': 'Mock notes',
+                'is_mandatory': false,
+                'build_number': 5
+              },
+            ));
+
+    // 2. Setup Mock for Download
+    // When downloading, simulate success
+    when(() => mockDio.download(any(), any(),
+            onReceiveProgress: any(named: 'onReceiveProgress')))
+        .thenAnswer((invocation) async {
+      // Simulate creating the file
+      final String savePath = invocation.positionalArguments[1];
+      File(savePath).createSync(recursive: true);
+      return Response(
+          requestOptions: RequestOptions(path: ''), statusCode: 200);
+    });
+
+    // 3. Perform Check
+    final checker = UpdateCheckerService(dio: mockDio);
     final info = await checker.check();
 
-    if (info != null) {
-      debugPrint('✅ Update Found!');
-      debugPrint('Version: ${info.version}');
-      debugPrint('URL: ${info.downloadUrl}');
-      debugPrint('Notes loaded: ${info.releaseNotes.isNotEmpty}');
+    expect(info, isNotNull);
+    expect(info!.version, '1.0.5');
+    expect(info.downloadUrl, 'http://mock.dl/update.exe');
 
-      expect(info.version, '1.0.5');
-      expect(info.downloadUrl, contains('personal_finance'));
+    // 4. Perform Download
+    final downloader = UpdateDownloadService(dio: mockDio);
+    final file = await downloader.downloadUpdate(info.downloadUrl,
+        customPath: 'test_update.exe');
 
-      // Test Download
-      debugPrint('Downloading file...');
-      final downloader = UpdateDownloadService(dio: dio);
-      final file = await downloader.downloadUpdate(info.downloadUrl,
-          customPath: 'update_test.exe',
-          onProgress: (c, t) =>
-              debugPrint('Progress: ${(c / t * 100).toStringAsFixed(1)}%'));
+    expect(file.path, 'test_update.exe');
+    expect(file.existsSync(), true);
 
-      debugPrint('✅ Downloaded to: ${file.path}');
-      expect(file.existsSync(), true);
-
-      // Cleanup
-      try {
-        file.deleteSync();
-      } catch (_) {}
-    } else {
-      debugPrint(
-          '❌ No update found. Ensure pubspec version < 1.0.5 and GitHub release exists.');
-      fail('Update should be found');
+    // Cleanup
+    if (file.existsSync()) {
+      file.deleteSync();
     }
+  });
+
+  test('Update Checker handles no updates', () async {
+    when(() =>
+            mockDio.get(any(), queryParameters: any(named: 'queryParameters')))
+        .thenAnswer((_) async => Response(
+              requestOptions: RequestOptions(path: ''),
+              statusCode: 200,
+              data: {
+                'update_available': false,
+              },
+            ));
+
+    final checker = UpdateCheckerService(dio: mockDio);
+    final info = await checker.check();
+
+    expect(info, isNull);
   });
 }

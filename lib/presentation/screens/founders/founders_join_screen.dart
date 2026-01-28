@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/services/founders_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../splash/bloc/splash_bloc.dart'; // Still potentially unused if not used in this file? Wait, I used SplashBloc to navigate? No, I used Navigator.
+
 // Wait, do I use SplashBloc? I checked the code in step 599.
 // Navigator.of(context).pushReplacement(MaterialPageRoute(...))
 // splash_bloc is used in the import list but maybe not in code.
@@ -181,9 +181,10 @@ class _FoundersJoinScreenState extends State<FoundersJoinScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
+                      color: Colors.red.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.withOpacity(0.3)),
+                      border:
+                          Border.all(color: Colors.red.withValues(alpha: 0.3)),
                     ),
                     child: Text(
                       _error!,

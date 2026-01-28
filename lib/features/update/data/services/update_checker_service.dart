@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../../../core/config/api_config.dart';
 
@@ -33,10 +34,11 @@ class UpdateCheckerService {
           );
         }
       }
+      return null;
     } catch (e) {
-      print('Update check failed: $e');
+      debugPrint('Error checking for updates: $e');
+      return null;
     }
-    return null;
   }
 }
 
@@ -55,5 +57,6 @@ class UpdateInfo {
     this.buildNumber = 0,
   });
 
-  bool get updateAvailable => true; // Constant because we only return info if available
+  bool get updateAvailable =>
+      true; // Constant because we only return info if available
 }
