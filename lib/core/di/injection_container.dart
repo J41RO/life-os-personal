@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../data/datasources/local/database_helper.dart';
 import '../../data/datasources/budget_local_datasource.dart';
 import '../../data/repositories/user_repository_impl.dart';
@@ -91,7 +92,6 @@ import '../../data/repositories/debt_repository_impl.dart';
 import '../../presentation/bloc/debts/debts_bloc.dart';
 import '../../presentation/bloc/recurring/recurring_bloc.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../domain/repositories/recurring_transaction_repository.dart';
 import '../../data/repositories/recurring_transaction_repository_impl.dart';
@@ -183,6 +183,7 @@ Future<void> init() async {
       searchTransactions: sl(),
       getCurrentUser: sl(),
       checkBudgetThreshold: sl(),
+      autoBackupService: sl(),
     ),
   );
 
@@ -356,9 +357,9 @@ Future<void> init() async {
 
   sl.registerLazySingleton<SecurityRepository>(
     () => SecurityRepositoryImpl(
-      secureStorage: sl(),
       localAuth: sl(),
       sharedPreferences: sl(),
+      encryptionService: sl(),
     ),
   );
 
@@ -423,12 +424,12 @@ Future<void> init() async {
 
   //! Cloud & Security
   // Core
-  sl.registerLazySingleton(() => EncryptionService());
-  sl.registerLazySingleton(() => CloudCredentialsService(prefs: sl()));
+  sl.registerLazySingleton(() => EncryptionService(sl()));
+  sl.registerLazySingleton(
+      () => CloudCredentialsService(prefs: sl(), encryptionService: sl()));
   sl.registerLazySingleton(() => SyncConflictService());
   sl.registerLazySingleton(() => AutoBackupService(
-        cloudRepository: sl(),
-        encryptionService: sl(),
+        cloudStorage: sl(),
         dbHelper: sl(),
         prefs: sl(),
       ));

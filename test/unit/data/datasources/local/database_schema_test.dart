@@ -53,16 +53,19 @@ void main() {
     test('users table should have correct columns', () async {
       final result = await db.rawQuery('PRAGMA table_info(users)');
 
-      // Verificar que hay 8 columnas
-      expect(result.length, 8);
+      // Verificar que hay 11 columnas
+      expect(result.length, 11);
 
       // Verificar cada columna
       final columns = result.map((col) => col['name'] as String).toList();
       expect(columns, contains('id'));
       expect(columns, contains('full_name'));
+      expect(columns, contains('email'));
       expect(columns, contains('birth_date'));
       expect(columns, contains('country'));
       expect(columns, contains('currency'));
+      expect(columns, contains('google_id'));
+      expect(columns, contains('profile_picture_url'));
       expect(columns, contains('is_budget_alerts_enabled'));
       expect(columns, contains('created_at'));
       expect(columns, contains('updated_at'));

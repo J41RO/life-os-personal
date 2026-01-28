@@ -1,7 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/security/encryption_service.dart';
 
 /// Enumeration of supported cloud storage providers.
 enum CloudProvider {
@@ -52,27 +51,26 @@ class CloudCredentials {
 }
 
 /// Service to securely store and retrieve cloud provider credentials.
-/// Uses FlutterSecureStorage (Keychain on iOS, EncryptedSharedPreferences on Android).
-/// Uses SharedPreferences on Windows as fallback (due to missing native secure storage plugin support in v4.2.1).
+/// Now uses AES-256 via EncryptionService.
 class CloudCredentialsService {
-  final FlutterSecureStorage _secureStorage;
-  final SharedPreferences? _prefs;
+  final SharedPreferences _prefs;
+  final EncryptionService _encryptionService;
 
   // Storage keys prefix
   static const String _keyPrefix = 'cloud_credentials_';
 
   CloudCredentialsService({
-    FlutterSecureStorage? secureStorage,
-    SharedPreferences? prefs,
-  })  : _secureStorage = secureStorage ?? const FlutterSecureStorage(),
-        _prefs = prefs;
+    required SharedPreferences prefs,
+    required EncryptionService encryptionService,
+  })  : _prefs = prefs,
+        _encryptionService = encryptionService;
 
   /// Gets the storage key for a specific provider.
   String _getStorageKey(CloudProvider provider) {
     return '$_keyPrefix${provider.name}';
   }
 
-  /// Saves credentials for a cloud provider securely.
+  /// Saves credentials for a cloud provider.
   Future<void> saveCredentials(
     CloudProvider provider,
     CloudCredentials credentials,
@@ -80,34 +78,37 @@ class CloudCredentialsService {
     final key = _getStorageKey(provider);
     final jsonString = jsonEncode(credentials.toJson());
 
-    if (Platform.isWindows) {
-      if (_prefs != null) {
-        await _prefs!.setString(key, jsonString);
-      } else {
-        // Fallback or warning? Ideally prefs should be provided.
-        // If not provided, we can't store.
-        // Assuming DI provides it.
-        // For robustness, maybe try to init? No, sync API.
-      }
-    } else {
-      await _secureStorage.write(key: key, value: jsonString);
-    }
+    // Encrypt using AES Master Key
+    await _encryptionService.init(); // Ensure key is loaded
+    final encrypted = _encryptionService.encrypt(jsonString);
+
+    await _prefs.setString(key, encrypted);
   }
 
   /// Retrieves credentials for a cloud provider.
   /// Returns null if no credentials are stored.
+  /// Automatically migrates Base64 -> AES if needed.
   Future<CloudCredentials?> getCredentials(CloudProvider provider) async {
     final key = _getStorageKey(provider);
-    String? jsonString;
+    final storedValue = _prefs.getString(key);
+
+    if (storedValue == null) return null;
 
     try {
-      if (Platform.isWindows && _prefs != null) {
-        jsonString = _prefs!.getString(key);
-      } else {
-        jsonString = await _secureStorage.read(key: key);
-      }
+      await _encryptionService.init();
+      String jsonString;
 
-      if (jsonString == null) return null;
+      if (storedValue.contains(':')) {
+        // AES format
+        jsonString = _encryptionService.decrypt(storedValue);
+      } else {
+        // Legacy Base64 format -> MIGRATE
+        jsonString = utf8.decode(base64.decode(storedValue));
+
+        // Re-save as AES immediately (Self-Healing)
+        final encrypted = _encryptionService.encrypt(jsonString);
+        await _prefs.setString(key, encrypted);
+      }
 
       final json = jsonDecode(jsonString) as Map<String, dynamic>;
       return CloudCredentials.fromJson(json);
@@ -121,11 +122,7 @@ class CloudCredentialsService {
   /// Deletes credentials for a cloud provider.
   Future<void> deleteCredentials(CloudProvider provider) async {
     final key = _getStorageKey(provider);
-    if (Platform.isWindows && _prefs != null) {
-      await _prefs!.remove(key);
-    } else {
-      await _secureStorage.delete(key: key);
-    }
+    await _prefs.remove(key);
   }
 
   /// Checks if credentials exist and are valid for a provider.
