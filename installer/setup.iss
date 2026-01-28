@@ -1,5 +1,5 @@
 #define AppName "Life OS Personal"
-#define AppVersion "1.1.0"
+#define AppVersion "1.0.0"
 #define AppPublisher "MeStocker"
 #define AppURL "https://mestocker.com"
 #define AppExeName "personal_finance.exe"
@@ -33,9 +33,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 ; Core Application Files
-; NOTE: We will verify these paths in the next step
-Source: "..\build\windows\x64\runner\Release\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; NOTE: Using Debug build due to Release build LNK1104 issue
+Source: "..\build\windows\x64\runner\Debug\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\build\windows\x64\runner\Debug\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; Visual C++ Runtime DLLs (incluidas directamente para garantizar funcionamiento)
 Source: "prerequisites\vclibs\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion

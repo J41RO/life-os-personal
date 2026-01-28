@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.0.0] - 2026-01-28
+
+### 🎉 Primera Versión Estable - MVP
+
+**Estado:** Aplicación estabilizada y lista para producción
+
+### Fixed
+- **Bug Crítico #1**: Eliminado import `sqflite_common_ffi_web` que causaba crash en Windows
+  - Este paquete es exclusivo para web y causaba que la app se cerrara inmediatamente
+  - Archivo afectado: `lib/data/datasources/local/database_helper.dart`
+- **Bug Crítico #2**: Resuelto `FileNotFoundError` al cargar archivo `.env`
+  - Implementado try-catch para hacer la carga de `.env` opcional
+  - La app ahora puede funcionar sin archivo de configuración `.env`
+  - Archivo afectado: `lib/main.dart`
+
+### Technical
+- ✅ 331 tests pasando
+- ✅ `flutter analyze` sin issues
+- ✅ Base de datos SQLite inicializando correctamente
+- ✅ Migración automática de v17 a v21 funcionando
+
+### Quality Assurance
+- Diagnóstico profesional con captura de logs y análisis de stack trace
+- Metodología de debugging: redirección de stderr/stdout para identificar errores de runtime
+- Documentación completa en `MISSION_CONTROL.md`
+
+---
+
 ## [v1.0.8] - 2026-01-27
 
 ### Added
