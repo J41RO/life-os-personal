@@ -236,7 +236,7 @@ if (-not $SkipGit) {
     & git commit -m $CommitMessage
     
     # Tag
-    $TagMessage = "Release $VersionLabel: $MissionName"
+    $TagMessage = "Release ${VersionLabel}: $MissionName"
     & git tag -a $VersionLabel -m $TagMessage -f
     
     Set-Location "scripts"
@@ -245,19 +245,22 @@ if (-not $SkipGit) {
     Write-Host "   📌 Tag: $VersionLabel" -ForegroundColor Cyan
 }
 else {
-    Write-Host "`n⏭️  Step 8: Skipping Git operations (--SkipGit flag)" -ForegroundColor Gray
+    Write-Host "`nStep 8: Skipping Git operations (SkipGit flag)" -ForegroundColor Gray
 }
 
 # --- SUMMARY ---
-Write-Host "`n" + ("=" * 50) -ForegroundColor Gray
-Write-Host "🎉 RELEASE COMPLETE!" -ForegroundColor Magenta
-Write-Host "`n📦 Version:  $VersionLabel (build $NewBuildNumber)" -ForegroundColor Cyan
-Write-Host "📂 Location: $ReleaseFolder" -ForegroundColor Cyan
-Write-Host "🏷️  Mission:  $MissionName" -ForegroundColor Cyan
-Write-Host "`n📋 Next Steps:" -ForegroundColor Yellow
+Write-Host "--------------------------------------------------" -ForegroundColor Gray
+Write-Host "RELEASE COMPLETE!" -ForegroundColor Magenta
+Write-Host "Version:  $VersionLabel" -ForegroundColor Cyan
+Write-Host "Build:    $NewBuildNumber" -ForegroundColor Cyan
+Write-Host "Location: $ReleaseFolder" -ForegroundColor Cyan
+Write-Host "Mission:  $MissionName" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "Next Steps:" -ForegroundColor Yellow
 Write-Host "   1. Review CHANGELOG.md and add detailed changes"
 Write-Host "   2. Test the installer"
 if (-not $SkipGit) {
-    Write-Host "   3. Push to Git: git push origin main && git push origin $VersionLabel"
+    Write-Host "   3. Push to Git: git push origin main"
+    Write-Host "   4. Push Tags:   git push origin $VersionLabel"
 }
-Write-Host "`n" + ("=" * 50) -ForegroundColor Gray
+Write-Host "--------------------------------------------------" -ForegroundColor Gray

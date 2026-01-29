@@ -16,6 +16,7 @@ import '../../domain/repositories/payee_repository.dart';
 import '../../domain/usecases/user/get_current_user_usecase.dart';
 import '../../domain/usecases/user/create_user_usecase.dart';
 import '../../domain/usecases/user/update_user_profile_usecase.dart';
+import '../../domain/usecases/user/generate_user_identity_usecase.dart';
 import '../../domain/usecases/account/create_account_usecase.dart';
 import '../../domain/usecases/account/get_user_accounts_usecase.dart';
 import '../../domain/usecases/account/update_account_balance_usecase.dart';
@@ -131,6 +132,7 @@ Future<void> init() async {
       getCurrentUser: sl(),
       createUser: sl(),
       updateUserProfile: sl(),
+      generateUserIdentity: sl(),
       googleAuthService: sl(),
     ),
   );
@@ -244,6 +246,7 @@ Future<void> init() async {
   sl.registerLazySingleton(() => GetCurrentUserUseCase(sl()));
   sl.registerLazySingleton(() => CreateUserUseCase(sl()));
   sl.registerLazySingleton(() => UpdateUserProfileUseCase(sl()));
+  sl.registerLazySingleton(() => GenerateUserIdentityUseCase(sl()));
 
   //! Use cases - License
   sl.registerLazySingleton(() => GetLocalLicenseInfoUseCase(sl()));

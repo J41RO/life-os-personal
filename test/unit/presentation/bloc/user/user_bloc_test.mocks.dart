@@ -6,16 +6,18 @@
 import 'dart:async' as _i5;
 
 import 'package:dartz/dartz.dart' as _i3;
-import 'package:google_sign_in/google_sign_in.dart' as _i11;
+import 'package:google_sign_in/google_sign_in.dart' as _i12;
 import 'package:mockito/mockito.dart' as _i1;
 import 'package:personal_finance/core/errors/failures.dart' as _i6;
 import 'package:personal_finance/core/services/google_auth_service.dart'
-    as _i10;
+    as _i11;
 import 'package:personal_finance/domain/entities/user_entity.dart' as _i7;
 import 'package:personal_finance/domain/repositories/user_repository.dart'
     as _i2;
 import 'package:personal_finance/domain/usecases/user/create_user_usecase.dart'
     as _i8;
+import 'package:personal_finance/domain/usecases/user/generate_user_identity_usecase.dart'
+    as _i10;
 import 'package:personal_finance/domain/usecases/user/get_current_user_usecase.dart'
     as _i4;
 import 'package:personal_finance/domain/usecases/user/update_user_profile_usecase.dart'
@@ -204,22 +206,59 @@ class MockUpdateUserProfileUseCase extends _i1.Mock
       ) as _i5.Future<_i3.Either<_i6.Failure, _i7.UserEntity>>);
 }
 
+/// A class which mocks [GenerateUserIdentityUseCase].
+///
+/// See the documentation for Mockito's code generation for more information.
+class MockGenerateUserIdentityUseCase extends _i1.Mock
+    implements _i10.GenerateUserIdentityUseCase {
+  MockGenerateUserIdentityUseCase() {
+    _i1.throwOnMissingStub(this);
+  }
+
+  @override
+  _i2.UserRepository get repository => (super.noSuchMethod(
+        Invocation.getter(#repository),
+        returnValue: _FakeUserRepository_0(
+          this,
+          Invocation.getter(#repository),
+        ),
+      ) as _i2.UserRepository);
+
+  @override
+  _i5.Future<_i3.Either<_i6.Failure, _i7.UserEntity>> call(
+          _i7.UserEntity? user) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #call,
+          [user],
+        ),
+        returnValue: _i5.Future<_i3.Either<_i6.Failure, _i7.UserEntity>>.value(
+            _FakeEither_1<_i6.Failure, _i7.UserEntity>(
+          this,
+          Invocation.method(
+            #call,
+            [user],
+          ),
+        )),
+      ) as _i5.Future<_i3.Either<_i6.Failure, _i7.UserEntity>>);
+}
+
 /// A class which mocks [GoogleAuthService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockGoogleAuthService extends _i1.Mock implements _i10.GoogleAuthService {
+class MockGoogleAuthService extends _i1.Mock implements _i11.GoogleAuthService {
   MockGoogleAuthService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i5.Future<_i11.GoogleSignInAccount?> signIn() => (super.noSuchMethod(
+  _i5.Future<_i12.GoogleSignInAccount?> signIn() => (super.noSuchMethod(
         Invocation.method(
           #signIn,
           [],
         ),
-        returnValue: _i5.Future<_i11.GoogleSignInAccount?>.value(),
-      ) as _i5.Future<_i11.GoogleSignInAccount?>);
+        returnValue: _i5.Future<_i12.GoogleSignInAccount?>.value(),
+      ) as _i5.Future<_i12.GoogleSignInAccount?>);
 
   @override
   _i5.Future<void> signOut() => (super.noSuchMethod(

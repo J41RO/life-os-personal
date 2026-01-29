@@ -381,22 +381,22 @@ class _HomeViewState extends State<HomeView> {
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 10),
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Icon(Icons.system_update,
+                              const Icon(Icons.system_update,
                                   color: Colors.white, size: 20),
-                              SizedBox(width: 12),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Nueva actualización disponible. Toca para ver las novedades.',
-                                  style: TextStyle(
+                                  'Update disponible: ${state.updateInfo!.version}. Toca para instalar.',
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
                                   ),
                                 ),
                               ),
-                              Icon(Icons.arrow_forward_ios,
+                              const Icon(Icons.arrow_forward_ios,
                                   size: 14, color: Colors.white),
                             ],
                           ),

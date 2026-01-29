@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [v1.0.0] - 2026-01-28
+## [v1.0.0-001] - 2026-01-28
 
-### 🎉 Primera Versión Estable - MVP
+### 🎉 Primera Versión Baseline - MVP
 
 **Estado:** Aplicación estabilizada y lista para producción
 

@@ -8,6 +8,9 @@ class UserEntity extends Equatable {
   /// The unique identifier of the user
   final int? id;
 
+  /// The unique UUID of the user (for external systems)
+  final String? uuid;
+
   /// The full name of the user
   final String fullName;
 
@@ -32,6 +35,7 @@ class UserEntity extends Equatable {
   /// Creates a new [UserEntity] instance
   const UserEntity({
     this.id,
+    this.uuid,
     required this.fullName,
     required this.birthDate,
     required this.country,
@@ -57,6 +61,7 @@ class UserEntity extends Equatable {
   /// Copia con cambios
   UserEntity copyWith({
     int? id,
+    String? uuid,
     String? fullName,
     DateTime? birthDate,
     String? country,
@@ -67,6 +72,7 @@ class UserEntity extends Equatable {
   }) {
     return UserEntity(
       id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
       fullName: fullName ?? this.fullName,
       birthDate: birthDate ?? this.birthDate,
       country: country ?? this.country,
@@ -81,6 +87,7 @@ class UserEntity extends Equatable {
   @override
   List<Object?> get props => [
         id,
+        uuid,
         fullName,
         birthDate,
         country,

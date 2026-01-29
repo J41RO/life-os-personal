@@ -8,6 +8,7 @@ import 'package:personal_finance/domain/entities/user_entity.dart';
 import 'package:personal_finance/domain/usecases/user/get_current_user_usecase.dart';
 import 'package:personal_finance/domain/usecases/user/create_user_usecase.dart';
 import 'package:personal_finance/domain/usecases/user/update_user_profile_usecase.dart';
+import 'package:personal_finance/domain/usecases/user/generate_user_identity_usecase.dart';
 import 'package:personal_finance/presentation/bloc/user/user_bloc.dart';
 import 'package:personal_finance/presentation/bloc/user/user_event.dart';
 import 'package:personal_finance/presentation/bloc/user/user_state.dart';
@@ -20,6 +21,7 @@ import 'user_bloc_test.mocks.dart';
   GetCurrentUserUseCase,
   CreateUserUseCase,
   UpdateUserProfileUseCase,
+  GenerateUserIdentityUseCase,
   GoogleAuthService,
 ])
 void main() {
@@ -27,18 +29,24 @@ void main() {
   late MockGetCurrentUserUseCase mockGetCurrentUser;
   late MockCreateUserUseCase mockCreateUser;
   late MockUpdateUserProfileUseCase mockUpdateUserProfile;
+  late MockGenerateUserIdentityUseCase mockGenerateUserIdentity;
   late MockGoogleAuthService mockGoogleAuthService;
 
   setUp(() {
     mockGetCurrentUser = MockGetCurrentUserUseCase();
     mockCreateUser = MockCreateUserUseCase();
     mockUpdateUserProfile = MockUpdateUserProfileUseCase();
+    mockGenerateUserIdentity = MockGenerateUserIdentityUseCase();
     mockGoogleAuthService = MockGoogleAuthService();
+
+    // Default stubbing for identity generation
+    when(mockGenerateUserIdentity.call(any)).thenAnswer((_) => Future.value());
 
     bloc = UserBloc(
       getCurrentUser: mockGetCurrentUser,
       createUser: mockCreateUser,
       updateUserProfile: mockUpdateUserProfile,
+      generateUserIdentity: mockGenerateUserIdentity,
       googleAuthService: mockGoogleAuthService,
     );
   });

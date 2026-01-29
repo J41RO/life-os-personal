@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../domain/usecases/user/get_current_user_usecase.dart';
 import '../../../domain/usecases/user/create_user_usecase.dart';
 import '../../../domain/usecases/user/update_user_profile_usecase.dart';
+import '../../../domain/usecases/user/generate_user_identity_usecase.dart';
 import 'user_event.dart';
 import 'user_state.dart';
 import '../../../../core/services/google_auth_service.dart';
@@ -17,6 +18,9 @@ class UserBloc extends Bloc<UserEvent, UserState> {
   /// Update user profile use case
   final UpdateUserProfileUseCase updateUserProfile;
 
+  /// Generate user identity use case
+  final GenerateUserIdentityUseCase generateUserIdentity;
+
   /// Google Auth Service
   final GoogleAuthService googleAuthService;
 
@@ -25,6 +29,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     required this.getCurrentUser,
     required this.createUser,
     required this.updateUserProfile,
+    required this.generateUserIdentity,
     required this.googleAuthService,
   }) : super(const UserInitial()) {
     on<GetCurrentUserEvent>(_onGetCurrentUser);
@@ -50,7 +55,15 @@ class UserBloc extends Bloc<UserEvent, UserState> {
           emit(UserError(failure.message));
         }
       },
-      (user) => emit(UserLoaded(user)),
+      (user) async {
+        // Asegurar Identidad Dual (UUID)
+        final identityResult = await generateUserIdentity(user);
+        identityResult.fold(
+          (failure) => emit(UserError(
+              'Error generando identidad: ${failure.message}')), // Fatal?
+          (updatedUser) => emit(UserLoaded(updatedUser)),
+        );
+      },
     );
   }
 
@@ -69,7 +82,14 @@ class UserBloc extends Bloc<UserEvent, UserState> {
 
     result.fold(
       (failure) => emit(UserError(failure.message)),
-      (user) => emit(UserCreated(user)),
+      (user) async {
+        // Generar identidad para nuevo usuario
+        final identityResult = await generateUserIdentity(user);
+        identityResult.fold(
+          (failure) => emit(UserError(failure.message)),
+          (updatedUser) => emit(UserCreated(updatedUser)),
+        );
+      },
     );
   }
 
