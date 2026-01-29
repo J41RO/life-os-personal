@@ -1,134 +1,134 @@
 import 'package:dartz/dartz.dart';
-import 'package:sqflite/sqflite.dart';
-import '../../core/errors/failures.dart';
-import '../../domain/entities/user_entity.dart';
-import '../../domain/repositories/user_repository.dart';
-import '../datasources/local/database_helper.dart';
-import '../models/user_model.dart';
+import 'package:life_os_finance/core/error/failures.dart';
+import 'package:life_os_finance/data/datasources/local/i_user_local_data_source.dart';
+import 'package:life_os_finance/data/datasources/remote/i_google_auth_data_source.dart';
+import 'package:life_os_finance/data/datasources/local/i_device_data_source.dart';
+import 'package:life_os_finance/data/datasources/remote/i_mestocker_data_source.dart';
+import 'package:life_os_finance/domain/entities/user_profile.dart';
+import 'package:life_os_finance/domain/repositories/i_user_repository.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// Implementación del repositorio de usuarios usando SQLite
-class UserRepositoryImpl implements UserRepository {
-  /// Instancia de DatabaseHelper para acceso a datos
-  final DatabaseHelper databaseHelper;
+class UserRepositoryImpl implements IUserRepository {
+  final IUserLocalDataSource localDataSource;
+  final IGoogleAuthDataSource? googleAuthDataSource;
+  final IDeviceDataSource? deviceDataSource;
+  final IMeStockerDataSource? meStockerDataSource;
+  final FlutterSecureStorage secureStorage;
+  final SharedPreferences sharedPreferences;
 
-  /// Constructor principal que recibe [DatabaseHelper]
-  UserRepositoryImpl({required this.databaseHelper});
-
-  @override
-  Future<Either<Failure, UserEntity>> getUser(int id) async {
-    try {
-      final db = await databaseHelper.database;
-      final results = await db.query(
-        'users',
-        where: 'id = ?',
-        whereArgs: [id],
-      );
-
-      if (results.isEmpty) {
-        return const Left(DatabaseFailure('User not found'));
-      }
-
-      final model = UserModel.fromMap(results.first);
-      return Right(model.toEntity());
-    } on DatabaseException catch (e) {
-      return Left(DatabaseFailure(e.toString())); // sqflite exception
-    } catch (e) {
-      return Left(UnexpectedFailure('Failed to get user: ${e.toString()}'));
-    }
-  }
+  UserRepositoryImpl({
+    required this.localDataSource,
+    this.googleAuthDataSource,
+    this.deviceDataSource,
+    this.meStockerDataSource,
+    required this.sharedPreferences,
+    this.secureStorage = const FlutterSecureStorage(),
+  });
 
   @override
-  Future<Either<Failure, UserEntity>> createUser(UserEntity user) async {
+  Future<Either<Failure, UserProfile>> getUser() async {
     try {
-      final db = await databaseHelper.database;
-      final model = UserModel.fromEntity(user);
-      final map = model.toMap();
-
-      final id = await db.insert('users', map);
-
-      // Obtener el usuario recién creado con su ID
-      final createdUser = user.copyWith(id: id);
-      return Right(createdUser);
-    } on DatabaseException catch (e) {
-      return Left(DatabaseFailure(e.toString()));
-    } catch (e) {
-      return Left(UnexpectedFailure('Failed to create user: ${e.toString()}'));
-    }
-  }
-
-  @override
-  Future<Either<Failure, UserEntity>> updateUser(UserEntity user) async {
-    try {
-      if (user.id == null) {
-        return const Left(ValidationFailure('User ID is required for update'));
-      }
-
-      final db = await databaseHelper.database;
-      final model = UserModel.fromEntity(user);
-      final map = model.toMap();
-
-      final rowsAffected = await db.update(
-        'users',
-        map,
-        where: 'id = ?',
-        whereArgs: [user.id],
-      );
-
-      if (rowsAffected == 0) {
-        return const Left(DatabaseFailure('User not found'));
-      }
-
+      final user = await localDataSource.getUser();
       return Right(user);
-    } on DatabaseException catch (e) {
-      return Left(DatabaseFailure(e.toString()));
     } catch (e) {
-      return Left(UnexpectedFailure('Failed to update user: ${e.toString()}'));
+      return Left(CacheFailure());
     }
   }
 
   @override
-  Future<Either<Failure, void>> deleteUser(int id) async {
+  Future<Either<Failure, void>> saveUser(UserProfile user) async {
     try {
-      final db = await databaseHelper.database;
-      final rowsAffected = await db.delete(
-        'users',
-        where: 'id = ?',
-        whereArgs: [id],
-      );
-
-      if (rowsAffected == 0) {
-        return const Left(DatabaseFailure('User not found'));
-      }
-
+      await localDataSource.cacheUser(user);
       return const Right(null);
-    } on DatabaseException catch (e) {
-      return Left(DatabaseFailure(e.toString()));
     } catch (e) {
-      return Left(UnexpectedFailure('Failed to delete user: ${e.toString()}'));
+      return Left(DatabaseFailure());
     }
   }
 
   @override
-  Future<Either<Failure, UserEntity?>> getCurrentUser() async {
+  Future<Either<Failure, UserProfile>> signInAndRegisterFounder() async {
     try {
-      final db = await databaseHelper.database;
-      final results = await db.query(
-        'users',
-        limit: 1,
-        orderBy: 'created_at ASC',
-      );
-
-      if (results.isEmpty) {
-        return const Right(null);
+      if (googleAuthDataSource == null ||
+          deviceDataSource == null ||
+          meStockerDataSource == null) {
+        return Left(ServerFailure());
       }
-
-      final model = UserModel.fromMap(results.first);
-      return Right(model.toEntity());
-    } on DatabaseException catch (e) {
-      return Left(DatabaseFailure(e.toString()));
+      final partialUser = await googleAuthDataSource!.signIn();
+      final machineId = await deviceDataSource!.getMachineId();
+      if (partialUser.email == null) {
+        return Left(ServerFailure());
+      }
+      final isFounder = await meStockerDataSource!.validateAndRegisterFounder(
+        email: partialUser.email!,
+        machineId: machineId,
+        name: partialUser.name,
+      );
+      final fullUser = UserProfile(
+        id: partialUser.id,
+        googleId: partialUser.googleId,
+        name: partialUser.name,
+        email: partialUser.email,
+        birthDate: partialUser.birthDate,
+        currency: partialUser.currency,
+        privacyLevel: partialUser.privacyLevel,
+        isFounder: isFounder,
+      );
+      await localDataSource.cacheUser(fullUser);
+      return Right(fullUser);
     } catch (e) {
-      return Left(
-          UnexpectedFailure('Failed to get current user: ${e.toString()}'));
+      return Left(ServerFailure());
     }
+  }
+
+  @override
+  Future<Either<Failure, void>> saveUserOnboardingData({
+    required UserProfile user,
+    required DateTime birthDate,
+    required String pin,
+  }) async {
+    try {
+      final updatedUser = UserProfile(
+        id: user.id,
+        googleId: user.googleId,
+        name: user.name,
+        email: user.email,
+        currency: user.currency,
+        privacyLevel: user.privacyLevel,
+        isFounder: user.isFounder,
+        birthDate: birthDate,
+      );
+      await localDataSource.cacheUser(updatedUser);
+      await secureStorage.write(key: 'user_pin_${user.id}', value: pin);
+      await sharedPreferences.setInt('user_pin_length_${user.id}', pin.length);
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, bool>> verifyPin(String userId, String pin) async {
+    try {
+      final storedPin = await secureStorage.read(key: 'user_pin_$userId');
+      return Right(storedPin == pin);
+    } catch (e) {
+      return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<int> getInactivityTimeout() async {
+    return sharedPreferences.getInt('inactivity_timeout_minutes') ?? 5;
+  }
+
+  @override
+  Future<void> setInactivityTimeout(int minutes) async {
+    await sharedPreferences.setInt('inactivity_timeout_minutes', minutes);
+  }
+
+  @override
+  Future<int> getPinLength(String userId) async {
+    return sharedPreferences.getInt('user_pin_length_$userId') ?? 4;
   }
 }

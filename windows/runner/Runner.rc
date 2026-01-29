@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "MeStocker" "\0"
-            VALUE "FileDescription", "MisFinanzas - Personal Finance Management" "\0"
+            VALUE "CompanyName", "com.arkadia.lifeos" "\0"
+            VALUE "FileDescription", "life_os_finance" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "MisFinanzas" "\0"
-            VALUE "LegalCopyright", "Copyright © 2026 MeStocker. All rights reserved." "\0"
-            VALUE "OriginalFilename", "MisFinanzas.exe" "\0"
-            VALUE "ProductName", "MisFinanzas by MeStocker" "\0"
+            VALUE "InternalName", "life_os_finance" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.arkadia.lifeos. All rights reserved." "\0"
+            VALUE "OriginalFilename", "life_os_finance.exe" "\0"
+            VALUE "ProductName", "life_os_finance" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

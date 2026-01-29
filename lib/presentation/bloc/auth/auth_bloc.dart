@@ -1,0 +1,144 @@
+import 'package:bloc/bloc.dart';
+import 'package:equatable/equatable.dart';
+import 'package:life_os_finance/domain/entities/user_profile.dart';
+import 'package:life_os_finance/domain/repositories/i_user_repository.dart';
+
+import 'dart:async';
+
+part 'auth_event.dart';
+part 'auth_state.dart';
+
+class AuthBloc extends Bloc<AuthEvent, AuthState> {
+  final IUserRepository repository;
+  Timer? _autoLockTimer;
+
+  AuthBloc({required this.repository}) : super(AuthInitial()) {
+    on<AuthCheckRequested>(_onAuthCheckRequested);
+    on<AuthLoginRequested>(_onAuthLoginRequested);
+    on<AuthOnboardingCompleted>(_onAuthOnboardingCompleted);
+    on<AuthUnlockRequested>(_onAuthUnlockRequested);
+    on<AuthLockRequested>(_onAuthLockRequested);
+    on<AuthInteractionDetected>((event, emit) => _resetAutoLockTimer());
+  }
+
+  @override
+  Future<void> close() {
+    _autoLockTimer?.cancel();
+    return super.close();
+  }
+
+  Future<void> _resetAutoLockTimer() async {
+    _autoLockTimer?.cancel();
+    final timeoutMinutes = await repository.getInactivityTimeout();
+    if (isClosed) return;
+    if (timeoutMinutes > 0) {
+      _autoLockTimer = Timer(Duration(minutes: timeoutMinutes), () {
+        add(AuthLockRequested());
+      });
+    }
+  }
+
+  Future<void> _onAuthCheckRequested(
+    AuthCheckRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final result = await repository.getUser();
+    await result.fold((failure) async => emit(Unauthenticated()), (user) async {
+      if (user.birthDate == null) {
+        emit(AuthOnboardingRequired(user));
+      } else {
+        // If already has birthDate (onboarded), we go to LOCKED
+        final pinLength = await repository.getPinLength(user.id);
+        emit(AuthLocked(user, pinLength: pinLength));
+      }
+    });
+  }
+
+  Future<void> _onAuthLoginRequested(
+    AuthLoginRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
+    final result = await repository.signInAndRegisterFounder();
+    await result.fold(
+      (failure) async =>
+          emit(const AuthError('Error al iniciar sesión con Google')),
+      (user) async {
+        if (user.birthDate == null) {
+          emit(AuthOnboardingRequired(user));
+        } else {
+          final pinLength = await repository.getPinLength(user.id);
+          emit(AuthLocked(user, pinLength: pinLength));
+        }
+      },
+    );
+  }
+
+  Future<void> _onAuthOnboardingCompleted(
+    AuthOnboardingCompleted event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
+    final result = await repository.saveUserOnboardingData(
+      user: event.user,
+      birthDate: event.birthDate,
+      pin: event.pin,
+    );
+    await result.fold(
+      (failure) async => emit(const AuthError('Error guardando datos')),
+      (_) async {
+        final updatedUser = UserProfile(
+          id: event.user.id,
+          googleId: event.user.googleId,
+          name: event.user.name,
+          email: event.user.email,
+          currency: event.user.currency,
+          privacyLevel: event.user.privacyLevel,
+          isFounder: event.user.isFounder,
+          birthDate: event.birthDate,
+        );
+        emit(AuthOnboardingSuccess(updatedUser));
+      },
+    );
+  }
+
+  Future<void> _onAuthUnlockRequested(
+    AuthUnlockRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is AuthLocked) {
+      final verifyResult = await repository.verifyPin(
+        currentState.user.id,
+        event.pin,
+      );
+      await verifyResult.fold(
+        (failure) async => emit(const AuthError('Error al verificar PIN')),
+        (isValid) async {
+          if (isValid) {
+            emit(Authenticated(currentState.user));
+            await _resetAutoLockTimer();
+          } else {
+            emit(const AuthError('PIN incorrecto'));
+            // Re-emit Locked after error to allow retry
+            emit(
+              AuthLocked(currentState.user, pinLength: currentState.pinLength),
+            );
+          }
+        },
+      );
+    }
+  }
+
+  Future<void> _onAuthLockRequested(
+    AuthLockRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is Authenticated) {
+      _autoLockTimer?.cancel();
+      final pinLength = await repository.getPinLength(currentState.user.id);
+      emit(AuthLocked(currentState.user, pinLength: pinLength));
+    }
+  }
+}
