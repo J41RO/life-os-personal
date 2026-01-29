@@ -18,54 +18,62 @@ class DashboardView extends StatelessWidget {
         if (state is DashboardLoading) {
           return const Center(child: CircularProgressIndicator());
         } else if (state is DashboardLoaded) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'HOLA, JAIRO',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2,
-                    color: Colors.grey,
+          return RefreshIndicator(
+            color: Colors.greenAccent,
+            backgroundColor: const Color(0xFF1E1E1E),
+            onRefresh: () async {
+              context.read<DashboardBloc>().add(LoadDashboardData());
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'HOLA, ${state.user.name.toUpperCase()}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                      color: Colors.grey,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Tu Resumen Financiero',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 32),
-                _buildBalanceRibbon(context, state.summary),
-                const SizedBox(height: 48),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Mis Cuentas',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Tu Resumen Financiero',
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 32),
+                  _buildBalanceRibbon(context, state.summary),
+                  const SizedBox(height: 48),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Mis Cuentas',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () {},
-                      child: const Text('Ver todas'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _buildAccountsList(context, state.summary),
-                const SizedBox(height: 48),
-                const Text(
-                  'Movimientos Recientes',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 16),
-                _buildRecentTransactions(context),
-              ],
+                      TextButton(
+                        onPressed: () {},
+                        child: const Text('Ver todas'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _buildAccountsList(context, state.summary),
+                  const SizedBox(height: 48),
+                  const Text(
+                    'Movimientos Recientes',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 16),
+                  _buildRecentTransactions(context),
+                ],
+              ),
             ),
           );
         } else if (state is DashboardError) {
@@ -223,6 +231,9 @@ class DashboardView extends StatelessWidget {
   }
 
   Widget _buildAccountsList(BuildContext context, FinancialSummary summary) {
+    if (summary.accounts.isEmpty) {
+      return _buildEmptyAccountsState(context);
+    }
     return SizedBox(
       height: 200,
       child: ListView(
@@ -239,6 +250,53 @@ class DashboardView extends StatelessWidget {
             );
           }),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyAccountsState(BuildContext context) {
+    return GestureDetector(
+      onTap: () async {
+        final result = await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const AddAccountView()),
+        );
+        if (result == true && context.mounted) {
+          context.read<DashboardBloc>().add(LoadDashboardData());
+        }
+      },
+      child: Container(
+        width: double.infinity,
+        height: 200,
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E1E1E),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.1)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 48,
+              color: Colors.greenAccent.withValues(alpha: 0.3),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'No tienes cuentas registradas',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Toca aquí para agregar tu primera cuenta',
+              style: TextStyle(fontSize: 14, color: Colors.greenAccent),
+            ),
+          ],
+        ),
       ),
     );
   }

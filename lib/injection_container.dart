@@ -15,6 +15,7 @@ import 'package:life_os_finance/data/repositories/user_repository_impl.dart';
 import 'package:life_os_finance/presentation/bloc/auth/auth_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
 import 'package:life_os_finance/domain/usecases/get_financial_summary.dart';
+import 'package:life_os_finance/domain/usecases/get_user_profile.dart';
 import 'package:life_os_finance/domain/usecases/create_asset.dart';
 import 'package:life_os_finance/domain/usecases/create_account_use_case.dart';
 import 'package:life_os_finance/presentation/bloc/accounts/create_account_bloc.dart';
@@ -58,7 +59,9 @@ Future<void> init() async {
 
   // ! Features - Dashboard
   // Bloc
-  sl.registerFactory(() => DashboardBloc(getFinancialSummary: sl()));
+  sl.registerFactory(
+    () => DashboardBloc(getFinancialSummary: sl(), getUserProfile: sl()),
+  );
 
   // ! Features - Accounts
   // Bloc
@@ -66,6 +69,7 @@ Future<void> init() async {
 
   // Use Cases
   sl.registerLazySingleton(() => GetFinancialSummary(sl()));
+  sl.registerLazySingleton(() => GetUserProfile(sl()));
   sl.registerLazySingleton(() => CreateAsset(sl()));
   sl.registerLazySingleton(() => CreateAccountUseCase(sl()));
 

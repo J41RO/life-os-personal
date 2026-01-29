@@ -8,6 +8,7 @@ import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart'
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_event.dart';
 import 'package:life_os_finance/domain/entities/financial_entities.dart';
+import 'package:life_os_finance/domain/entities/user_profile.dart';
 import 'package:life_os_finance/injection_container.dart';
 
 class MockDashboardBloc extends MockBloc<DashboardEvent, DashboardState>
@@ -32,12 +33,19 @@ void main() {
       // Arrange
       when(() => mockDashboardBloc.state).thenReturn(
         DashboardLoaded(
-          FinancialSummary(
+          summary: FinancialSummary(
             availableBalance: 2450.00,
             totalAssets: 125000.00,
             totalLiabilities: 15000.00,
             netWorth: 110000.00,
             accounts: const [],
+          ),
+          user: const UserProfile(
+            id: '1',
+            name: 'Jairo',
+            email: 'jairo@example.com',
+            currency: 'COP',
+            privacyLevel: PrivacyLevel.private,
           ),
         ),
       );
@@ -61,12 +69,19 @@ void main() {
     // Arrange
     when(() => mockDashboardBloc.state).thenReturn(
       DashboardLoaded(
-        FinancialSummary(
+        summary: FinancialSummary(
           availableBalance: 2450.00,
           totalAssets: 125000.00,
           totalLiabilities: 15000.00,
           netWorth: 110000.00,
           accounts: const [],
+        ),
+        user: const UserProfile(
+          id: '1',
+          name: 'Jairo',
+          email: 'jairo@example.com',
+          currency: 'COP',
+          privacyLevel: PrivacyLevel.private,
         ),
       ),
     );
