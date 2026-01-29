@@ -22,7 +22,90 @@ class UserProfiles extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [UserProfiles])
+@DataClassName('AccountData')
+class Accounts extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().references(UserProfiles, #id)();
+  TextColumn get name => text()();
+  TextColumn get type => text()(); // bank, wallet, crypto
+  TextColumn get currency => text()();
+  RealColumn get balance => real()();
+  // Nuevo: Flag para identificar si es cuenta de gasto diario (disponible)
+  BoolColumn get isSpendingAccount =>
+      boolean().withDefault(const Constant(true))();
+
+  // Metadatas visuales (icon, color) se guardarán como strings
+  TextColumn get iconCode => text().nullable()(); // codePoint del icono
+  TextColumn get colorHex => text().nullable()(); // hex string
+  // Nuevos detalles
+  TextColumn get bankName => text().nullable()();
+  TextColumn get accountNumber => text().nullable()();
+  TextColumn get seedPhrase => text().nullable()();
+  TextColumn get publicAddress => text().nullable()();
+  RealColumn get creditLimit => real().nullable()();
+  TextColumn get subtype =>
+      text().nullable()(); // savings, checking, debit, credit
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('AssetData')
+class Assets extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().references(UserProfiles, #id)();
+  TextColumn get name => text()();
+  // Tipos: RealEstate, Vehicle, Investment, Jewelry, Other
+  TextColumn get type => text()();
+  TextColumn get currency => text()();
+  RealColumn get estimatedValue => real()();
+  TextColumn get location => text().nullable()(); // Dirección o ubicación
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get acquisitionDate => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('LiabilityData')
+class Liabilities extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().references(UserProfiles, #id)();
+  TextColumn get name => text()();
+  // Tipos: Mortgage, CreditCard, PersonalLoan, VehicleLoan, Other
+  TextColumn get type => text()();
+  TextColumn get currency => text()();
+  RealColumn get totalAmount => real()(); // Monto total de la deuda
+  RealColumn get remainingAmount => real()(); // Lo que falta por pagar
+  RealColumn get interestRate => real().nullable()(); // Tasa de interés anual %
+  DateTimeColumn get dueDate => dateTime().nullable()(); // Fecha límite de pago
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('TransactionData')
+class Transactions extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().references(UserProfiles, #id)();
+  TextColumn get accountId => text().references(Accounts, #id)();
+  RealColumn get amount => real()();
+  // Tipos: income, expense, transfer
+  TextColumn get type => text()();
+  TextColumn get category => text()(); // Food, Transport, Salary, etc.
+  DateTimeColumn get date => dateTime()();
+  TextColumn get note => text().nullable()();
+
+  // Para transferencias
+  TextColumn get toAccountId => text().nullable().references(Accounts, #id)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(
+  tables: [UserProfiles, Accounts, Assets, Liabilities, Transactions],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -30,7 +113,40 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 5;
+
+  @override
+  MigrationStrategy get migration {
+    return MigrationStrategy(
+      onCreate: (Migrator m) async {
+        await m.createAll();
+      },
+      onUpgrade: (Migrator m, int from, int to) async {
+        if (from < 2) {
+          // En la versión 2 agregamos las tablas financieras
+          await m.createTable(accounts);
+          await m.createTable(assets);
+          await m.createTable(liabilities);
+          await m.createTable(transactions);
+        }
+        if (from < 3) {
+          // Agregamos detalles específicos a las cuentas
+          await m.addColumn(accounts, accounts.bankName);
+          await m.addColumn(accounts, accounts.accountNumber);
+          await m.addColumn(accounts, accounts.seedPhrase);
+          await m.addColumn(accounts, accounts.publicAddress);
+        }
+        if (from < 4) {
+          // Agregamos cupo de crédito (Credit Limit)
+          await m.addColumn(accounts, accounts.creditLimit);
+        }
+        if (from < 5) {
+          // Agregamos subtipo de cuenta (Savings, Checking, Debit, Credit)
+          await m.addColumn(accounts, accounts.subtype);
+        }
+      },
+    );
+  }
 }
 
 LazyDatabase _openConnection() {

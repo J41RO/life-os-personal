@@ -13,6 +13,13 @@ import 'package:life_os_finance/data/datasources/remote/me_stocker_data_source_i
 import 'package:life_os_finance/domain/repositories/i_user_repository.dart';
 import 'package:life_os_finance/data/repositories/user_repository_impl.dart';
 import 'package:life_os_finance/presentation/bloc/auth/auth_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
+import 'package:life_os_finance/domain/usecases/get_financial_summary.dart';
+import 'package:life_os_finance/domain/usecases/create_asset.dart';
+import 'package:life_os_finance/domain/usecases/create_account_use_case.dart';
+import 'package:life_os_finance/presentation/bloc/accounts/create_account_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/settings/settings_bloc.dart';
+import 'package:life_os_finance/data/services/backup_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final sl = GetIt.instance;
@@ -40,10 +47,38 @@ Future<void> init() async {
   );
   sl.registerLazySingleton<IDeviceDataSource>(() => DeviceDataSourceImpl(sl()));
   sl.registerLazySingleton<IGoogleAuthDataSource>(
-    () => GoogleAuthDataSourceImpl(),
+    () => GoogleAuthDataSourceImpl(secureStorage: sl()),
+  );
+  sl.registerLazySingleton(
+    () => sl<IGoogleAuthDataSource>() as GoogleAuthDataSourceImpl,
   );
   sl.registerLazySingleton<IMeStockerDataSource>(
     () => MeStockerDataSourceImpl(),
+  );
+
+  // ! Features - Dashboard
+  // Bloc
+  sl.registerFactory(() => DashboardBloc(getFinancialSummary: sl()));
+
+  // ! Features - Accounts
+  // Bloc
+  sl.registerFactory(() => CreateAccountBloc(createAccountUseCase: sl()));
+
+  // Use Cases
+  sl.registerLazySingleton(() => GetFinancialSummary(sl()));
+  sl.registerLazySingleton(() => CreateAsset(sl()));
+  sl.registerLazySingleton(() => CreateAccountUseCase(sl()));
+
+  // Services
+  sl.registerLazySingleton<IBackupService>(() => BackupServiceImpl());
+
+  // Blocs
+  sl.registerFactory(
+    () => SettingsBloc(
+      userRepository: sl(),
+      backupService: sl(),
+      googleAuthDataSource: sl(),
+    ),
   );
 
   // ! External

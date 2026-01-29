@@ -6,6 +6,7 @@ import 'package:life_os_finance/data/datasources/remote/google_auth_data_source_
 import 'package:life_os_finance/core/error/exceptions.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'google_auth_data_source_impl_test.mocks.dart';
 
@@ -13,21 +14,30 @@ import 'google_auth_data_source_impl_test.mocks.dart';
   all_platforms.GoogleSignIn,
   all_platforms.GoogleSignInCredentials,
   http.Client,
+  FlutterSecureStorage,
 ])
 void main() {
   late GoogleAuthDataSourceImpl dataSource;
   late MockGoogleSignIn mockGoogleSignIn;
   late MockGoogleSignInCredentials mockCredentials;
   late MockClient mockHttpClient;
+  late MockFlutterSecureStorage mockSecureStorage;
 
   setUp(() {
     mockGoogleSignIn = MockGoogleSignIn();
     mockHttpClient = MockClient();
+    mockSecureStorage = MockFlutterSecureStorage();
     dataSource = GoogleAuthDataSourceImpl(
       googleSignIn: mockGoogleSignIn,
       httpClient: mockHttpClient,
+      secureStorage: mockSecureStorage,
     );
     mockCredentials = MockGoogleSignInCredentials();
+
+    // Default mock behavior for secure storage
+    when(
+      mockSecureStorage.write(key: anyNamed('key'), value: anyNamed('value')),
+    ).thenAnswer((_) async => {});
   });
 
   group('signIn', () {

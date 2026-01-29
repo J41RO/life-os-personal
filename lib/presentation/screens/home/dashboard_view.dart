@@ -1,138 +1,313 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../bloc/dashboard/dashboard_bloc.dart';
+import '../../bloc/dashboard/dashboard_event.dart';
+import '../../bloc/dashboard/dashboard_state.dart';
+import '../../../domain/entities/financial_entities.dart';
+import '../assets/add_asset_view.dart';
+import '../accounts/add_account_view.dart';
+import 'package:intl/intl.dart';
 
 class DashboardView extends StatelessWidget {
   const DashboardView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    return BlocBuilder<DashboardBloc, DashboardState>(
+      builder: (context, state) {
+        if (state is DashboardLoading) {
+          return const Center(child: CircularProgressIndicator());
+        } else if (state is DashboardLoaded) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'HOLA, JAIRO',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 2,
+                    color: Colors.grey,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Tu Resumen Financiero',
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 32),
+                _buildBalanceRibbon(context, state.summary),
+                const SizedBox(height: 48),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Mis Cuentas',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {},
+                      child: const Text('Ver todas'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _buildAccountsList(context, state.summary),
+                const SizedBox(height: 48),
+                const Text(
+                  'Movimientos Recientes',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                _buildRecentTransactions(context),
+              ],
+            ),
+          );
+        } else if (state is DashboardError) {
+          return Center(child: Text(state.message));
+        }
+        return const Center(child: Text('Iniciando...'));
+      },
+    );
+  }
+
+  Widget _buildBalanceRibbon(BuildContext context, FinancialSummary summary) {
+    // Nota: El usuario pidió formato tipo COP (puntos miles, coma decimal).
+    // locale 'es_CO' usa puntos para miles y coma para decimales.
+    final copFormat = NumberFormat.currency(
+      locale: 'es_CO',
+      symbol: '\$',
+      decimalDigits: 2,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isVertical = constraints.maxWidth < 600;
+        return Stack(
+          children: [
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFF121212),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: isVertical
+                    ? Column(
+                        children: [
+                          _buildBalanceItem(
+                            context,
+                            'SALDO DISPONIBLE',
+                            '${copFormat.format(summary.availableBalance)} COP',
+                            Icons.account_balance_wallet_outlined,
+                          ),
+                          const SizedBox(height: 24),
+                          Divider(color: Colors.white.withValues(alpha: 0.1)),
+                          const SizedBox(height: 24),
+                          _buildBalanceItem(
+                            context,
+                            'PATRIMONIO TOTAL',
+                            '${copFormat.format(summary.netWorth)} COP',
+                            Icons.auto_graph_rounded,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: _buildBalanceItem(
+                              context,
+                              'SALDO DISPONIBLE',
+                              '${copFormat.format(summary.availableBalance)} COP',
+                              Icons.account_balance_wallet_outlined,
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 60,
+                            color: Colors.white.withValues(alpha: 0.1),
+                            margin: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          Expanded(
+                            flex: 4,
+                            child: _buildBalanceItem(
+                              context,
+                              'PATRIMONIO TOTAL',
+                              '${copFormat.format(summary.netWorth)} COP',
+                              Icons.auto_graph_rounded,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+            Positioned(
+              top: 16,
+              right: 16,
+              child: IconButton(
+                onPressed: () {
+                  final dashboardBloc = context.read<DashboardBloc>();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => BlocProvider.value(
+                        value: dashboardBloc,
+                        child: const AddAssetView(),
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(
+                  Icons.add_circle_outline,
+                  color: Colors.greenAccent,
+                ),
+                tooltip: 'Agregar Activo',
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildBalanceItem(
+    BuildContext context,
+    String label,
+    String amount,
+    IconData icon,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 14, color: Colors.white.withValues(alpha: 0.5)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.5),
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.5,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            amount,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 32,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAccountsList(BuildContext context, FinancialSummary summary) {
+    return SizedBox(
+      height: 200,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        children: [
+          // Placeholder for "Add Account"
+          _buildAddAccountCard(context),
+          const SizedBox(width: 16),
+          ...summary.accounts.map((account) {
+            return Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: _buildAccountCard(context, account),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountCard(BuildContext context, Account account) {
+    final copFormat = NumberFormat.currency(
+      locale: 'es_CO',
+      symbol: '\$',
+      decimalDigits: 2,
+    );
+
+    return Container(
+      width: 220,
       padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Dual-Balance Ribbon
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Theme.of(context).colorScheme.primary.withOpacity(0.8),
-                  Theme.of(context).colorScheme.secondary.withOpacity(0.8),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                // Liquid Balance
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'SALDO DISPONIBLE',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        '\$2,450.00', // Hardcoded for now, will connect to Bloc later
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Vertical Divider (Custom)
-                Container(
-                  width: 1,
-                  height: 40,
-                  color: Colors.white.withOpacity(0.2),
-                  margin: const EdgeInsets.symmetric(horizontal: 20),
-                ),
-                // Total Wealth
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'PATRIMONIO TOTAL',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        '\$125,000.00', // Placeholder
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
-          const Text(
-            'Accesos Rápidos',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 20),
-          // Square Tabs Grid
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildQuickAction(
-                context,
-                icon: Icons.account_balance_wallet,
-                label: 'Cuentas',
-                color: Colors.blue,
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.greenAccent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  _getAccountIcon(account.type),
+                  color: Colors.greenAccent,
+                  size: 20,
+                ),
               ),
-              _buildQuickAction(
-                context,
-                icon: Icons.trending_up,
-                label: 'Inversiones',
-                color: Colors.purple,
+              Text(
+                _getAccountTypeLabel(account),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.3),
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              _buildQuickAction(
-                context,
-                icon: Icons.family_restroom,
-                label: 'Familia',
-                color: Colors.orange,
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                account.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-              _buildQuickAction(
-                context,
-                icon: Icons.school,
-                label: 'Educación',
-                color: Colors.green,
+              const SizedBox(height: 4),
+              Text(
+                copFormat.format(account.balance),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ],
           ),
@@ -141,31 +316,115 @@ class DashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildQuickAction(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
+  Widget _buildAddAccountCard(BuildContext context) {
+    return GestureDetector(
+      onTap: () async {
+        final result = await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const AddAccountView()),
+        );
+        if (result == true && context.mounted) {
+          context.read<DashboardBloc>().add(LoadDashboardData());
+        }
+      },
+      child: Container(
+        width: 180,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E1E1E),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: Colors.greenAccent.withValues(alpha: 0.3),
+            style: BorderStyle.none,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.greenAccent.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.add, color: Colors.greenAccent, size: 32),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Agregar Cuenta',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: Colors.greenAccent,
+              ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  // Unused method _buildAccountCard removed.
+
+  Widget _buildRecentTransactions(BuildContext context) {
+    // Empty state logic
+    return Center(
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 32, color: color),
-          const SizedBox(height: 12),
+          Icon(
+            Icons.receipt_long_outlined,
+            size: 48,
+            color: Colors.white.withValues(alpha: 0.2),
+          ),
+          const SizedBox(height: 8),
           Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            'Sin movimientos recientes',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
           ),
         ],
       ),
     );
+  }
+
+  IconData _getAccountIcon(AccountType type) {
+    switch (type) {
+      case AccountType.bank:
+        return Icons.account_balance_outlined;
+      case AccountType.wallet:
+        return Icons.account_balance_wallet_outlined;
+      case AccountType.crypto:
+        return Icons.currency_bitcoin_rounded;
+      case AccountType.investment:
+        return Icons.trending_up_rounded;
+      case AccountType.cash:
+        return Icons.payments_outlined;
+      case AccountType.creditCard:
+        return Icons.credit_card_rounded;
+    }
+  }
+
+  String _getAccountTypeLabel(Account account) {
+    String typeLabel;
+    switch (account.type) {
+      case AccountType.bank:
+        typeLabel = account.subtype == 'checking' ? 'CORRIENTE' : 'AHORROS';
+        break;
+      case AccountType.wallet:
+        typeLabel = 'BILLETERA';
+        break;
+      case AccountType.crypto:
+        typeLabel = 'CRIPTO';
+        break;
+      case AccountType.investment:
+        typeLabel = 'INVERSIÓN';
+        break;
+      case AccountType.cash:
+        typeLabel = 'EFECTIVO';
+        break;
+      case AccountType.creditCard:
+        typeLabel = account.subtype == 'debit' ? 'T. DÉBITO' : 'T. CRÉDITO';
+        break;
+    }
+    return typeLabel;
   }
 }

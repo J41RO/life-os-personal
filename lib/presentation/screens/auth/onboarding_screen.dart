@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:life_os_finance/presentation/bloc/auth/auth_bloc.dart';
 import 'package:life_os_finance/domain/entities/user_profile.dart';
 import 'package:life_os_finance/presentation/widgets/numeric_keypad.dart';
 
-enum OnboardingStep { birthDate, createPin, confirmPin }
+enum OnboardingStep { welcome, createPin, confirmPin }
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -15,35 +14,35 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  OnboardingStep _currentStep = OnboardingStep.birthDate;
-  DateTime? _selectedDate;
+  OnboardingStep _currentStep = OnboardingStep.welcome;
+  //  DateTime? _selectedDate;
   String _pin = '';
   String _confirmPin = '';
   int _pinLength = 4;
   final PageController _pageController = PageController();
 
-  Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(2000),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      locale: const Locale('es', 'ES'),
-      helpText: 'SELECCIONA TU FECHA DE NACIMIENTO',
-      confirmText: 'ACEPTAR',
-      cancelText: 'CANCELAR',
-    );
-    if (picked != null) {
-      setState(() {
-        _selectedDate = picked;
-        _currentStep = OnboardingStep.createPin;
-      });
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeInOut,
-      );
-    }
-  }
+  //  Future<void> _selectDate(BuildContext context) async {
+  //    final DateTime? picked = await showDatePicker(
+  //      context: context,
+  //      initialDate: DateTime(2000),
+  //      firstDate: DateTime(1900),
+  //      lastDate: DateTime.now(),
+  //      locale: const Locale('es', 'ES'),
+  //      helpText: 'SELECCIONA TU FECHA DE NACIMIENTO',
+  //      confirmText: 'ACEPTAR',
+  //      cancelText: 'CANCELAR',
+  //    );
+  //    if (picked != null) {
+  //      setState(() {
+  //        _selectedDate = picked;
+  //        _currentStep = OnboardingStep.createPin;
+  //      });
+  //      _pageController.nextPage(
+  //        duration: const Duration(milliseconds: 400),
+  //        curve: Curves.easeInOut,
+  //      );
+  //    }
+  //  }
 
   void _handleDigit(String digit) {
     setState(() {
@@ -83,11 +82,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _submit(UserProfile user) {
-    if (_pin == _confirmPin && _selectedDate != null) {
+    if (_pin == _confirmPin) {
       context.read<AuthBloc>().add(
         AuthOnboardingCompleted(
           user: user,
-          birthDate: _selectedDate!,
+          birthDate: DateTime(2000), // Dummy date, ignored in Repo now
           pin: _pin,
         ),
       );
@@ -147,7 +146,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         controller: _pageController,
                         physics: const NeverScrollableScrollPhysics(),
                         children: [
-                          _buildBirthDateStep(),
+                          _buildWelcomeStep(user),
                           _buildPinStep('Crea tu PIN de seguridad', _pin),
                           _buildPinStep(
                             'Confirma tu PIN',
@@ -158,7 +157,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ],
                       ),
                     ),
-                    if (_currentStep != OnboardingStep.birthDate)
+                    if (_currentStep != OnboardingStep.welcome)
                       NumericKeypad(
                         onDigitPressed: _handleDigit,
                         onDeletePressed: _handleDelete,
@@ -176,33 +175,59 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _buildBirthDateStep() {
+  Widget _buildWelcomeStep(UserProfile user) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(Icons.cake_outlined, size: 80, color: Colors.white24),
-        const SizedBox(height: 20),
+        const Icon(Icons.stars_rounded, size: 80, color: Colors.greenAccent),
+        const SizedBox(height: 32),
         const Text(
-          'Para completar tu perfil,\nnecesitamos tu fecha de nacimiento',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, fontSize: 16),
-        ),
-        const SizedBox(height: 40),
-        OutlinedButton(
-          onPressed: () => _selectDate(context),
-          style: OutlinedButton.styleFrom(
-            side: BorderSide(color: Theme.of(context).colorScheme.primary),
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+          '¡TODO LISTO!',
+          style: TextStyle(
+            color: Colors.greenAccent,
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 4,
           ),
+        ),
+        const SizedBox(height: 16),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 40),
           child: Text(
-            _selectedDate == null
-                ? 'SELECCIONAR FECHA'
-                : DateFormat('dd / MM / yyyy').format(_selectedDate!),
+            'Has sido registrado como miembro fundador de Life OS.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: 16),
+          ),
+        ),
+        const SizedBox(height: 48),
+        ElevatedButton(
+          onPressed: () {
+            setState(() {
+              _currentStep = OnboardingStep.createPin;
+            });
+            _pageController.nextPage(
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeInOut,
+            );
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black,
+            padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(30),
+            ),
+          ),
+          child: const Text(
+            'CONFIGURAR SEGURIDAD',
+            style: TextStyle(fontWeight: FontWeight.bold),
           ),
         ),
       ],
     );
   }
+
+  // Method _buildBirthDateStep removed as requested.
 
   Widget _buildPinStep(
     String title,

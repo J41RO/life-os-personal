@@ -7,6 +7,7 @@ import 'dart:async' as _i4;
 
 import 'package:dartz/dartz.dart' as _i2;
 import 'package:life_os_finance/core/error/failures.dart' as _i5;
+import 'package:life_os_finance/domain/entities/financial_entities.dart' as _i7;
 import 'package:life_os_finance/domain/entities/user_profile.dart' as _i6;
 import 'package:life_os_finance/domain/repositories/i_user_repository.dart'
     as _i3;
@@ -147,4 +148,68 @@ class MockIUserRepository extends _i1.Mock implements _i3.IUserRepository {
             returnValue: _i4.Future<int>.value(0),
           )
           as _i4.Future<int>);
+
+  @override
+  _i4.Future<bool> hasPin(String? userId) =>
+      (super.noSuchMethod(
+            Invocation.method(#hasPin, [userId]),
+            returnValue: _i4.Future<bool>.value(false),
+          )
+          as _i4.Future<bool>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> createAccount(
+    _i7.Account? account,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#createAccount, [account]),
+            returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+              _FakeEither_0<_i5.Failure, void>(
+                this,
+                Invocation.method(#createAccount, [account]),
+              ),
+            ),
+          )
+          as _i4.Future<_i2.Either<_i5.Failure, void>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, _i7.FinancialSummary>>
+  getFinancialSummary() =>
+      (super.noSuchMethod(
+            Invocation.method(#getFinancialSummary, []),
+            returnValue:
+                _i4.Future<_i2.Either<_i5.Failure, _i7.FinancialSummary>>.value(
+                  _FakeEither_0<_i5.Failure, _i7.FinancialSummary>(
+                    this,
+                    Invocation.method(#getFinancialSummary, []),
+                  ),
+                ),
+          )
+          as _i4.Future<_i2.Either<_i5.Failure, _i7.FinancialSummary>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> createAsset(_i7.Asset? asset) =>
+      (super.noSuchMethod(
+            Invocation.method(#createAsset, [asset]),
+            returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+              _FakeEither_0<_i5.Failure, void>(
+                this,
+                Invocation.method(#createAsset, [asset]),
+              ),
+            ),
+          )
+          as _i4.Future<_i2.Either<_i5.Failure, void>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> factoryReset() =>
+      (super.noSuchMethod(
+            Invocation.method(#factoryReset, []),
+            returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+              _FakeEither_0<_i5.Failure, void>(
+                this,
+                Invocation.method(#factoryReset, []),
+              ),
+            ),
+          )
+          as _i4.Future<_i2.Either<_i5.Failure, void>>);
 }

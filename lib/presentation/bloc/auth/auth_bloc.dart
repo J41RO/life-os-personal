@@ -44,12 +44,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     final result = await repository.getUser();
     await result.fold((failure) async => emit(Unauthenticated()), (user) async {
-      if (user.birthDate == null) {
-        emit(AuthOnboardingRequired(user));
-      } else {
-        // If already has birthDate (onboarded), we go to LOCKED
+      // Directamente chequeamos si necesita PIN, sin importar birthDate
+      if (await repository.hasPin(user.id)) {
         final pinLength = await repository.getPinLength(user.id);
         emit(AuthLocked(user, pinLength: pinLength));
+      } else {
+        emit(AuthOnboardingRequired(user));
       }
     });
   }
@@ -64,11 +64,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       (failure) async =>
           emit(const AuthError('Error al iniciar sesión con Google')),
       (user) async {
-        if (user.birthDate == null) {
-          emit(AuthOnboardingRequired(user));
-        } else {
+        // Directamente chequeamos si necesita PIN
+        if (await repository.hasPin(user.id)) {
           final pinLength = await repository.getPinLength(user.id);
           emit(AuthLocked(user, pinLength: pinLength));
+        } else {
+          emit(AuthOnboardingRequired(user));
         }
       },
     );
@@ -79,9 +80,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
+    // Solo guardamos el PIN, ignorando birthDate
     final result = await repository.saveUserOnboardingData(
       user: event.user,
-      birthDate: event.birthDate,
+      birthDate: DateTime(
+        2000,
+      ), // Dummy date for now, as it's required by repo signature
       pin: event.pin,
     );
     await result.fold(
@@ -95,7 +99,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           currency: event.user.currency,
           privacyLevel: event.user.privacyLevel,
           isFounder: event.user.isFounder,
-          birthDate: event.birthDate,
+          birthDate: null, // No longer tracking here
         );
         emit(AuthOnboardingSuccess(updatedUser));
       },

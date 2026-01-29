@@ -8,4 +8,7 @@ abstract class IGoogleAuthDataSource {
 
   /// Cierra la sesión de Google.
   Future<void> signOut();
+
+  /// Retorna el token de acceso actual si existe.
+  Future<String?> getAccessToken();
 }

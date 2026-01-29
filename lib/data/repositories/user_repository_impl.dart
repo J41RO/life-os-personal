@@ -5,6 +5,7 @@ import 'package:life_os_finance/data/datasources/remote/i_google_auth_data_sourc
 import 'package:life_os_finance/data/datasources/local/i_device_data_source.dart';
 import 'package:life_os_finance/data/datasources/remote/i_mestocker_data_source.dart';
 import 'package:life_os_finance/domain/entities/user_profile.dart';
+import 'package:life_os_finance/domain/entities/financial_entities.dart';
 import 'package:life_os_finance/domain/repositories/i_user_repository.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -130,5 +131,67 @@ class UserRepositoryImpl implements IUserRepository {
   @override
   Future<int> getPinLength(String userId) async {
     return sharedPreferences.getInt('user_pin_length_$userId') ?? 4;
+  }
+
+  @override
+  Future<Either<Failure, void>> createAccount(Account account) async {
+    try {
+      final user = await localDataSource.getUser();
+      await localDataSource.saveAccount(account, user.id);
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<bool> hasPin(String userId) async {
+    final pin = await secureStorage.read(key: 'user_pin_$userId');
+    return pin != null && pin.isNotEmpty;
+  }
+
+  @override
+  Future<Either<Failure, FinancialSummary>> getFinancialSummary() async {
+    try {
+      final summary = await localDataSource.getFinancialSummary();
+      if (summary == null) {
+        // Si no hay datos, retornamos ceros por defecto
+        return Right(
+          FinancialSummary(
+            availableBalance: 0,
+            totalAssets: 0,
+            totalLiabilities: 0,
+            netWorth: 0,
+            accounts: const [],
+          ),
+        );
+      }
+      return Right(summary);
+    } catch (e) {
+      return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> createAsset(Asset asset) async {
+    try {
+      final user = await localDataSource.getUser();
+      await localDataSource.saveAsset(asset, user.id);
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> factoryReset() async {
+    try {
+      await localDataSource.deleteAllData();
+      await secureStorage.deleteAll();
+      await sharedPreferences.clear();
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure());
+    }
   }
 }

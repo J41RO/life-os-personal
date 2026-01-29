@@ -5,14 +5,18 @@ import 'package:http/http.dart' as http;
 import 'package:life_os_finance/core/error/exceptions.dart';
 import 'package:life_os_finance/data/datasources/remote/i_google_auth_data_source.dart';
 import 'package:life_os_finance/domain/entities/user_profile.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class GoogleAuthDataSourceImpl implements IGoogleAuthDataSource {
   final all_platforms.GoogleSignIn googleSignIn;
   final http.Client httpClient;
+  final FlutterSecureStorage secureStorage;
+  String? _cachedToken;
 
   GoogleAuthDataSourceImpl({
     all_platforms.GoogleSignIn? googleSignIn,
     http.Client? httpClient,
+    this.secureStorage = const FlutterSecureStorage(),
   }) : googleSignIn =
            googleSignIn ??
            all_platforms.GoogleSignIn(
@@ -23,6 +27,8 @@ class GoogleAuthDataSourceImpl implements IGoogleAuthDataSource {
                scopes: [
                  'https://www.googleapis.com/auth/userinfo.email',
                  'https://www.googleapis.com/auth/userinfo.profile',
+                 'https://www.googleapis.com/auth/drive.file',
+                 'https://www.googleapis.com/auth/drive.appdata',
                ],
                redirectPort: 8080,
              ),
@@ -37,6 +43,12 @@ class GoogleAuthDataSourceImpl implements IGoogleAuthDataSource {
       if (credentials == null || credentials.accessToken.isEmpty) {
         throw ServerException();
       }
+
+      _cachedToken = credentials.accessToken;
+      await secureStorage.write(
+        key: 'google_access_token',
+        value: _cachedToken,
+      );
 
       final response = await httpClient.get(
         Uri.parse('https://www.googleapis.com/oauth2/v1/userinfo?alt=json'),
@@ -64,6 +76,15 @@ class GoogleAuthDataSourceImpl implements IGoogleAuthDataSource {
 
   @override
   Future<void> signOut() async {
+    _cachedToken = null;
+    await secureStorage.delete(key: 'google_access_token');
     await googleSignIn.signOut();
+  }
+
+  @override
+  Future<String?> getAccessToken() async {
+    if (_cachedToken != null) return _cachedToken;
+    _cachedToken = await secureStorage.read(key: 'google_access_token');
+    return _cachedToken;
   }
 }

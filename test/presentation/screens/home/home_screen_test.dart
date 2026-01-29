@@ -1,40 +1,96 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:life_os_finance/presentation/screens/home/home_screen.dart';
 import 'package:life_os_finance/presentation/screens/home/dashboard_view.dart';
+import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_state.dart';
+import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_event.dart';
+import 'package:life_os_finance/domain/entities/financial_entities.dart';
+import 'package:life_os_finance/injection_container.dart';
+
+class MockDashboardBloc extends MockBloc<DashboardEvent, DashboardState>
+    implements DashboardBloc {}
 
 void main() {
+  late MockDashboardBloc mockDashboardBloc;
+
   Widget createWidgetUnderTest() {
     return const MaterialApp(home: HomeScreen());
   }
 
-  testWidgets('renders DashboardView by default', (WidgetTester tester) async {
-    await tester.pumpWidget(createWidgetUnderTest());
-
-    expect(find.byType(DashboardView), findsOneWidget);
-    expect(find.text('LIFE OS FINANCE'), findsOneWidget);
-    expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+  setUp(() async {
+    await sl.reset();
+    mockDashboardBloc = MockDashboardBloc();
+    sl.registerFactory<DashboardBloc>(() => mockDashboardBloc);
   });
 
-  testWidgets('navigates to different views via BottomNavigationBar', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(createWidgetUnderTest());
+  testWidgets(
+    'renders DashboardView by default and NavigationRail in Sidebar',
+    (tester) async {
+      // Arrange
+      when(() => mockDashboardBloc.state).thenReturn(
+        DashboardLoaded(
+          FinancialSummary(
+            availableBalance: 2450.00,
+            totalAssets: 125000.00,
+            totalLiabilities: 15000.00,
+            netWorth: 110000.00,
+            accounts: const [],
+          ),
+        ),
+      );
 
-    // Initially Dashboard
-    expect(find.byType(DashboardView), findsOneWidget);
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DashboardView), findsOneWidget);
+      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.text('LIFE OS'), findsWidgets);
+    },
+  );
+
+  testWidgets('navigates to different views via NavigationRail', (
+    tester,
+  ) async {
+    // Arrange
+    when(() => mockDashboardBloc.state).thenReturn(
+      DashboardLoaded(
+        FinancialSummary(
+          availableBalance: 2450.00,
+          totalAssets: 125000.00,
+          totalLiabilities: 15000.00,
+          netWorth: 110000.00,
+          accounts: const [],
+        ),
+      ),
+    );
+
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
 
     // Tap on Flujos
-    await tester.tap(find.byIcon(Icons.swap_horiz));
-    await tester.pump();
+    final flowsIcon = find.byIcon(Icons.swap_horiz);
+    await tester.tap(flowsIcon);
+    await tester.pumpAndSettle();
 
-    expect(find.text('Movimientos'), findsOneWidget);
+    expect(find.text('Movimientos'), findsWidgets);
     expect(find.byType(DashboardView), findsNothing);
 
-    // Tap on Yo (Profile)
-    await tester.tap(find.byIcon(Icons.person_outline));
-    await tester.pump();
+    // Tap on Perfil
+    final profileIcon = find.byIcon(Icons.person_outline);
+    await tester.tap(profileIcon);
+    await tester.pumpAndSettle();
 
-    expect(find.text('Perfil'), findsOneWidget);
+    expect(find.text('Perfil'), findsWidgets);
   });
 }

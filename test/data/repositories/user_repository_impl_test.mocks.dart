@@ -5,20 +5,21 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _i5;
 
-import 'package:flutter/foundation.dart' as _i11;
+import 'package:flutter/foundation.dart' as _i12;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i3;
 import 'package:life_os_finance/data/datasources/local/i_device_data_source.dart'
-    as _i7;
+    as _i8;
 import 'package:life_os_finance/data/datasources/local/i_user_local_data_source.dart'
     as _i4;
 import 'package:life_os_finance/data/datasources/remote/i_google_auth_data_source.dart'
-    as _i6;
+    as _i7;
 import 'package:life_os_finance/data/datasources/remote/i_mestocker_data_source.dart'
-    as _i9;
+    as _i10;
+import 'package:life_os_finance/domain/entities/financial_entities.dart' as _i6;
 import 'package:life_os_finance/domain/entities/user_profile.dart' as _i2;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i8;
-import 'package:shared_preferences/src/shared_preferences_legacy.dart' as _i10;
+import 'package:mockito/src/dummies.dart' as _i9;
+import 'package:shared_preferences/src/shared_preferences_legacy.dart' as _i11;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -99,13 +100,48 @@ class MockIUserLocalDataSource extends _i1.Mock
             returnValueForMissingStub: _i5.Future<void>.value(),
           )
           as _i5.Future<void>);
+
+  @override
+  _i5.Future<_i6.FinancialSummary?> getFinancialSummary() =>
+      (super.noSuchMethod(
+            Invocation.method(#getFinancialSummary, []),
+            returnValue: _i5.Future<_i6.FinancialSummary?>.value(),
+          )
+          as _i5.Future<_i6.FinancialSummary?>);
+
+  @override
+  _i5.Future<void> saveAsset(_i6.Asset? asset, String? userId) =>
+      (super.noSuchMethod(
+            Invocation.method(#saveAsset, [asset, userId]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> saveAccount(_i6.Account? account, String? userId) =>
+      (super.noSuchMethod(
+            Invocation.method(#saveAccount, [account, userId]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> deleteAllData() =>
+      (super.noSuchMethod(
+            Invocation.method(#deleteAllData, []),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
 }
 
 /// A class which mocks [IGoogleAuthDataSource].
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockIGoogleAuthDataSource extends _i1.Mock
-    implements _i6.IGoogleAuthDataSource {
+    implements _i7.IGoogleAuthDataSource {
   MockIGoogleAuthDataSource() {
     _i1.throwOnMissingStub(this);
   }
@@ -128,12 +164,20 @@ class MockIGoogleAuthDataSource extends _i1.Mock
             returnValueForMissingStub: _i5.Future<void>.value(),
           )
           as _i5.Future<void>);
+
+  @override
+  _i5.Future<String?> getAccessToken() =>
+      (super.noSuchMethod(
+            Invocation.method(#getAccessToken, []),
+            returnValue: _i5.Future<String?>.value(),
+          )
+          as _i5.Future<String?>);
 }
 
 /// A class which mocks [IDeviceDataSource].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockIDeviceDataSource extends _i1.Mock implements _i7.IDeviceDataSource {
+class MockIDeviceDataSource extends _i1.Mock implements _i8.IDeviceDataSource {
   MockIDeviceDataSource() {
     _i1.throwOnMissingStub(this);
   }
@@ -143,7 +187,7 @@ class MockIDeviceDataSource extends _i1.Mock implements _i7.IDeviceDataSource {
       (super.noSuchMethod(
             Invocation.method(#getMachineId, []),
             returnValue: _i5.Future<String>.value(
-              _i8.dummyValue<String>(
+              _i9.dummyValue<String>(
                 this,
                 Invocation.method(#getMachineId, []),
               ),
@@ -156,7 +200,7 @@ class MockIDeviceDataSource extends _i1.Mock implements _i7.IDeviceDataSource {
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockIMeStockerDataSource extends _i1.Mock
-    implements _i9.IMeStockerDataSource {
+    implements _i10.IMeStockerDataSource {
   MockIMeStockerDataSource() {
     _i1.throwOnMissingStub(this);
   }
@@ -181,7 +225,7 @@ class MockIMeStockerDataSource extends _i1.Mock
 /// A class which mocks [SharedPreferences].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockSharedPreferences extends _i1.Mock implements _i10.SharedPreferences {
+class MockSharedPreferences extends _i1.Mock implements _i11.SharedPreferences {
   MockSharedPreferences() {
     _i1.throwOnMissingStub(this);
   }
@@ -374,17 +418,17 @@ class MockFlutterSecureStorage extends _i1.Mock
           as _i3.AppleOptions);
 
   @override
-  Map<String, List<_i11.ValueChanged<String?>>> get getListeners =>
+  Map<String, List<_i12.ValueChanged<String?>>> get getListeners =>
       (super.noSuchMethod(
             Invocation.getter(#getListeners),
-            returnValue: <String, List<_i11.ValueChanged<String?>>>{},
+            returnValue: <String, List<_i12.ValueChanged<String?>>>{},
           )
-          as Map<String, List<_i11.ValueChanged<String?>>>);
+          as Map<String, List<_i12.ValueChanged<String?>>>);
 
   @override
   void registerListener({
     required String? key,
-    required _i11.ValueChanged<String?>? listener,
+    required _i12.ValueChanged<String?>? listener,
   }) => super.noSuchMethod(
     Invocation.method(#registerListener, [], {#key: key, #listener: listener}),
     returnValueForMissingStub: null,
@@ -393,7 +437,7 @@ class MockFlutterSecureStorage extends _i1.Mock
   @override
   void unregisterListener({
     required String? key,
-    required _i11.ValueChanged<String?>? listener,
+    required _i12.ValueChanged<String?>? listener,
   }) => super.noSuchMethod(
     Invocation.method(#unregisterListener, [], {
       #key: key,

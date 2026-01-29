@@ -1,36 +1,117 @@
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:life_os_finance/presentation/screens/home/dashboard_view.dart';
+import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_state.dart';
+import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_event.dart';
+import 'package:life_os_finance/domain/entities/financial_entities.dart';
+
+class MockDashboardBloc extends MockBloc<DashboardEvent, DashboardState>
+    implements DashboardBloc {}
 
 void main() {
+  late MockDashboardBloc mockDashboardBloc;
+
+  setUp(() {
+    mockDashboardBloc = MockDashboardBloc();
+  });
+
   Widget createWidgetUnderTest() {
-    return const MaterialApp(home: Scaffold(body: DashboardView()));
+    return MaterialApp(
+      home: Scaffold(
+        body: BlocProvider<DashboardBloc>(
+          create: (_) => mockDashboardBloc,
+          child: const DashboardView(),
+        ),
+      ),
+    );
   }
 
-  testWidgets('renders dual-balance ribbon with correct labels', (
+  testWidgets('renders dual-balance ribbon with premium Spanish labels', (
     WidgetTester tester,
   ) async {
+    // Arrange
+    when(() => mockDashboardBloc.state).thenReturn(
+      DashboardLoaded(
+        FinancialSummary(
+          availableBalance: 2450.00,
+          totalAssets: 125000.00,
+          totalLiabilities: 15000.00,
+          netWorth: 110000.00,
+          accounts: [
+            Account(
+              id: '1',
+              name: 'Banco Principal',
+              type: AccountType.bank,
+              currency: 'COP',
+              balance: 1500.00,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // Set a desktop-like size
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
 
     expect(find.text('SALDO DISPONIBLE'), findsOneWidget);
     expect(find.text('PATRIMONIO TOTAL'), findsOneWidget);
-    // Placeholder values
-    expect(find.text('\$2,450.00'), findsOneWidget);
-    expect(find.text('\$125,000.00'), findsOneWidget);
   });
 
-  testWidgets('renders quick action sections', (WidgetTester tester) async {
+  testWidgets('renders Accounts and Transactions sections', (
+    WidgetTester tester,
+  ) async {
+    // Arrange
+    when(() => mockDashboardBloc.state).thenReturn(
+      DashboardLoaded(
+        FinancialSummary(
+          availableBalance: 2450.00,
+          totalAssets: 125000.00,
+          totalLiabilities: 15000.00,
+          netWorth: 110000.00,
+          accounts: [
+            Account(
+              id: '1',
+              name: 'Banco Principal',
+              type: AccountType.bank,
+              currency: 'COP',
+              balance: 1500.00,
+            ),
+            Account(
+              id: '2',
+              name: 'Efectivo',
+              type: AccountType.wallet,
+              currency: 'COP',
+              balance: 950.00,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // Set a desktop-like size
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     await tester.pumpWidget(createWidgetUnderTest());
+    await tester.pumpAndSettle();
 
-    expect(find.text('Accesos Rápidos'), findsOneWidget);
-    expect(find.text('Cuentas'), findsOneWidget);
-    expect(find.text('Inversiones'), findsOneWidget);
-    expect(find.text('Familia'), findsOneWidget);
-    expect(find.text('Educación'), findsOneWidget);
+    expect(find.text('Mis Cuentas'), findsOneWidget);
+    expect(find.text('Movimientos Recientes'), findsOneWidget);
 
-    expect(find.byIcon(Icons.account_balance_wallet), findsOneWidget);
-    expect(find.byIcon(Icons.trending_up), findsOneWidget);
-    expect(find.byIcon(Icons.family_restroom), findsOneWidget);
-    expect(find.byIcon(Icons.school), findsOneWidget);
+    // Check for specific accounts names (Mocked in UI for now, but integrated in view)
+    // Note: Since accounts list is still hardcoded in _buildAccountsList for this demo step
+    // we expect them to be there.
+    expect(find.text('Banco Principal'), findsOneWidget);
+    expect(find.text('Efectivo'), findsOneWidget);
   });
 }

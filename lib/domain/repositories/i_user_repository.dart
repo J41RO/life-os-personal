@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import '../../core/error/failures.dart';
 import '../entities/user_profile.dart';
+import '../entities/financial_entities.dart';
 
 abstract class IUserRepository {
   /// Obtiene el perfil del usuario actual.
@@ -24,4 +25,19 @@ abstract class IUserRepository {
   Future<int> getInactivityTimeout();
   Future<void> setInactivityTimeout(int minutes);
   Future<int> getPinLength(String userId);
+
+  /// Verifica si el usuario ya tiene un PIN configurado.
+  Future<bool> hasPin(String userId);
+
+  /// Crea una nueva cuenta financiera.
+  Future<Either<Failure, void>> createAccount(Account account);
+
+  /// Obtiene el resumen financiero (Saldo Disponible, Patrimonio, Deudas).
+  Future<Either<Failure, FinancialSummary>> getFinancialSummary();
+
+  /// Crea un nuevo activo financiero.
+  Future<Either<Failure, void>> createAsset(Asset asset);
+
+  /// Realiza un reset de fábrica borrar DB, SecureStorage y SharedPreferences.
+  Future<Either<Failure, void>> factoryReset();
 }

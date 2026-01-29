@@ -12,6 +12,8 @@ class LoginScreen extends StatelessWidget {
         listener: (context, state) {
           if (state is Authenticated) {
             Navigator.of(context).pushReplacementNamed('/home');
+          } else if (state is AuthOnboardingRequired) {
+            Navigator.of(context).pushReplacementNamed('/onboarding');
           } else if (state is AuthError) {
             ScaffoldMessenger.of(
               context,

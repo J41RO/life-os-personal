@@ -45,6 +45,7 @@ void main() {
         when(
           mockUserRepository.getUser(),
         ).thenAnswer((_) async => Right(tUserComplete));
+        when(mockUserRepository.hasPin('1')).thenAnswer((_) async => true);
         when(mockUserRepository.getPinLength('1')).thenAnswer((_) async => 4);
         return authBloc;
       },
@@ -58,6 +59,7 @@ void main() {
         when(
           mockUserRepository.getUser(),
         ).thenAnswer((_) async => Right(tUserIncomplete));
+        when(mockUserRepository.hasPin('1')).thenAnswer((_) async => false);
         return authBloc;
       },
       act: (bloc) => bloc.add(AuthCheckRequested()),
@@ -84,6 +86,7 @@ void main() {
         when(
           mockUserRepository.signInAndRegisterFounder(),
         ).thenAnswer((_) async => Right(tUserIncomplete));
+        when(mockUserRepository.hasPin('1')).thenAnswer((_) async => false);
         return authBloc;
       },
       act: (bloc) => bloc.add(AuthLoginRequested()),
@@ -96,6 +99,7 @@ void main() {
         when(
           mockUserRepository.signInAndRegisterFounder(),
         ).thenAnswer((_) async => Right(tUserComplete));
+        when(mockUserRepository.hasPin('1')).thenAnswer((_) async => true);
         when(mockUserRepository.getPinLength('1')).thenAnswer((_) async => 4);
         return authBloc;
       },
