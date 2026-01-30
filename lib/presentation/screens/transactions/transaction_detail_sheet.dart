@@ -6,6 +6,7 @@ import 'package:life_os_finance/presentation/core/utils/category_icon_mapper.dar
 class TransactionDetailSheet extends StatelessWidget {
   final Transaction transaction;
   final Category? category;
+  final Category? parentCategory;
   final Account? account;
   final Account? toAccount;
   final VoidCallback? onDelete;
@@ -14,6 +15,7 @@ class TransactionDetailSheet extends StatelessWidget {
     super.key,
     required this.transaction,
     this.category,
+    this.parentCategory,
     this.account,
     this.toAccount,
     this.onDelete,
@@ -93,14 +95,15 @@ class TransactionDetailSheet extends StatelessWidget {
               children: [
                 if (!isTransfer)
                   _buildDetailRow(
-                    label: 'Categoría',
-                    value: category?.name ?? 'Sin categoría',
+                    label: parentCategory != null ? 'Categoría' : 'Categoría',
+                    value: parentCategory != null
+                        ? '${parentCategory!.name} > ${category?.name}'
+                        : (category?.name ?? 'Sin categoría'),
                     icon: CategoryIconMapper.getIcon(category?.iconCode),
-                    iconColor: category != null
+                    iconColor: category?.colorHex != null
                         ? Color(
                             int.parse(
-                              category!.colorHex?.replaceAll('#', '0xFF') ??
-                                  '0xFF6366F1',
+                              category!.colorHex!.replaceAll('#', '0xFF'),
                             ),
                           )
                         : Colors.grey,
@@ -166,7 +169,7 @@ class TransactionDetailSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    transaction.note!,
+                    transaction.note ?? '',
                     style: const TextStyle(color: Colors.white, fontSize: 15),
                   ),
                 ],

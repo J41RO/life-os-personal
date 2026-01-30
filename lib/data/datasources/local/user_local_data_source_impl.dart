@@ -179,6 +179,7 @@ class UserLocalDataSourceImpl implements IUserLocalDataSource {
   @override
   Future<void> deleteAllData() async {
     await db.transaction(() async {
+      await db.delete(db.budgets).go();
       await db.delete(db.transactions).go();
       await db.delete(db.categories).go();
       await db.delete(db.liabilities).go();
@@ -331,5 +332,71 @@ class UserLocalDataSourceImpl implements IUserLocalDataSource {
   @override
   Future<void> deleteTransaction(String id) async {
     await (db.delete(db.transactions)..where((t) => t.id.equals(id))).go();
+  }
+
+  @override
+  Future<void> saveBudget(Budget budget) async {
+    await db
+        .into(db.budgets)
+        .insertOnConflictUpdate(
+          BudgetsCompanion.insert(
+            id: budget.id,
+            userId: budget.userId,
+            categoryId: budget.categoryId,
+            amountLimit: budget.amountLimit,
+            period: budget.period.name,
+          ),
+        );
+  }
+
+  @override
+  Future<List<Budget>> getBudgets(String userId) async {
+    final results = await (db.select(
+      db.budgets,
+    )..where((t) => t.userId.equals(userId))).get();
+
+    return results.map((b) {
+      return Budget(
+        id: b.id,
+        userId: b.userId,
+        categoryId: b.categoryId,
+        amountLimit: b.amountLimit,
+        period: b.period == 'weekly'
+            ? BudgetPeriod.weekly
+            : BudgetPeriod.monthly,
+      );
+    }).toList();
+  }
+
+  @override
+  Future<void> deleteBudget(String id) async {
+    await (db.delete(db.budgets)..where((t) => t.id.equals(id))).go();
+  }
+
+  @override
+  Future<double> getActualExpenseForCategory(
+    String userId,
+    String categoryId,
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
+    // 1. Obtener IDs de todas las subcategorías de esta categoría (si las tiene)
+    final subCats = await (db.select(
+      db.categories,
+    )..where((c) => c.parentId.equals(categoryId))).get();
+    final allCategoryIds = [categoryId, ...subCats.map((sc) => sc.id)];
+
+    // 2. Sumar transacciones de todas esas categorías
+    final amountSum = db.transactions.amount.sum();
+    final query = db.selectOnly(db.transactions)
+      ..addColumns([amountSum])
+      ..where(db.transactions.userId.equals(userId))
+      ..where(db.transactions.categoryId.isIn(allCategoryIds))
+      ..where(db.transactions.type.equals(TransactionType.expense.name))
+      ..where(db.transactions.date.isBiggerOrEqualValue(startDate))
+      ..where(db.transactions.date.isSmallerOrEqualValue(endDate));
+
+    final result = await query.getSingle();
+    return result.read(amountSum) ?? 0.0;
   }
 }

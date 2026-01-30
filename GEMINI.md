@@ -46,9 +46,10 @@ Antes de confirmar la tarea como terminada, ejecutar:
     - [x] Finalizar Quality Gate (Test & Analyze).
 
 ### PASO 5: CIERRE
-1.  Actualizar `ROADMAP-LIFE OS FINANCE-.md` marcando la tarea con `[x]`.
-2.  Actualizar `CURRENT_TASK.md` (si existe) indicando el estado actual.
-3.  Esperar nueva instrucción o proponer la siguiente tarea del ciclo.
+1.  Actualizar la versión de la app en `pubspec.yaml` (incrementar patch/minor según corresponda).
+2.  Actualizar `ROADMAP-LIFE OS FINANCE-.md` marcando la tarea con `[x]`.
+3.  Actualizar `CURRENT_TASK.md` (si existe) indicando el estado actual.
+4.  Esperar nueva instrucción o proponer la siguiente tarea del ciclo.
 
 ---
 
@@ -75,10 +76,16 @@ Antes de confirmar la tarea como terminada, ejecutar:
 
 ---
 
-## 📅 4. CONTROL DE VERSIONES
+## 📅 4. CONTROL DE VERSIONES Y ACTUALIZACIONES
 
-*   **MVP (v1.0.0):** Se considera completo cuando todas las tareas críticas de los Módulos 0, 1, 2 y 3 (Fase 1) están marcadas.
-*   **Post-MVP:** Una vez alcanzada la v1.0.0, el agente sugerirá automáticamente iniciar las tareas del Módulo 4 (B2B) y 5 (Social).
+*   **Versionado Continuo:** Cada tarea completada DEBE incrementar la versión en `pubspec.yaml`.
+*   **MVP (v1.0.0):** 
+    *   Se considera completo cuando todas las tareas críticas de los Módulos 0, 1, 2 y 3 (Fase 1) están marcadas.
+    *   Al alcanzar la **v1.0.0**, es MANDATORIO implementar un sistema de **Auto-Update**:
+        *   Detección de nueva versión vía Web/API.
+        *   Notificación al usuario.
+        *   Actualización sin pérdida de datos (Migración de DB encriptada).
+*   **Post-MVP:** Una vez alcanzada la v1.0.0 y el sistema de update, el agente sugerirá automáticamente iniciar las tareas del Módulo 4 (B2B) y 5 (Social).
 
 ---
 

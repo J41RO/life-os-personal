@@ -225,6 +225,50 @@ class MockIUserLocalDataSource extends _i1.Mock
             returnValueForMissingStub: _i5.Future<void>.value(),
           )
           as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> saveBudget(_i6.Budget? budget) =>
+      (super.noSuchMethod(
+            Invocation.method(#saveBudget, [budget]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<List<_i6.Budget>> getBudgets(String? userId) =>
+      (super.noSuchMethod(
+            Invocation.method(#getBudgets, [userId]),
+            returnValue: _i5.Future<List<_i6.Budget>>.value(<_i6.Budget>[]),
+          )
+          as _i5.Future<List<_i6.Budget>>);
+
+  @override
+  _i5.Future<void> deleteBudget(String? id) =>
+      (super.noSuchMethod(
+            Invocation.method(#deleteBudget, [id]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<double> getActualExpenseForCategory(
+    String? userId,
+    String? categoryId,
+    DateTime? startDate,
+    DateTime? endDate,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#getActualExpenseForCategory, [
+              userId,
+              categoryId,
+              startDate,
+              endDate,
+            ]),
+            returnValue: _i5.Future<double>.value(0.0),
+          )
+          as _i5.Future<double>);
 }
 
 /// A class which mocks [IGoogleAuthDataSource].

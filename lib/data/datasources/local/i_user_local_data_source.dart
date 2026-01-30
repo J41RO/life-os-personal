@@ -50,4 +50,21 @@ abstract class IUserLocalDataSource {
 
   /// Elimina una transacción.
   Future<void> deleteTransaction(String id);
+
+  /// Guarda o actualiza un presupuesto.
+  Future<void> saveBudget(Budget budget);
+
+  /// Obtiene los presupuestos de un usuario.
+  Future<List<Budget>> getBudgets(String userId);
+
+  /// Elimina un presupuesto.
+  Future<void> deleteBudget(String id);
+
+  /// Obtiene el gasto acumulado para una categoría en un rango de fechas.
+  Future<double> getActualExpenseForCategory(
+    String userId,
+    String categoryId,
+    DateTime startDate,
+    DateTime endDate,
+  );
 }

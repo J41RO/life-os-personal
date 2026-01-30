@@ -557,11 +557,34 @@ class _AddTransactionViewState extends State<AddTransactionView> {
                           ),
                           const SizedBox(height: 24),
                           Expanded(
-                            child: ListView.builder(
-                              itemCount: state.categories.length,
-                              itemBuilder: (context, index) {
-                                final cat = state.categories[index];
-                                return _buildCategoryItem(cat);
+                            child: Builder(
+                              builder: (context) {
+                                final filteredCategories = state.categories
+                                    .where(
+                                      (cat) =>
+                                          cat.type ==
+                                          (_type == TransactionType.income
+                                              ? CategoryType.income
+                                              : CategoryType.expense),
+                                    )
+                                    .toList();
+
+                                if (filteredCategories.isEmpty) {
+                                  return const Center(
+                                    child: Text(
+                                      'No hay categorías disponibles',
+                                      style: TextStyle(color: Colors.grey),
+                                    ),
+                                  );
+                                }
+
+                                return ListView.builder(
+                                  itemCount: filteredCategories.length,
+                                  itemBuilder: (context, index) {
+                                    final cat = filteredCategories[index];
+                                    return _buildCategoryItem(cat);
+                                  },
+                                );
                               },
                             ),
                           ),
