@@ -19,10 +19,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     LoadCategories event,
     Emitter<CategoryState> emit,
   ) async {
-    List<Category> currentCategories = [];
-    if (state is CategoryLoaded) {
-      currentCategories = (state as CategoryLoaded).categories;
-    } else {
+    if (state is! CategoryLoaded) {
       emit(CategoryLoading());
     }
 
@@ -30,7 +27,13 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     result.fold(
       (failure) => emit(const CategoryError('Error al cargar categorías')),
       (newCategories) {
-        final otherCategories = currentCategories
+        // Obtenemos las categorías actuales del estado más reciente justo antes de emitir
+        List<Category> latestCategories = [];
+        if (state is CategoryLoaded) {
+          latestCategories = (state as CategoryLoaded).categories;
+        }
+
+        final otherCategories = latestCategories
             .where((c) => c.type != event.type)
             .toList();
         final allCategories = [...otherCategories, ...newCategories];

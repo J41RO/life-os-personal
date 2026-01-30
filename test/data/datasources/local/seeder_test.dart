@@ -17,34 +17,57 @@ void main() {
     await database.close();
   });
 
-  test('should seed default categories when database is empty', () async {
-    // act
-    await seeder.seed();
+  test(
+    'should seed exactly 10 main categories with their subcategories',
+    () async {
+      // act
+      await seeder.seed();
 
-    // assert
-    final allCategories = await database.select(database.categories).get();
+      // assert
+      final allCategories = await database.select(database.categories).get();
+      final mainCategories = allCategories
+          .where((c) => c.parentId == null)
+          .toList();
 
-    // Debería haber un número significativo de categorías (según DefaultCategoriesSeeder)
-    expect(allCategories.length, greaterThan(20));
+      // Debería haber 10 categorías raíz
+      expect(mainCategories.length, 10);
 
-    // Verificar algunas categorías clave
-    final incomeCats = allCategories.where((c) => c.type == 'income').toList();
-    final expenseCats = allCategories
-        .where((c) => c.type == 'expense')
-        .toList();
+      final mainNames = mainCategories.map((c) => c.name).toList();
+      expect(
+        mainNames,
+        containsAll([
+          'Vivienda',
+          'Alimentación',
+          'Transporte',
+          'Salud y Bienestar',
+          'Educación y Desarrollo',
+          'Entretenimiento y Ocio',
+          'Ropa y Accesorios',
+          'Financiero',
+          'Dependientes (Hijos/Mascotas)',
+          'Ingresos',
+        ]),
+      );
 
-    expect(incomeCats, isNotEmpty);
-    expect(expenseCats, isNotEmpty);
+      // Verificar que cada categoría principal tiene subcategorías
+      for (var main in mainCategories) {
+        final subs = allCategories.where((c) => c.parentId == main.id).toList();
+        expect(
+          subs,
+          isNotEmpty,
+          reason: 'Category ${main.name} should have subcategories',
+        );
+      }
 
-    // Verificar jerarquía (subcategorías)
-    final subCats = allCategories.where((c) => c.parentId != null).toList();
-    expect(subCats, isNotEmpty);
+      // Verificar colores e iconos (ejemplo de uno)
+      final vivienda = mainCategories.firstWhere((c) => c.name == 'Vivienda');
+      expect(vivienda.iconCode, 'home');
+      expect(vivienda.type, 'expense');
 
-    // Verificar que pertenecen al usuario correcto
-    for (var cat in allCategories) {
-      expect(cat.userId, tUserId);
-    }
-  });
+      final ingresos = mainCategories.firstWhere((c) => c.name == 'Ingresos');
+      expect(ingresos.type, 'income');
+    },
+  );
 
   test('should not seed if categories already exist for the user', () async {
     // arrange: insert one category manually

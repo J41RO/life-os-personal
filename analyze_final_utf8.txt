@@ -1,4 +1,0 @@
-﻿Analyzing Life OS Finance Personal...                           
-
-   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\widgets\premium_numeric_keypad.dart:46:41 - deprecated_member_use
-

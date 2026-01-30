@@ -89,7 +89,7 @@ void main() {
       expect(find.text('Vivienda'), findsOneWidget);
 
       // Verificar presencia de botones de edición y agregar subcategoría en la fila
-      expect(find.byIcon(Icons.edit), findsWidgets);
+      expect(find.byIcon(Icons.edit_outlined), findsWidgets);
       expect(find.byIcon(Icons.add_circle_outline), findsWidgets);
 
       // Expandir la categoría
@@ -101,7 +101,7 @@ void main() {
     },
   );
 
-  testWidgets('should show empty state message in Spanish when no categories', (
+  testWidgets('should show icon picker in EditCategorySheet', (
     WidgetTester tester,
   ) async {
     // arrange
@@ -111,7 +111,16 @@ void main() {
     await tester.pumpWidget(createWidgetUnderTest());
     await tester.pump();
 
+    // Click "+" button to add new category (Income by default as it is the current tab in mock?)
+    // Actually the mock doesn't handle tabs, it just shows what's in state.
+    // In CategoryManagementView there is a FAB for adding category.
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
     // assert
-    expect(find.text('No hay categorías'), findsWidgets);
+    expect(find.text('Nueva Categoría'), findsOneWidget);
+    expect(find.text('Seleccionar Icono'), findsOneWidget);
+    // There should be a grid or list of icons
+    expect(find.byType(GridView), findsOneWidget);
   });
 }

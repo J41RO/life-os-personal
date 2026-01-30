@@ -149,40 +149,64 @@ class _CategoryExpansionTile extends StatelessWidget {
       int.parse(category.colorHex?.replaceAll('#', '0xFF') ?? '0xFF94A3B8'),
     );
 
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.2),
-          child: Icon(_getIcon(category.iconCode), color: color, size: 20),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+          unselectedWidgetColor: Colors.grey,
         ),
-        title: Text(
-          category.name,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
+        child: ExpansionTile(
+          leading: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(_getIcon(category.iconCode), color: color, size: 20),
           ),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(
-                Icons.add_circle_outline,
-                size: 20,
-                color: Colors.grey,
+          title: Text(
+            category.name,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.add_circle_outline,
+                  size: 20,
+                  color: Color(0xFF6366F1),
+                ),
+                onPressed: () => _addSubCategory(context, category),
               ),
-              onPressed: () => _addSubCategory(context, category),
-            ),
-            IconButton(
-              icon: const Icon(Icons.edit, size: 20, color: Colors.grey),
-              onPressed: () => _editCategory(context, category),
-            ),
-          ],
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.edit_outlined,
+                  size: 20,
+                  color: Colors.grey,
+                ),
+                onPressed: () => _editCategory(context, category),
+              ),
+              const Icon(Icons.expand_more, color: Colors.grey),
+            ],
+          ),
+          childrenPadding: const EdgeInsets.only(bottom: 12),
+          children: category.subCategories
+              .map((sub) => _SubCategoryTile(category: sub))
+              .toList(),
         ),
-        children: category.subCategories
-            .map((sub) => _SubCategoryTile(category: sub))
-            .toList(),
       ),
     );
   }
@@ -205,79 +229,6 @@ class _CategoryExpansionTile extends StatelessWidget {
           EditCategorySheet(type: category.type, category: category),
     );
   }
-
-  IconData _getIcon(String? code) {
-    switch (code) {
-      case 'work':
-        return Icons.work;
-      case 'payments':
-        return Icons.payments;
-      case 'badge':
-        return Icons.badge;
-      case 'redeem':
-        return Icons.redeem;
-      case 'account_balance':
-        return Icons.account_balance;
-      case 'real_estate_agent':
-        return Icons.real_estate_agent;
-      case 'pie_chart':
-        return Icons.pie_chart;
-      case 'savings':
-        return Icons.savings;
-      case 'home':
-        return Icons.home;
-      case 'key':
-        return Icons.key;
-      case 'build':
-        return Icons.build;
-      case 'bolt':
-        return Icons.bolt;
-      case 'restaurant':
-        return Icons.restaurant;
-      case 'shopping_cart':
-        return Icons.shopping_cart;
-      case 'delivery_dining':
-        return Icons.delivery_dining;
-      case 'coffee':
-        return Icons.coffee;
-      case 'directions_car':
-        return Icons.directions_car;
-      case 'local_gas_station':
-        return Icons.local_gas_station;
-      case 'directions_bus':
-        return Icons.directions_bus;
-      case 'local_parking':
-        return Icons.local_parking;
-      case 'medical_services':
-        return Icons.medical_services;
-      case 'medication':
-        return Icons.medication;
-      case 'fitness_center':
-        return Icons.fitness_center;
-      case 'school':
-        return Icons.school;
-      case 'laptop_chromebook':
-        return Icons.laptop_chromebook;
-      case 'movie':
-        return Icons.movie;
-      case 'subscriptions':
-        return Icons.subscriptions;
-      case 'flight':
-        return Icons.flight;
-      case 'receipt_long':
-        return Icons.receipt_long;
-      case 'credit_score':
-        return Icons.credit_score;
-      case 'account_balance_wallet':
-        return Icons.account_balance_wallet;
-      case 'fastfood':
-        return Icons.fastfood;
-      case 'show_chart':
-        return Icons.show_chart;
-      default:
-        return Icons.category;
-    }
-  }
 }
 
 class _SubCategoryTile extends StatelessWidget {
@@ -292,16 +243,40 @@ class _SubCategoryTile extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.only(left: 32.0),
-      child: ListRow(
-        leading: Icon(_getIcon(category.iconCode), color: color, size: 18),
-        title: Text(
-          category.name,
-          style: const TextStyle(color: Colors.white70),
-        ),
-        trailing: IconButton(
-          icon: const Icon(Icons.edit, size: 16, color: Colors.grey),
-          onPressed: () => _editCategory(context, category),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: InkWell(
+        onTap: () => _editCategory(context, category),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.02),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.05),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  _getIcon(category.iconCode),
+                  color: color,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  category.name,
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+              ),
+              const Icon(Icons.edit_outlined, size: 16, color: Colors.grey),
+            ],
+          ),
         ),
       ),
     );
@@ -316,80 +291,88 @@ class _SubCategoryTile extends StatelessWidget {
           EditCategorySheet(type: category.type, category: category),
     );
   }
+}
 
-  IconData _getIcon(String? code) {
-    // Usamos el mismo mapeo centralizado si lo hubiera, o repetimos por ahora
-    switch (code) {
-      case 'work':
-        return Icons.work;
-      case 'payments':
-        return Icons.payments;
-      case 'badge':
-        return Icons.badge;
-      case 'redeem':
-        return Icons.redeem;
-      case 'account_balance':
-        return Icons.account_balance;
-      case 'real_estate_agent':
-        return Icons.real_estate_agent;
-      case 'pie_chart':
-        return Icons.pie_chart;
-      case 'savings':
-        return Icons.savings;
-      case 'home':
-        return Icons.home;
-      case 'key':
-        return Icons.key;
-      case 'build':
-        return Icons.build;
-      case 'bolt':
-        return Icons.bolt;
-      case 'restaurant':
-        return Icons.restaurant;
-      case 'shopping_cart':
-        return Icons.shopping_cart;
-      case 'delivery_dining':
-        return Icons.delivery_dining;
-      case 'coffee':
-        return Icons.coffee;
-      case 'directions_car':
-        return Icons.directions_car;
-      case 'local_gas_station':
-        return Icons.local_gas_station;
-      case 'directions_bus':
-        return Icons.directions_bus;
-      case 'local_parking':
-        return Icons.local_parking;
-      case 'medical_services':
-        return Icons.medical_services;
-      case 'medication':
-        return Icons.medication;
-      case 'fitness_center':
-        return Icons.fitness_center;
-      case 'school':
-        return Icons.school;
-      case 'laptop_chromebook':
-        return Icons.laptop_chromebook;
-      case 'movie':
-        return Icons.movie;
-      case 'subscriptions':
-        return Icons.subscriptions;
-      case 'flight':
-        return Icons.flight;
-      case 'receipt_long':
-        return Icons.receipt_long;
-      case 'credit_score':
-        return Icons.credit_score;
-      case 'account_balance_wallet':
-        return Icons.account_balance_wallet;
-      case 'fastfood':
-        return Icons.fastfood;
-      case 'show_chart':
-        return Icons.show_chart;
-      default:
-        return Icons.category;
-    }
-  }
+const Map<String, IconData> _categoryIcons = {
+  'home': Icons.home,
+  'account_balance': Icons.account_balance,
+  'business': Icons.business,
+  'bolt': Icons.bolt,
+  'water_drop': Icons.water_drop,
+  'local_fire_department': Icons.local_fire_department,
+  'language': Icons.language,
+  'build': Icons.build,
+  'weekend': Icons.weekend,
+  'security': Icons.security,
+  'restaurant': Icons.restaurant,
+  'shopping_cart': Icons.shopping_cart,
+  'ramen_dining': Icons.ramen_dining,
+  'delivery_dining': Icons.delivery_dining,
+  'coffee': Icons.coffee,
+  'fastfood': Icons.fastfood,
+  'liquor': Icons.liquor,
+  'directions_car': Icons.directions_car,
+  'local_gas_station': Icons.local_gas_station,
+  'directions_bus': Icons.directions_bus,
+  'local_taxi': Icons.local_taxi,
+  'construction': Icons.construction,
+  'local_car_wash': Icons.local_car_wash,
+  'shield': Icons.shield,
+  'description': Icons.description,
+  'local_parking': Icons.local_parking,
+  'medical_services': Icons.medical_services,
+  'health_and_safety': Icons.health_and_safety,
+  'vaccines': Icons.vaccines,
+  'monitor_heart': Icons.monitor_heart,
+  'medication': Icons.medication,
+  'fitness_center': Icons.fitness_center,
+  'psychology': Icons.psychology,
+  'content_cut': Icons.content_cut,
+  'school': Icons.school,
+  'history_edu': Icons.history_edu,
+  'laptop_chromebook': Icons.laptop_chromebook,
+  'menu_book': Icons.menu_book,
+  'terminal': Icons.terminal,
+  'translate': Icons.translate,
+  'theater_comedy': Icons.theater_comedy,
+  'subscriptions': Icons.subscriptions,
+  'movie': Icons.movie,
+  'sports_esports': Icons.sports_esports,
+  'nightlife': Icons.nightlife,
+  'flight': Icons.flight,
+  'palette': Icons.palette,
+  'checkroom': Icons.checkroom,
+  'business_center': Icons.business_center,
+  'shopping_bag': Icons.shopping_bag,
+  'watch': Icons.watch,
+  'account_balance_wallet': Icons.account_balance_wallet,
+  'credit_card': Icons.credit_card,
+  'percent': Icons.percent,
+  'payments': Icons.payments,
+  'receipt_long': Icons.receipt_long,
+  'analytics': Icons.analytics,
+  'family_restroom': Icons.family_restroom,
+  'child_care': Icons.child_care,
+  'child_friendly': Icons.child_friendly,
+  'toys': Icons.toys,
+  'savings': Icons.savings,
+  'pets': Icons.pets,
+  'paid': Icons.paid,
+  'work': Icons.work,
+  'card_giftcard': Icons.card_giftcard,
+  'badge': Icons.badge,
+  'storefront': Icons.storefront,
+  'show_chart': Icons.show_chart,
+  'pie_chart': Icons.pie_chart,
+  'real_estate_agent': Icons.real_estate_agent,
+  'redeem': Icons.redeem,
+  'settings_backup_restore': Icons.settings_backup_restore,
+  'add_circle_outline': Icons.add_circle_outline,
+  'category': Icons.category,
+};
+
+IconData _getIcon(String? code) {
+  return _categoryIcons[code] ?? Icons.category;
 }
 
 class EditCategorySheet extends StatefulWidget {
@@ -426,6 +409,9 @@ class _EditCategorySheetState extends State<EditCategorySheet> {
     final isEditing = widget.category != null;
 
     return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
@@ -483,7 +469,11 @@ class _EditCategorySheetState extends State<EditCategorySheet> {
               children: [
                 Expanded(
                   child: TextField(
-                    onChanged: (val) => setState(() => _selectedColor = val),
+                    onChanged: (val) {
+                      if (val.length == 7 && val.startsWith('#')) {
+                        setState(() => _selectedColor = val);
+                      }
+                    },
                     controller: TextEditingController(text: _selectedColor),
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
@@ -510,6 +500,17 @@ class _EditCategorySheetState extends State<EditCategorySheet> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Seleccionar Icono',
+              style: TextStyle(color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            _IconSelector(
+              selectedIcon: _selectedIcon,
+              onIconSelected: (icon) => setState(() => _selectedIcon = icon),
+              selectedColor: _selectedColor,
             ),
             const SizedBox(height: 32),
             SizedBox(
@@ -580,6 +581,65 @@ class _EditCategorySheetState extends State<EditCategorySheet> {
       );
       Navigator.pop(context);
     }
+  }
+}
+
+class _IconSelector extends StatelessWidget {
+  final String selectedIcon;
+  final Function(String) onIconSelected;
+  final String selectedColor;
+
+  const _IconSelector({
+    required this.selectedIcon,
+    required this.onIconSelected,
+    required this.selectedColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color(int.parse(selectedColor.replaceAll('#', '0xFF')));
+
+    return Container(
+      height: 200,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F172A),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: GridView.builder(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 6,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+        ),
+        itemCount: _categoryIcons.length,
+        itemBuilder: (context, index) {
+          final entry = _categoryIcons.entries.elementAt(index);
+          final isSelected = selectedIcon == entry.key;
+
+          return InkWell(
+            onTap: () => onIconSelected(entry.key),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? color.withValues(alpha: 0.2)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isSelected ? color : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: Icon(
+                entry.value,
+                color: isSelected ? color : Colors.grey,
+                size: 20,
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
