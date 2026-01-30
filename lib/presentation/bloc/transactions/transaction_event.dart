@@ -43,3 +43,22 @@ class LoadTransactions extends TransactionEvent {
   @override
   List<Object?> get props => [startDate, endDate, accountId, categoryId];
 }
+
+class DeleteTransaction extends TransactionEvent {
+  final Transaction transaction;
+  final double currentAccountBalance;
+  final double? destinationAccountBalance;
+
+  const DeleteTransaction({
+    required this.transaction,
+    required this.currentAccountBalance,
+    this.destinationAccountBalance,
+  });
+
+  @override
+  List<Object?> get props => [
+    transaction,
+    currentAccountBalance,
+    destinationAccountBalance,
+  ];
+}

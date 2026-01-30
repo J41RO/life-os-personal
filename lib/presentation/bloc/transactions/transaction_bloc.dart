@@ -18,6 +18,7 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
   }) : super(TransactionInitial()) {
     on<CreateTransaction>(_onCreateTransaction);
     on<LoadTransactions>(_onLoadTransactions);
+    on<DeleteTransaction>(_onDeleteTransaction);
   }
 
   Future<void> _onCreateTransaction(
@@ -97,5 +98,60 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
           emit(const TransactionError('Error al cargar transacciones')),
       (transactions) => emit(TransactionLoaded(transactions)),
     );
+  }
+
+  Future<void> _onDeleteTransaction(
+    DeleteTransaction event,
+    Emitter<TransactionState> emit,
+  ) async {
+    emit(TransactionLoading());
+
+    final result = await repository.deleteTransaction(event.transaction.id);
+
+    if (result.isLeft()) {
+      emit(const TransactionError('Error al eliminar la transacción'));
+      return;
+    }
+
+    // Reversar saldo cuenta origen
+    double sourceBalance = event.currentAccountBalance;
+    if (event.transaction.type == TransactionType.income) {
+      sourceBalance -= event.transaction.amount;
+    } else {
+      sourceBalance += event.transaction.amount;
+    }
+
+    final sourceUpdateResult = await updateAccountBalance(
+      UpdateAccountBalanceParams(
+        accountId: event.transaction.accountId,
+        newBalance: sourceBalance,
+      ),
+    );
+
+    if (sourceUpdateResult.isLeft()) {
+      emit(const TransactionError('Error al actualizar cuenta origen'));
+      return;
+    }
+
+    // Reversar saldo cuenta destino si es transferencia
+    if (event.transaction.type == TransactionType.transfer &&
+        event.transaction.toAccountId != null &&
+        event.destinationAccountBalance != null) {
+      final targetBalance =
+          event.destinationAccountBalance! - event.transaction.amount;
+      final targetUpdateResult = await updateAccountBalance(
+        UpdateAccountBalanceParams(
+          accountId: event.transaction.toAccountId!,
+          newBalance: targetBalance,
+        ),
+      );
+
+      if (targetUpdateResult.isLeft()) {
+        emit(const TransactionError('Error al actualizar cuenta destino'));
+        return;
+      }
+    }
+
+    emit(TransactionOperationSuccess());
   }
 }

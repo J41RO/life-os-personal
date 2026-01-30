@@ -7,9 +7,14 @@ import '../../bloc/dashboard/dashboard_state.dart';
 import '../../../domain/entities/financial_entities.dart';
 import '../categories/category_management_view.dart';
 import '../transactions/add_transaction_view.dart';
+import '../transactions/transaction_detail_sheet.dart';
+import '../../core/utils/category_icon_mapper.dart';
 import '../assets/add_asset_view.dart';
 import '../accounts/add_account_view.dart';
+import '../../bloc/category/category_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../bloc/transactions/transaction_bloc.dart';
+import '../../bloc/transactions/transaction_event.dart';
 
 class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
@@ -22,7 +27,15 @@ class _DashboardViewState extends State<DashboardView> {
   @override
   void initState() {
     super.initState();
+    _refreshData();
+  }
+
+  void _refreshData() {
     context.read<DashboardBloc>().add(LoadDashboardData());
+    context.read<CategoryBloc>().add(
+      const LoadCategories(CategoryType.expense),
+    );
+    context.read<CategoryBloc>().add(const LoadCategories(CategoryType.income));
   }
 
   @override
@@ -50,7 +63,7 @@ class _DashboardViewState extends State<DashboardView> {
               color: Colors.greenAccent,
               backgroundColor: const Color(0xFF1E1E1E),
               onRefresh: () async {
-                context.read<DashboardBloc>().add(LoadDashboardData());
+                _refreshData();
               },
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -134,6 +147,196 @@ class _DashboardViewState extends State<DashboardView> {
         }
         return const Center(child: Text('Iniciando...'));
       },
+    );
+  }
+
+  Widget _buildRecentTransactions(
+    BuildContext context,
+    DashboardLoaded dashboardState,
+  ) {
+    final transactions = dashboardState.recentTransactions;
+
+    if (transactions.isEmpty) {
+      return Center(
+        child: Column(
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 48,
+              color: Colors.white.withValues(alpha: 0.2),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Sin movimientos recientes',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return BlocBuilder<CategoryBloc, CategoryState>(
+      builder: (context, categoryState) {
+        final List<Category> categories = categoryState is CategoryLoaded
+            ? categoryState.categories
+            : [];
+
+        return ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: transactions.length,
+          separatorBuilder: (context, index) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            final tx = transactions[index];
+            final category = _findCategory(tx.categoryId, categories);
+            return _buildTransactionItem(
+              context,
+              tx,
+              category,
+              dashboardState.summary.accounts,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Category? _findCategory(String? categoryId, List<Category> categories) {
+    if (categoryId == null) return null;
+    for (var cat in categories) {
+      if (cat.id == categoryId) return cat;
+      for (var sub in cat.subCategories) {
+        if (sub.id == categoryId) return sub;
+      }
+    }
+    return null;
+  }
+
+  Widget _buildTransactionItem(
+    BuildContext context,
+    Transaction tx,
+    Category? category,
+    List<Account> accounts,
+  ) {
+    final isIncome = tx.type == TransactionType.income;
+    final isTransfer = tx.type == TransactionType.transfer;
+
+    final copFormat = NumberFormat.currency(
+      locale: 'es_CO',
+      symbol: r'$',
+      decimalDigits: 0,
+    );
+
+    final color = isIncome
+        ? Colors.greenAccent
+        : isTransfer
+        ? Colors.blueAccent
+        : Colors.redAccent;
+
+    // Resolve icon
+    IconData iconData = isTransfer
+        ? Icons.swap_horiz_rounded
+        : Icons.receipt_long_outlined;
+    if (category != null) {
+      iconData = CategoryIconMapper.getIcon(category.iconCode);
+    } else if (isIncome) {
+      iconData = Icons.add_chart_rounded;
+    }
+
+    return InkWell(
+      onTap: () => _showTransactionDetail(context, tx, category, accounts),
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF191919),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(iconData, color: color, size: 20),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tx.note?.isNotEmpty == true
+                        ? tx.note!
+                        : (category?.name ?? 'Transacción'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    DateFormat('dd MMM, yyyy').format(tx.date),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.3),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '${isIncome ? '+' : '-'}${copFormat.format(tx.amount)}',
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showTransactionDetail(
+    BuildContext context,
+    Transaction tx,
+    Category? category,
+    List<Account> accounts,
+  ) {
+    final account = accounts.firstWhere((a) => a.id == tx.accountId);
+    final toAccount = tx.toAccountId != null
+        ? accounts.firstWhere((a) => a.id == tx.toAccountId)
+        : null;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => TransactionDetailSheet(
+        transaction: tx,
+        category: category,
+        account: account,
+        toAccount: toAccount,
+        onDelete: () {
+          context.read<TransactionBloc>().add(
+            DeleteTransaction(
+              transaction: tx,
+              currentAccountBalance: account.balance,
+              destinationAccountBalance: toAccount?.balance,
+            ),
+          );
+          // Auto-refresh after a small delay to ensure DB update
+          Future.delayed(const Duration(milliseconds: 300), () {
+            if (context.mounted) _refreshData();
+          });
+        },
+      ),
     );
   }
 
@@ -509,128 +712,6 @@ class _DashboardViewState extends State<DashboardView> {
         ),
       ),
     );
-  }
-
-  // Unused method _buildAccountCard removed.
-
-  Widget _buildRecentTransactions(BuildContext context, DashboardLoaded state) {
-    final transactions = state.recentTransactions;
-
-    if (transactions.isEmpty) {
-      return Center(
-        child: Column(
-          children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              size: 48,
-              color: Colors.white.withValues(alpha: 0.2),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Sin movimientos recientes',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: transactions.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final tx = transactions[index];
-        return _buildTransactionItem(context, tx);
-      },
-    );
-  }
-
-  Widget _buildTransactionItem(BuildContext context, Transaction tx) {
-    final isIncome = tx.type == TransactionType.income;
-    final isTransfer = tx.type == TransactionType.transfer;
-
-    final copFormat = NumberFormat.currency(
-      locale: 'es_CO',
-      symbol: '\$',
-      decimalDigits: 0,
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color:
-                  (isIncome
-                          ? Colors.greenAccent
-                          : isTransfer
-                          ? Colors.blueAccent
-                          : Colors.redAccent)
-                      .withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              _getTransactionIcon(tx),
-              color: isIncome
-                  ? Colors.greenAccent
-                  : isTransfer
-                  ? Colors.blueAccent
-                  : Colors.redAccent,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tx.note?.isNotEmpty == true ? tx.note! : 'Transacción',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  DateFormat('dd MMM, yyyy').format(tx.date),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.3),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            '${isIncome ? '+' : '-'}${copFormat.format(tx.amount)}',
-            style: TextStyle(
-              color: isIncome
-                  ? Colors.greenAccent
-                  : isTransfer
-                  ? Colors.blueAccent
-                  : Colors.redAccent,
-              fontWeight: FontWeight.w900,
-              fontSize: 16,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  IconData _getTransactionIcon(Transaction tx) {
-    if (tx.type == TransactionType.transfer) return Icons.swap_horiz_rounded;
-    if (tx.type == TransactionType.income) return Icons.add_chart_rounded;
-    return Icons.shopping_bag_outlined;
   }
 
   IconData _getAccountIcon(AccountType type) {

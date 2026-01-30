@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:life_os_finance/presentation/screens/home/dashboard_view.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/category/category_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_event.dart';
 import 'package:life_os_finance/domain/entities/financial_entities.dart';
@@ -13,18 +14,29 @@ import 'package:life_os_finance/domain/entities/user_profile.dart';
 class MockDashboardBloc extends MockBloc<DashboardEvent, DashboardState>
     implements DashboardBloc {}
 
+class MockCategoryBloc extends MockBloc<CategoryEvent, CategoryState>
+    implements CategoryBloc {}
+
 void main() {
   late MockDashboardBloc mockDashboardBloc;
+  late MockCategoryBloc mockCategoryBloc;
 
   setUp(() {
     mockDashboardBloc = MockDashboardBloc();
+    mockCategoryBloc = MockCategoryBloc();
+
+    // Default mock behavior
+    when(() => mockCategoryBloc.state).thenReturn(CategoryInitial());
   });
 
   Widget createWidgetUnderTest() {
     return MaterialApp(
       home: Scaffold(
-        body: BlocProvider<DashboardBloc>(
-          create: (_) => mockDashboardBloc,
+        body: MultiBlocProvider(
+          providers: [
+            BlocProvider<DashboardBloc>.value(value: mockDashboardBloc),
+            BlocProvider<CategoryBloc>.value(value: mockCategoryBloc),
+          ],
           child: const DashboardView(),
         ),
       ),

@@ -4,12 +4,13 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../../domain/entities/financial_entities.dart';
 import '../../bloc/transactions/transaction_bloc.dart';
-import '../../bloc/transactions/transaction_event.dart';
 import '../../bloc/transactions/transaction_state.dart';
+import '../../bloc/transactions/transaction_event.dart';
 import '../../bloc/dashboard/dashboard_bloc.dart';
 import '../../bloc/dashboard/dashboard_event.dart';
 import '../../bloc/dashboard/dashboard_state.dart';
 import '../../bloc/category/category_bloc.dart';
+import '../../core/utils/category_icon_mapper.dart';
 import '../../widgets/premium_numeric_keypad.dart';
 
 class AddTransactionView extends StatefulWidget {
@@ -623,85 +624,12 @@ class _AddTransactionViewState extends State<AddTransactionView> {
         shape: BoxShape.circle,
       ),
       child: Icon(
-        _getIcon(category.iconCode),
+        CategoryIconMapper.getIcon(category.iconCode),
         color: Color(
           int.parse(category.colorHex?.replaceAll('#', '0xFF') ?? '0xFF6366F1'),
         ),
         size: isSub ? 16 : 20,
       ),
     );
-  }
-
-  IconData _getIcon(String? code) {
-    switch (code) {
-      case 'work':
-        return Icons.work;
-      case 'payments':
-        return Icons.payments;
-      case 'badge':
-        return Icons.badge;
-      case 'redeem':
-        return Icons.redeem;
-      case 'account_balance':
-        return Icons.account_balance;
-      case 'real_estate_agent':
-        return Icons.real_estate_agent;
-      case 'pie_chart':
-        return Icons.pie_chart;
-      case 'savings':
-        return Icons.savings;
-      case 'home':
-        return Icons.home;
-      case 'key':
-        return Icons.key;
-      case 'build':
-        return Icons.build;
-      case 'bolt':
-        return Icons.bolt;
-      case 'restaurant':
-        return Icons.restaurant;
-      case 'shopping_cart':
-        return Icons.shopping_cart;
-      case 'delivery_dining':
-        return Icons.delivery_dining;
-      case 'coffee':
-        return Icons.coffee;
-      case 'directions_car':
-        return Icons.directions_car;
-      case 'local_gas_station':
-        return Icons.local_gas_station;
-      case 'directions_bus':
-        return Icons.directions_bus;
-      case 'local_parking':
-        return Icons.local_parking;
-      case 'medical_services':
-        return Icons.medical_services;
-      case 'medication':
-        return Icons.medication;
-      case 'fitness_center':
-        return Icons.fitness_center;
-      case 'school':
-        return Icons.school;
-      case 'laptop_chromebook':
-        return Icons.laptop_chromebook;
-      case 'movie':
-        return Icons.movie;
-      case 'subscriptions':
-        return Icons.subscriptions;
-      case 'flight':
-        return Icons.flight;
-      case 'receipt_long':
-        return Icons.receipt_long;
-      case 'credit_score':
-        return Icons.credit_score;
-      case 'account_balance_wallet':
-        return Icons.account_balance_wallet;
-      case 'fastfood':
-        return Icons.fastfood;
-      case 'show_chart':
-        return Icons.show_chart;
-      default:
-        return Icons.category;
-    }
   }
 }

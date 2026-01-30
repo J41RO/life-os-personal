@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:life_os_finance/domain/entities/financial_entities.dart';
 import 'package:life_os_finance/presentation/bloc/category/category_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/auth/auth_bloc.dart';
+import 'package:life_os_finance/presentation/core/utils/category_icon_mapper.dart';
 import 'package:uuid/uuid.dart';
 
 class CategoryManagementView extends StatefulWidget {
@@ -28,6 +29,12 @@ class _CategoryManagementViewState extends State<CategoryManagementView>
       const LoadCategories(CategoryType.expense),
     );
     context.read<CategoryBloc>().add(const LoadCategories(CategoryType.income));
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   @override
@@ -168,7 +175,11 @@ class _CategoryExpansionTile extends StatelessWidget {
               color: color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(_getIcon(category.iconCode), color: color, size: 20),
+            child: Icon(
+              CategoryIconMapper.getIcon(category.iconCode),
+              color: color,
+              size: 20,
+            ),
           ),
           title: Text(
             category.name,
@@ -262,7 +273,7 @@ class _SubCategoryTile extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  _getIcon(category.iconCode),
+                  CategoryIconMapper.getIcon(category.iconCode),
                   color: color,
                   size: 16,
                 ),
@@ -293,88 +304,6 @@ class _SubCategoryTile extends StatelessWidget {
   }
 }
 
-const Map<String, IconData> _categoryIcons = {
-  'home': Icons.home,
-  'account_balance': Icons.account_balance,
-  'business': Icons.business,
-  'bolt': Icons.bolt,
-  'water_drop': Icons.water_drop,
-  'local_fire_department': Icons.local_fire_department,
-  'language': Icons.language,
-  'build': Icons.build,
-  'weekend': Icons.weekend,
-  'security': Icons.security,
-  'restaurant': Icons.restaurant,
-  'shopping_cart': Icons.shopping_cart,
-  'ramen_dining': Icons.ramen_dining,
-  'delivery_dining': Icons.delivery_dining,
-  'coffee': Icons.coffee,
-  'fastfood': Icons.fastfood,
-  'liquor': Icons.liquor,
-  'directions_car': Icons.directions_car,
-  'local_gas_station': Icons.local_gas_station,
-  'directions_bus': Icons.directions_bus,
-  'local_taxi': Icons.local_taxi,
-  'construction': Icons.construction,
-  'local_car_wash': Icons.local_car_wash,
-  'shield': Icons.shield,
-  'description': Icons.description,
-  'local_parking': Icons.local_parking,
-  'medical_services': Icons.medical_services,
-  'health_and_safety': Icons.health_and_safety,
-  'vaccines': Icons.vaccines,
-  'monitor_heart': Icons.monitor_heart,
-  'medication': Icons.medication,
-  'fitness_center': Icons.fitness_center,
-  'psychology': Icons.psychology,
-  'content_cut': Icons.content_cut,
-  'school': Icons.school,
-  'history_edu': Icons.history_edu,
-  'laptop_chromebook': Icons.laptop_chromebook,
-  'menu_book': Icons.menu_book,
-  'terminal': Icons.terminal,
-  'translate': Icons.translate,
-  'theater_comedy': Icons.theater_comedy,
-  'subscriptions': Icons.subscriptions,
-  'movie': Icons.movie,
-  'sports_esports': Icons.sports_esports,
-  'nightlife': Icons.nightlife,
-  'flight': Icons.flight,
-  'palette': Icons.palette,
-  'checkroom': Icons.checkroom,
-  'business_center': Icons.business_center,
-  'shopping_bag': Icons.shopping_bag,
-  'watch': Icons.watch,
-  'account_balance_wallet': Icons.account_balance_wallet,
-  'credit_card': Icons.credit_card,
-  'percent': Icons.percent,
-  'payments': Icons.payments,
-  'receipt_long': Icons.receipt_long,
-  'analytics': Icons.analytics,
-  'family_restroom': Icons.family_restroom,
-  'child_care': Icons.child_care,
-  'child_friendly': Icons.child_friendly,
-  'toys': Icons.toys,
-  'savings': Icons.savings,
-  'pets': Icons.pets,
-  'paid': Icons.paid,
-  'work': Icons.work,
-  'card_giftcard': Icons.card_giftcard,
-  'badge': Icons.badge,
-  'storefront': Icons.storefront,
-  'show_chart': Icons.show_chart,
-  'pie_chart': Icons.pie_chart,
-  'real_estate_agent': Icons.real_estate_agent,
-  'redeem': Icons.redeem,
-  'settings_backup_restore': Icons.settings_backup_restore,
-  'add_circle_outline': Icons.add_circle_outline,
-  'category': Icons.category,
-};
-
-IconData _getIcon(String? code) {
-  return _categoryIcons[code] ?? Icons.category;
-}
-
 class EditCategorySheet extends StatefulWidget {
   final CategoryType type;
   final Category? category;
@@ -402,6 +331,12 @@ class _EditCategorySheetState extends State<EditCategorySheet> {
     _nameController = TextEditingController(text: widget.category?.name ?? '');
     _selectedIcon = widget.category?.iconCode ?? 'category';
     _selectedColor = widget.category?.colorHex ?? '#6366F1';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
   }
 
   @override
@@ -612,9 +547,9 @@ class _IconSelector extends StatelessWidget {
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
         ),
-        itemCount: _categoryIcons.length,
+        itemCount: CategoryIconMapper.iconCount,
         itemBuilder: (context, index) {
-          final entry = _categoryIcons.entries.elementAt(index);
+          final entry = CategoryIconMapper.getIconEntry(index);
           final isSelected = selectedIcon == entry.key;
 
           return InkWell(
@@ -638,34 +573,6 @@ class _IconSelector extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class ListRow extends StatelessWidget {
-  final Widget leading;
-  final Widget title;
-  final Widget? trailing;
-
-  const ListRow({
-    super.key,
-    required this.leading,
-    required this.title,
-    this.trailing,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        children: [
-          leading,
-          const SizedBox(width: 16),
-          Expanded(child: title),
-          if (trailing != null) trailing!,
-        ],
       ),
     );
   }
