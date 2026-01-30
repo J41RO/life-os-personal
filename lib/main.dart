@@ -12,6 +12,8 @@ import 'package:life_os_finance/presentation/screens/auth/welcome_screen.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/transactions/transaction_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/category/category_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/budget/budget_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/notification/notification_bloc.dart';
 import 'package:life_os_finance/domain/entities/user_profile.dart';
 
 void main() async {
@@ -33,6 +35,8 @@ class MyApp extends StatelessWidget {
         BlocProvider(create: (context) => di.sl<DashboardBloc>()),
         BlocProvider(create: (context) => di.sl<TransactionBloc>()),
         BlocProvider(create: (context) => di.sl<CategoryBloc>()),
+        BlocProvider(create: (context) => di.sl<BudgetBloc>()),
+        BlocProvider(create: (context) => di.sl<NotificationBloc>()),
       ],
       child: Listener(
         onPointerDown: (_) {

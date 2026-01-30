@@ -43,42 +43,48 @@ class PremiumNumericKeypad extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                _buildKey(
-                  child: const Icon(
-                    Icons.backspace_outlined,
-                    color: Colors.redAccent,
-                    size: 20,
+                Expanded(
+                  child: _buildKey(
+                    child: const Icon(
+                      Icons.backspace_outlined,
+                      color: Colors.redAccent,
+                      size: 20,
+                    ),
+                    onPressed: onDeletePressed,
+                    onLongPress: onClearPressed,
+                    color: Colors.redAccent.withValues(alpha: 0.1),
+                    isDesktop: isDesktop,
                   ),
-                  onPressed: onDeletePressed,
-                  onLongPress: onClearPressed,
-                  color: Colors.redAccent.withValues(alpha: 0.1),
-                  isDesktop: isDesktop,
                 ),
                 const SizedBox(width: 12),
-                _buildKey(
-                  child: const Text(
-                    '0',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                Expanded(
+                  child: _buildKey(
+                    child: const Text(
+                      '0',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
+                    onPressed: () => onDigitPressed('0'),
+                    isDesktop: isDesktop,
                   ),
-                  onPressed: () => onDigitPressed('0'),
-                  isDesktop: isDesktop,
                 ),
                 const SizedBox(width: 12),
-                _buildKey(
-                  child: const Text(
-                    '.',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                Expanded(
+                  child: _buildKey(
+                    child: const Text(
+                      '.',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
+                    onPressed: () => onDigitPressed('.'),
+                    isDesktop: isDesktop,
                   ),
-                  onPressed: () => onDigitPressed('.'),
-                  isDesktop: isDesktop,
                 ),
               ],
             ),
@@ -114,10 +120,14 @@ class PremiumNumericKeypad extends StatelessWidget {
 
   Widget _buildRow(List<String> digits, bool isDesktop) {
     return Row(
-      children: digits.map((d) {
+      children: digits.asMap().entries.map((entry) {
+        final index = entry.key;
+        final d = entry.value;
+        final isLast = index == digits.length - 1;
+
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(right: d == digits.last ? 0 : 12),
+            padding: EdgeInsets.only(right: isLast ? 0 : 12),
             child: _buildKey(
               child: Text(
                 d,
@@ -142,25 +152,26 @@ class PremiumNumericKeypad extends StatelessWidget {
     VoidCallback? onLongPress,
     Color? color,
     required bool isDesktop,
+    bool expand = false,
   }) {
-    return Expanded(
-      child: Material(
-        color: color ?? Colors.white.withValues(alpha: 0.05),
+    final keyWidget = Material(
+      color: color ?? Colors.white.withValues(alpha: 0.05),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onPressed();
+        },
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            onPressed();
-          },
-          onLongPress: onLongPress,
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            height: isDesktop ? 50 : 60,
-            alignment: Alignment.center,
-            child: child,
-          ),
+        child: Container(
+          height: isDesktop ? 50 : 60,
+          alignment: Alignment.center,
+          child: child,
         ),
       ),
     );
+
+    return expand ? Expanded(child: keyWidget) : keyWidget;
   }
 }

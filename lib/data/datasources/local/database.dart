@@ -121,6 +121,37 @@ class Transactions extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName('BudgetData')
+class Budgets extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().references(UserProfiles, #id)();
+  TextColumn get categoryId => text().references(Categories, #id)();
+  RealColumn get amountLimit => real()();
+  TextColumn get period => text()(); // monthly, weekly
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('NotificationData')
+class Notifications extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().references(UserProfiles, #id)();
+  TextColumn get type => text()(); // budgetWarning, budgetExceeded, etc.
+  TextColumn get priority => text()(); // low, medium, high, critical
+  TextColumn get title => text()();
+  TextColumn get message => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get readAt => dateTime().nullable()();
+  BoolColumn get isRead => boolean().withDefault(const Constant(false))();
+  TextColumn get actionRoute => text().nullable()(); // Ruta para navegar
+  TextColumn get relatedEntityId => text().nullable()(); // ID relacionado
+  TextColumn get metadata => text().nullable()(); // JSON string para datos extra
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     UserProfiles,
@@ -129,6 +160,8 @@ class Transactions extends Table {
     Liabilities,
     Transactions,
     Categories,
+    Budgets,
+    Notifications,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -138,7 +171,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration {
@@ -175,6 +208,14 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(transactions, transactions.categoryId);
           // Permitimos que 'category' sea nullable para la transición
           await m.alterTable(TableMigration(transactions));
+        }
+        if (from < 7) {
+          // Agregamos la tabla de presupuestos
+          await m.createTable(budgets);
+        }
+        if (from < 8) {
+          // Agregamos la tabla de notificaciones
+          await m.createTable(notifications);
         }
       },
     );

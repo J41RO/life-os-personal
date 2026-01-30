@@ -15,6 +15,11 @@ import '../../bloc/category/category_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../bloc/transactions/transaction_bloc.dart';
 import '../../bloc/transactions/transaction_event.dart';
+import '../../bloc/notification/notification_bloc.dart';
+import '../../bloc/notification/notification_event.dart';
+import '../../bloc/notification/notification_state.dart';
+import '../../widgets/notification_banner.dart';
+import '../notifications/notification_history_view.dart';
 
 class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
@@ -38,9 +43,19 @@ class _DashboardViewState extends State<DashboardView> {
     context.read<CategoryBloc>().add(const LoadCategories(CategoryType.income));
   }
 
+  void _loadNotifications(String userId) {
+    context.read<NotificationBloc>().add(LoadNotifications(userId));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<DashboardBloc, DashboardState>(
+    return BlocConsumer<DashboardBloc, DashboardState>(
+      listener: (context, state) {
+        // Cargar notificaciones cuando el dashboard esté listo
+        if (state is DashboardLoaded) {
+          _loadNotifications(state.user.id);
+        }
+      },
       builder: (context, state) {
         if (state is DashboardLoading) {
           return const Center(child: CircularProgressIndicator());
@@ -84,14 +99,22 @@ class _DashboardViewState extends State<DashboardView> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Tu Resumen Financiero',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Tu Resumen Financiero',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        _buildNotificationIcon(context, state.user.id),
+                      ],
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 24),
+                    // Banner de notificaciones
+                    NotificationBanner(userId: state.user.id),
                     _buildBalanceRibbon(context, state),
                     const SizedBox(height: 48),
                     Row(
@@ -194,6 +217,7 @@ class _DashboardViewState extends State<DashboardView> {
               tx,
               category,
               dashboardState.summary.accounts,
+              categories,
             );
           },
         );
@@ -212,11 +236,23 @@ class _DashboardViewState extends State<DashboardView> {
     return null;
   }
 
+  Category? _findParentCategory(
+    Category subCategory,
+    List<Category> categories,
+  ) {
+    if (subCategory.parentId == null) return null;
+    for (var cat in categories) {
+      if (cat.id == subCategory.parentId) return cat;
+    }
+    return null;
+  }
+
   Widget _buildTransactionItem(
     BuildContext context,
     Transaction tx,
     Category? category,
     List<Account> accounts,
+    List<Category> allCategories,
   ) {
     final isIncome = tx.type == TransactionType.income;
     final isTransfer = tx.type == TransactionType.transfer;
@@ -244,7 +280,13 @@ class _DashboardViewState extends State<DashboardView> {
     }
 
     return InkWell(
-      onTap: () => _showTransactionDetail(context, tx, category, accounts),
+      onTap: () => _showTransactionDetail(
+        context,
+        tx,
+        category,
+        accounts,
+        allCategories,
+      ),
       borderRadius: BorderRadius.circular(20),
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -308,10 +350,15 @@ class _DashboardViewState extends State<DashboardView> {
     Transaction tx,
     Category? category,
     List<Account> accounts,
+    List<Category> allCategories,
   ) {
     final account = accounts.firstWhere((a) => a.id == tx.accountId);
     final toAccount = tx.toAccountId != null
         ? accounts.firstWhere((a) => a.id == tx.toAccountId)
+        : null;
+
+    final parentCategory = category != null
+        ? _findParentCategory(category, allCategories)
         : null;
 
     showModalBottomSheet(
@@ -321,6 +368,7 @@ class _DashboardViewState extends State<DashboardView> {
       builder: (context) => TransactionDetailSheet(
         transaction: tx,
         category: category,
+        parentCategory: parentCategory,
         account: account,
         toAccount: toAccount,
         onDelete: () {
@@ -760,6 +808,87 @@ class _DashboardViewState extends State<DashboardView> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const AddTransactionView()),
+    );
+  }
+
+  Widget _buildNotificationIcon(BuildContext context, String userId) {
+    return BlocBuilder<NotificationBloc, NotificationState>(
+      builder: (context, state) {
+        int unreadCount = 0;
+        bool hasCritical = false;
+
+        if (state is NotificationsLoaded) {
+          unreadCount = state.unreadCount;
+          hasCritical = state.hasCriticalNotifications;
+        }
+
+        return GestureDetector(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => BlocProvider.value(
+                  value: context.read<NotificationBloc>(),
+                  child: NotificationHistoryView(userId: userId),
+                ),
+              ),
+            );
+          },
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E1E1E),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: hasCritical
+                    ? Colors.redAccent.withValues(alpha: 0.5)
+                    : Colors.white.withValues(alpha: 0.05),
+              ),
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  unreadCount > 0
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_outlined,
+                  color: hasCritical
+                      ? Colors.redAccent
+                      : unreadCount > 0
+                          ? Colors.orangeAccent
+                          : Colors.white.withValues(alpha: 0.5),
+                  size: 22,
+                ),
+                if (unreadCount > 0)
+                  Positioned(
+                    right: -6,
+                    top: -6,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: hasCritical ? Colors.redAccent : Colors.orangeAccent,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 18,
+                        minHeight: 18,
+                      ),
+                      child: Text(
+                        unreadCount > 9 ? '9+' : unreadCount.toString(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -8,6 +8,104 @@ enum CategoryType { income, expense }
 
 enum TransactionType { income, expense, transfer }
 
+enum BudgetPeriod { monthly, weekly }
+
+/// Tipos de notificación del sistema
+enum NotificationType {
+  budgetWarning,      // Presupuesto cerca del límite
+  budgetExceeded,     // Presupuesto excedido
+  budgetOnTrack,      // Presupuesto va bien (informativo)
+  goalAchieved,       // Meta alcanzada
+  reminder,           // Recordatorio general
+  tip,                // Tip educativo
+  system,             // Notificación del sistema
+}
+
+/// Prioridad de la notificación
+enum NotificationPriority {
+  low,      // Informativo
+  medium,   // Importante
+  high,     // Urgente
+  critical, // Crítico
+}
+
+/// Notificación de la aplicación
+class AppNotification {
+  final String id;
+  final String userId;
+  final NotificationType type;
+  final NotificationPriority priority;
+  final String title;
+  final String message;
+  final DateTime createdAt;
+  final DateTime? readAt;
+  final bool isRead;
+  final String? actionRoute;    // Ruta para navegar al hacer tap
+  final String? relatedEntityId; // ID del presupuesto, meta, etc.
+  final Map<String, dynamic>? metadata; // Datos adicionales
+
+  AppNotification({
+    required this.id,
+    required this.userId,
+    required this.type,
+    required this.priority,
+    required this.title,
+    required this.message,
+    required this.createdAt,
+    this.readAt,
+    this.isRead = false,
+    this.actionRoute,
+    this.relatedEntityId,
+    this.metadata,
+  });
+
+  AppNotification copyWith({
+    String? id,
+    String? userId,
+    NotificationType? type,
+    NotificationPriority? priority,
+    String? title,
+    String? message,
+    DateTime? createdAt,
+    DateTime? readAt,
+    bool? isRead,
+    String? actionRoute,
+    String? relatedEntityId,
+    Map<String, dynamic>? metadata,
+  }) {
+    return AppNotification(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      type: type ?? this.type,
+      priority: priority ?? this.priority,
+      title: title ?? this.title,
+      message: message ?? this.message,
+      createdAt: createdAt ?? this.createdAt,
+      readAt: readAt ?? this.readAt,
+      isRead: isRead ?? this.isRead,
+      actionRoute: actionRoute ?? this.actionRoute,
+      relatedEntityId: relatedEntityId ?? this.relatedEntityId,
+      metadata: metadata ?? this.metadata,
+    );
+  }
+}
+
+class Budget {
+  final String id;
+  final String userId;
+  final String categoryId;
+  final double amountLimit;
+  final BudgetPeriod period;
+
+  Budget({
+    required this.id,
+    required this.userId,
+    required this.categoryId,
+    required this.amountLimit,
+    required this.period,
+  });
+}
+
 class Account {
   final String id;
   final String name;

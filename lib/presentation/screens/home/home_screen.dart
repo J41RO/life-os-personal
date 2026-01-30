@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:life_os_finance/presentation/screens/home/dashboard_view.dart';
 import 'package:life_os_finance/presentation/screens/settings/settings_screen.dart';
+import 'package:life_os_finance/presentation/screens/budget/budget_overview_view.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -15,7 +16,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Widget> get _views => [
     const DashboardView(),
     const Center(child: Text('Movimientos')),
-    const Center(child: Text('Presupuesto')),
+    const BudgetOverviewView(),
     const Center(child: Text('Perfil')),
   ];
 
@@ -58,17 +59,62 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
-            trailing: Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: IconButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  );
-                },
-                icon: const Icon(Icons.settings_outlined),
-                tooltip: 'Configuración',
+            trailing: Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.settings_outlined),
+                    tooltip: 'Configuración',
+                  ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'v0.9.5',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withValues(alpha: 0.5),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'BETA',
+                            style: TextStyle(
+                              fontSize: 8,
+                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
             destinations: const [
@@ -85,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
               NavigationRailDestination(
                 icon: Icon(Icons.pie_chart_outline),
                 selectedIcon: Icon(Icons.pie_chart),
-                label: Text('Ahorro'),
+                label: Text('Presupuesto'),
               ),
               NavigationRailDestination(
                 icon: Icon(Icons.person_outline),

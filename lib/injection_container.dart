@@ -29,6 +29,17 @@ import 'package:life_os_finance/data/repositories/transaction_repository_impl.da
 import 'package:life_os_finance/presentation/bloc/transactions/transaction_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/accounts/create_account_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/settings/settings_bloc.dart';
+import 'package:life_os_finance/data/repositories/budget_repository_impl.dart';
+import 'package:life_os_finance/domain/repositories/i_budget_repository.dart';
+import 'package:life_os_finance/presentation/bloc/budget/budget_bloc.dart';
+import 'package:life_os_finance/domain/usecases/set_budget_use_case.dart';
+import 'package:life_os_finance/domain/usecases/get_budgets_use_case.dart';
+import 'package:life_os_finance/domain/usecases/delete_budget_use_case.dart';
+import 'package:life_os_finance/domain/usecases/get_budget_progress_use_case.dart';
+import 'package:life_os_finance/domain/usecases/generate_budget_notifications_use_case.dart';
+import 'package:life_os_finance/data/repositories/notification_repository_impl.dart';
+import 'package:life_os_finance/domain/repositories/i_notification_repository.dart';
+import 'package:life_os_finance/presentation/bloc/notification/notification_bloc.dart';
 import 'package:life_os_finance/data/services/backup_service.dart';
 import 'package:life_os_finance/core/security/i_security_service.dart';
 import 'package:life_os_finance/core/security/security_service_impl.dart';
@@ -57,6 +68,10 @@ Future<void> init() async {
   );
   sl.registerLazySingleton<ITransactionRepository>(
     () => TransactionRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton<IBudgetRepository>(() => BudgetRepositoryImpl(sl()));
+  sl.registerLazySingleton<INotificationRepository>(
+    () => NotificationRepositoryImpl(sl()),
   );
 
   // Data Sources
@@ -95,6 +110,16 @@ Future<void> init() async {
       repository: sl(),
     ),
   );
+  sl.registerFactory(
+    () => BudgetBloc(
+      setBudget: sl(),
+      getBudgets: sl(),
+      deleteBudget: sl(),
+      getBudgetProgress: sl(),
+      generateNotifications: sl(),
+    ),
+  );
+  sl.registerFactory(() => NotificationBloc(repository: sl()));
 
   // Use Cases
   sl.registerLazySingleton(() => GetFinancialSummary(sl()));
@@ -104,6 +129,16 @@ Future<void> init() async {
   sl.registerLazySingleton(() => CreateAccountUseCase(sl()));
   sl.registerLazySingleton(() => CreateTransactionUseCase(sl()));
   sl.registerLazySingleton(() => UpdateAccountBalanceUseCase(sl()));
+  sl.registerLazySingleton(() => SetBudgetUseCase(sl()));
+  sl.registerLazySingleton(() => GetBudgetsUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteBudgetUseCase(sl()));
+  sl.registerLazySingleton(() => GetBudgetProgressUseCase(sl()));
+  sl.registerLazySingleton(
+    () => GenerateBudgetNotificationsUseCase(
+      notificationRepository: sl(),
+      categoryRepository: sl(),
+    ),
+  );
 
   // Services
   sl.registerLazySingleton<IBackupService>(() => BackupServiceImpl());
