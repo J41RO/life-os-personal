@@ -635,28 +635,24 @@ class $AccountsTable extends Accounts
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _accountNumberMeta = const VerificationMeta(
-    'accountNumber',
-  );
   @override
-  late final GeneratedColumn<String> accountNumber = GeneratedColumn<String>(
-    'account_number',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _seedPhraseMeta = const VerificationMeta(
-    'seedPhrase',
-  );
+  late final GeneratedColumnWithTypeConverter<String?, String> accountNumber =
+      GeneratedColumn<String>(
+        'account_number',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<String?>($AccountsTable.$converteraccountNumbern);
   @override
-  late final GeneratedColumn<String> seedPhrase = GeneratedColumn<String>(
-    'seed_phrase',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumnWithTypeConverter<String?, String> seedPhrase =
+      GeneratedColumn<String>(
+        'seed_phrase',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<String?>($AccountsTable.$converterseedPhrasen);
   static const VerificationMeta _publicAddressMeta = const VerificationMeta(
     'publicAddress',
   );
@@ -792,21 +788,6 @@ class $AccountsTable extends Accounts
         bankName.isAcceptableOrUnknown(data['bank_name']!, _bankNameMeta),
       );
     }
-    if (data.containsKey('account_number')) {
-      context.handle(
-        _accountNumberMeta,
-        accountNumber.isAcceptableOrUnknown(
-          data['account_number']!,
-          _accountNumberMeta,
-        ),
-      );
-    }
-    if (data.containsKey('seed_phrase')) {
-      context.handle(
-        _seedPhraseMeta,
-        seedPhrase.isAcceptableOrUnknown(data['seed_phrase']!, _seedPhraseMeta),
-      );
-    }
     if (data.containsKey('public_address')) {
       context.handle(
         _publicAddressMeta,
@@ -880,13 +861,17 @@ class $AccountsTable extends Accounts
         DriftSqlType.string,
         data['${effectivePrefix}bank_name'],
       ),
-      accountNumber: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}account_number'],
+      accountNumber: $AccountsTable.$converteraccountNumbern.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}account_number'],
+        ),
       ),
-      seedPhrase: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}seed_phrase'],
+      seedPhrase: $AccountsTable.$converterseedPhrasen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}seed_phrase'],
+        ),
       ),
       publicAddress: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -907,6 +892,15 @@ class $AccountsTable extends Accounts
   $AccountsTable createAlias(String alias) {
     return $AccountsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<String, String> $converteraccountNumber =
+      const EncryptedStringConverter();
+  static TypeConverter<String?, String?> $converteraccountNumbern =
+      NullAwareTypeConverter.wrap($converteraccountNumber);
+  static TypeConverter<String, String> $converterseedPhrase =
+      const EncryptedStringConverter();
+  static TypeConverter<String?, String?> $converterseedPhrasen =
+      NullAwareTypeConverter.wrap($converterseedPhrase);
 }
 
 class AccountData extends DataClass implements Insertable<AccountData> {
@@ -962,10 +956,14 @@ class AccountData extends DataClass implements Insertable<AccountData> {
       map['bank_name'] = Variable<String>(bankName);
     }
     if (!nullToAbsent || accountNumber != null) {
-      map['account_number'] = Variable<String>(accountNumber);
+      map['account_number'] = Variable<String>(
+        $AccountsTable.$converteraccountNumbern.toSql(accountNumber),
+      );
     }
     if (!nullToAbsent || seedPhrase != null) {
-      map['seed_phrase'] = Variable<String>(seedPhrase);
+      map['seed_phrase'] = Variable<String>(
+        $AccountsTable.$converterseedPhrasen.toSql(seedPhrase),
+      );
     }
     if (!nullToAbsent || publicAddress != null) {
       map['public_address'] = Variable<String>(publicAddress);
@@ -1356,10 +1354,14 @@ class AccountsCompanion extends UpdateCompanion<AccountData> {
       map['bank_name'] = Variable<String>(bankName.value);
     }
     if (accountNumber.present) {
-      map['account_number'] = Variable<String>(accountNumber.value);
+      map['account_number'] = Variable<String>(
+        $AccountsTable.$converteraccountNumbern.toSql(accountNumber.value),
+      );
     }
     if (seedPhrase.present) {
-      map['seed_phrase'] = Variable<String>(seedPhrase.value);
+      map['seed_phrase'] = Variable<String>(
+        $AccountsTable.$converterseedPhrasen.toSql(seedPhrase.value),
+      );
     }
     if (publicAddress.present) {
       map['public_address'] = Variable<String>(publicAddress.value);
@@ -3897,15 +3899,17 @@ class $$AccountsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get accountNumber => $composableBuilder(
-    column: $table.accountNumber,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<String?, String, String> get accountNumber =>
+      $composableBuilder(
+        column: $table.accountNumber,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<String> get seedPhrase => $composableBuilder(
-    column: $table.seedPhrase,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<String?, String, String> get seedPhrase =>
+      $composableBuilder(
+        column: $table.seedPhrase,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get publicAddress => $composableBuilder(
     column: $table.publicAddress,
@@ -4087,15 +4091,17 @@ class $$AccountsTableAnnotationComposer
   GeneratedColumn<String> get bankName =>
       $composableBuilder(column: $table.bankName, builder: (column) => column);
 
-  GeneratedColumn<String> get accountNumber => $composableBuilder(
-    column: $table.accountNumber,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<String?, String> get accountNumber =>
+      $composableBuilder(
+        column: $table.accountNumber,
+        builder: (column) => column,
+      );
 
-  GeneratedColumn<String> get seedPhrase => $composableBuilder(
-    column: $table.seedPhrase,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<String?, String> get seedPhrase =>
+      $composableBuilder(
+        column: $table.seedPhrase,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<String> get publicAddress => $composableBuilder(
     column: $table.publicAddress,

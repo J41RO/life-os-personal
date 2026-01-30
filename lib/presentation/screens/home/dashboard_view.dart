@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../domain/entities/user_profile.dart';
 import '../../bloc/dashboard/dashboard_bloc.dart';
 import '../../bloc/dashboard/dashboard_event.dart';
 import '../../bloc/dashboard/dashboard_state.dart';
@@ -45,7 +46,7 @@ class DashboardView extends StatelessWidget {
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 32),
-                  _buildBalanceRibbon(context, state.summary),
+                  _buildBalanceRibbon(context, state),
                   const SizedBox(height: 48),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -64,7 +65,7 @@ class DashboardView extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  _buildAccountsList(context, state.summary),
+                  _buildAccountsList(context, state),
                   const SizedBox(height: 48),
                   const Text(
                     'Movimientos Recientes',
@@ -84,7 +85,10 @@ class DashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildBalanceRibbon(BuildContext context, FinancialSummary summary) {
+  Widget _buildBalanceRibbon(BuildContext context, DashboardLoaded state) {
+    final summary = state.summary;
+    final isPrivate = state.user.privacyLevel == PrivacyLevel.private;
+
     // Nota: El usuario pidió formato tipo COP (puntos miles, coma decimal).
     // locale 'es_CO' usa puntos para miles y coma para decimales.
     final copFormat = NumberFormat.currency(
@@ -92,6 +96,11 @@ class DashboardView extends StatelessWidget {
       symbol: '\$',
       decimalDigits: 2,
     );
+
+    String formatAmount(double amount) {
+      if (isPrivate) return '•••• COP';
+      return '${copFormat.format(amount)} COP';
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -113,7 +122,7 @@ class DashboardView extends StatelessWidget {
                           _buildBalanceItem(
                             context,
                             'SALDO DISPONIBLE',
-                            '${copFormat.format(summary.availableBalance)} COP',
+                            formatAmount(summary.availableBalance),
                             Icons.account_balance_wallet_outlined,
                           ),
                           const SizedBox(height: 24),
@@ -122,7 +131,7 @@ class DashboardView extends StatelessWidget {
                           _buildBalanceItem(
                             context,
                             'PATRIMONIO TOTAL',
-                            '${copFormat.format(summary.netWorth)} COP',
+                            formatAmount(summary.netWorth),
                             Icons.auto_graph_rounded,
                           ),
                         ],
@@ -134,7 +143,7 @@ class DashboardView extends StatelessWidget {
                             child: _buildBalanceItem(
                               context,
                               'SALDO DISPONIBLE',
-                              '${copFormat.format(summary.availableBalance)} COP',
+                              formatAmount(summary.availableBalance),
                               Icons.account_balance_wallet_outlined,
                             ),
                           ),
@@ -149,7 +158,7 @@ class DashboardView extends StatelessWidget {
                             child: _buildBalanceItem(
                               context,
                               'PATRIMONIO TOTAL',
-                              '${copFormat.format(summary.netWorth)} COP',
+                              formatAmount(summary.netWorth),
                               Icons.auto_graph_rounded,
                             ),
                           ),
@@ -157,6 +166,25 @@ class DashboardView extends StatelessWidget {
                       ),
               ),
             ),
+            // Privacy Toggle
+            Positioned(
+              top: 16,
+              left: 16,
+              child: IconButton(
+                onPressed: () {
+                  context.read<DashboardBloc>().add(TogglePrivacyMode());
+                },
+                icon: Icon(
+                  isPrivate
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  color: Colors.white.withValues(alpha: 0.3),
+                  size: 18,
+                ),
+                tooltip: isPrivate ? 'Mostrar Saldos' : 'Ocultar Saldos',
+              ),
+            ),
+            // Add Asset button
             Positioned(
               top: 16,
               right: 16,
@@ -230,7 +258,10 @@ class DashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildAccountsList(BuildContext context, FinancialSummary summary) {
+  Widget _buildAccountsList(BuildContext context, DashboardLoaded state) {
+    final summary = state.summary;
+    final isPrivate = state.user.privacyLevel == PrivacyLevel.private;
+
     if (summary.accounts.isEmpty) {
       return _buildEmptyAccountsState(context);
     }
@@ -246,7 +277,7 @@ class DashboardView extends StatelessWidget {
           ...summary.accounts.map((account) {
             return Padding(
               padding: const EdgeInsets.only(right: 16),
-              child: _buildAccountCard(context, account),
+              child: _buildAccountCard(context, account, isPrivate),
             );
           }),
         ],
@@ -301,12 +332,18 @@ class DashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildAccountCard(BuildContext context, Account account) {
+  Widget _buildAccountCard(
+    BuildContext context,
+    Account account,
+    bool isPrivate,
+  ) {
     final copFormat = NumberFormat.currency(
       locale: 'es_CO',
       symbol: '\$',
       decimalDigits: 2,
     );
+
+    final amountText = isPrivate ? '••••' : copFormat.format(account.balance);
 
     return Container(
       width: 220,
@@ -360,7 +397,7 @@ class DashboardView extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                copFormat.format(account.balance),
+                amountText,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,

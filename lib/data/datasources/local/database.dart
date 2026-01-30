@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:life_os_finance/data/datasources/local/converters/encrypted_string_converter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
@@ -39,8 +40,10 @@ class Accounts extends Table {
   TextColumn get colorHex => text().nullable()(); // hex string
   // Nuevos detalles
   TextColumn get bankName => text().nullable()();
-  TextColumn get accountNumber => text().nullable()();
-  TextColumn get seedPhrase => text().nullable()();
+  TextColumn get accountNumber =>
+      text().map(const EncryptedStringConverter()).nullable()();
+  TextColumn get seedPhrase =>
+      text().map(const EncryptedStringConverter()).nullable()();
   TextColumn get publicAddress => text().nullable()();
   RealColumn get creditLimit => real().nullable()();
   TextColumn get subtype =>

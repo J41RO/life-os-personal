@@ -16,11 +16,14 @@ import 'package:life_os_finance/presentation/bloc/auth/auth_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
 import 'package:life_os_finance/domain/usecases/get_financial_summary.dart';
 import 'package:life_os_finance/domain/usecases/get_user_profile.dart';
+import 'package:life_os_finance/domain/usecases/update_user_profile.dart';
 import 'package:life_os_finance/domain/usecases/create_asset.dart';
 import 'package:life_os_finance/domain/usecases/create_account_use_case.dart';
 import 'package:life_os_finance/presentation/bloc/accounts/create_account_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/settings/settings_bloc.dart';
 import 'package:life_os_finance/data/services/backup_service.dart';
+import 'package:life_os_finance/core/security/i_security_service.dart';
+import 'package:life_os_finance/core/security/security_service_impl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final sl = GetIt.instance;
@@ -60,7 +63,11 @@ Future<void> init() async {
   // ! Features - Dashboard
   // Bloc
   sl.registerFactory(
-    () => DashboardBloc(getFinancialSummary: sl(), getUserProfile: sl()),
+    () => DashboardBloc(
+      getFinancialSummary: sl(),
+      getUserProfile: sl(),
+      updateUserProfile: sl(),
+    ),
   );
 
   // ! Features - Accounts
@@ -70,11 +77,15 @@ Future<void> init() async {
   // Use Cases
   sl.registerLazySingleton(() => GetFinancialSummary(sl()));
   sl.registerLazySingleton(() => GetUserProfile(sl()));
+  sl.registerLazySingleton(() => UpdateUserProfile(sl()));
   sl.registerLazySingleton(() => CreateAsset(sl()));
   sl.registerLazySingleton(() => CreateAccountUseCase(sl()));
 
   // Services
   sl.registerLazySingleton<IBackupService>(() => BackupServiceImpl());
+  sl.registerLazySingleton<ISecurityService>(
+    () => SecurityServiceImpl(secureStorage: sl()),
+  );
 
   // Blocs
   sl.registerFactory(
@@ -91,4 +102,7 @@ Future<void> init() async {
   sl.registerLazySingleton(() => AppDatabase());
   sl.registerLazySingleton(() => DeviceInfoPlugin());
   sl.registerLazySingleton(() => const FlutterSecureStorage());
+
+  // Initialize SecurityService
+  await sl<ISecurityService>().init();
 }

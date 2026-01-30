@@ -8,3 +8,5 @@ abstract class DashboardEvent extends Equatable {
 }
 
 class LoadDashboardData extends DashboardEvent {}
+
+class TogglePrivacyMode extends DashboardEvent {}
