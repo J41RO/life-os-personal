@@ -40,4 +40,13 @@ abstract class IUserRepository {
 
   /// Realiza un reset de fábrica borrar DB, SecureStorage y SharedPreferences.
   Future<Either<Failure, void>> factoryReset();
+
+  /// Pobla la base de datos con categorías por defecto si no existen.
+  Future<Either<Failure, void>> seedDefaultCategories(String userId);
+
+  /// Actualiza el saldo de una cuenta.
+  Future<Either<Failure, void>> updateAccountBalance(
+    String accountId,
+    double newBalance,
+  );
 }

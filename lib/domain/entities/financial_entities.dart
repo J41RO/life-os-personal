@@ -4,6 +4,10 @@ enum LiabilityType { mortgage, creditCard, personalLoan, vehicleLoan, other }
 
 enum AccountType { bank, wallet, crypto, investment, cash, creditCard }
 
+enum CategoryType { income, expense }
+
+enum TransactionType { income, expense, transfer }
+
 class Account {
   final String id;
   final String name;
@@ -88,6 +92,7 @@ class FinancialSummary {
   final double totalLiabilities; // Suma de Liabilities
   final double netWorth; // Assets - Liabilities
   final List<Account> accounts;
+  final List<Transaction> recentTransactions;
 
   FinancialSummary({
     required this.availableBalance,
@@ -95,5 +100,54 @@ class FinancialSummary {
     required this.totalLiabilities,
     required this.netWorth,
     required this.accounts,
+    this.recentTransactions = const [],
+  });
+}
+
+class Category {
+  final String id;
+  final String userId;
+  final String name;
+  final String? iconCode;
+  final String? colorHex;
+  final String? parentId;
+  final CategoryType type;
+  final List<Category> subCategories;
+
+  Category({
+    required this.id,
+    required this.userId,
+    required this.name,
+    this.iconCode,
+    this.colorHex,
+    this.parentId,
+    required this.type,
+    this.subCategories = const [],
+  });
+}
+
+class Transaction {
+  final String id;
+  final String userId;
+  final String accountId;
+  final double amount;
+  final TransactionType type;
+  final String? category; // Texto para compatibilidad
+  final String? categoryId; // Referencia a la nueva categoría
+  final DateTime date;
+  final String? note;
+  final String? toAccountId; // Para transferencias
+
+  Transaction({
+    required this.id,
+    required this.userId,
+    required this.accountId,
+    required this.amount,
+    required this.type,
+    this.category,
+    this.categoryId,
+    required this.date,
+    this.note,
+    this.toAccountId,
   });
 }

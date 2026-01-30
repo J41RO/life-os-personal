@@ -1,0 +1,36 @@
+﻿00:00 +0: loading C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/core/security/security_service_test.dart
+00:00 +0: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/core/security/security_service_test.dart: SecurityService should generate and save a key if it does not exist
+00:00 +1: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/core/security/security_service_test.dart: SecurityService should encrypt and decrypt correctly
+00:00 +2: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/core/security/security_service_test.dart: SecurityService should encryptSync and decryptSync correctly after init
+00:00 +3: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/core/security/security_service_test.dart: SecurityService should return original text if decryption fails
+00:00 +4: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/data/datasources/local/user_local_data_source_impl_test.dart: should insert and retrieve user
+00:01 +5: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/data/datasources/remote/google_auth_data_source_impl_test.dart: signIn should return UserProfile when Google Sign In is successful
+00:01 +6: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/data/datasources/remote/google_auth_data_source_impl_test.dart: signIn should throw ServerException when Google Sign In returns null
+00:01 +7: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/data/repositories/user_repository_impl_test.dart: should return local user if exists
+00:01 +8: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/data/repositories/user_repository_impl_test.dart: should sign in, get machine id, validate founder and save user
+00:02 +9: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/data/repositories/user_repository_impl_test.dart: Security Methods verifyPin should return true if stored pin matches
+00:02 +10: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/data/repositories/user_repository_impl_test.dart: Security Methods verifyPin should return false if stored pin does not match
+00:02 +11: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/data/repositories/user_repository_impl_test.dart: Security Methods getInactivityTimeout should return stored value or default to 5
+00:02 +12: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/data/repositories/user_repository_impl_test.dart: Security Methods setInactivityTimeout should call sharedPreferences.setInt
+00:02 +13: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/domain/entities/user_profile_test.dart: UserProfile should supports value comparison with new fields
+00:02 +14: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/domain/usecases/create_account_test.dart: should create account in the repository
+00:03 +15: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/domain/usecases/get_user_profile_test.dart: should get user profile from the repository
+00:03 +16: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/accounts/create_account_bloc_test.dart: initial state should be CreateAccountInitial
+00:03 +17: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/accounts/create_account_bloc_test.dart: should emit [CreateAccountLoading, CreateAccountSuccess] when creation is successful
+00:04 +18: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/accounts/create_account_bloc_test.dart: should emit [CreateAccountLoading, CreateAccountError] when creation fails
+00:04 +19: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/auth/auth_bloc_test.dart: AuthCheckRequested emits [AuthLocked] when User exists and is complete
+00:04 +20: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/auth/auth_bloc_test.dart: AuthCheckRequested emits [AuthOnboardingRequired] when User exists but is incomplete
+00:04 +21: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/auth/auth_bloc_test.dart: AuthCheckRequested emits [Unauthenticated] when User does not exist (CacheFailure)
+00:04 +22: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/auth/auth_bloc_test.dart: AuthLoginRequested (Google) emits [AuthLoading, AuthOnboardingRequired] when login succeeds (New User)
+00:04 +23: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/auth/auth_bloc_test.dart: AuthLoginRequested (Google) emits [AuthLoading, AuthLocked] when login succeeds (Existing Complete User)
+00:04 +24: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/auth/auth_bloc_test.dart: AuthUnlockRequested emits [Authenticated] when PIN is correct
+00:04 +25: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/auth/auth_bloc_test.dart: AuthUnlockRequested emits [AuthError, AuthLocked] when PIN is incorrect
+00:04 +26: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/bloc/auth/auth_bloc_test.dart: AuthLockRequested emits [AuthLocked] when current state is Authenticated
+00:05 +27: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/screens/home/dashboard_view_test.dart: renders dual-balance ribbon with premium Spanish labels
+00:06 +28: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/screens/home/home_screen_test.dart: renders DashboardView by default and NavigationRail in Sidebar
+00:06 +29: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/screens/home/home_screen_test.dart: renders DashboardView by default and NavigationRail in Sidebar
+00:06 +30: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/screens/home/home_screen_test.dart: renders DashboardView by default and NavigationRail in Sidebar
+00:06 +31: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/widgets/numeric_keypad_test.dart: NumericKeypad Widget Tests should call onDigitPressed when a digit is tapped
+00:06 +32: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/screens/home/home_screen_test.dart: navigates to different views via NavigationRail
+00:06 +33: C:/Users/ARKADIA-HOME/Desktop/WorkSpace/Life OS Finance Personal/test/presentation/screens/home/home_screen_test.dart: navigates to different views via NavigationRail
+00:06 +34: All tests passed!

@@ -87,6 +87,20 @@ class Liabilities extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@DataClassName('CategoryData')
+class Categories extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().references(UserProfiles, #id)();
+  TextColumn get name => text()();
+  TextColumn get iconCode => text().nullable()();
+  TextColumn get colorHex => text().nullable()();
+  TextColumn get parentId => text().nullable().references(Categories, #id)();
+  TextColumn get type => text()(); // income, expense
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DataClassName('TransactionData')
 class Transactions extends Table {
   TextColumn get id => text()();
@@ -95,7 +109,8 @@ class Transactions extends Table {
   RealColumn get amount => real()();
   // Tipos: income, expense, transfer
   TextColumn get type => text()();
-  TextColumn get category => text()(); // Food, Transport, Salary, etc.
+  TextColumn get category => text().nullable()(); // Deprecado, usar categoryId
+  TextColumn get categoryId => text().nullable().references(Categories, #id)();
   DateTimeColumn get date => dateTime()();
   TextColumn get note => text().nullable()();
 
@@ -107,7 +122,14 @@ class Transactions extends Table {
 }
 
 @DriftDatabase(
-  tables: [UserProfiles, Accounts, Assets, Liabilities, Transactions],
+  tables: [
+    UserProfiles,
+    Accounts,
+    Assets,
+    Liabilities,
+    Transactions,
+    Categories,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
@@ -116,7 +138,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration {
@@ -146,6 +168,13 @@ class AppDatabase extends _$AppDatabase {
         if (from < 5) {
           // Agregamos subtipo de cuenta (Savings, Checking, Debit, Credit)
           await m.addColumn(accounts, accounts.subtype);
+        }
+        if (from < 6) {
+          // Agregamos tabla de categorías y vinculamos transacciones
+          await m.createTable(categories);
+          await m.addColumn(transactions, transactions.categoryId);
+          // Permitimos que 'category' sea nullable para la transición
+          await m.alterTable(TableMigration(transactions));
         }
       },
     );

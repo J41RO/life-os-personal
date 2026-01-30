@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:life_os_finance/data/datasources/local/database.dart';
 import 'package:life_os_finance/data/datasources/local/i_user_local_data_source.dart';
+import 'package:life_os_finance/data/datasources/local/seeder/default_categories_seeder.dart';
 import 'package:life_os_finance/domain/entities/user_profile.dart';
 import 'package:life_os_finance/domain/entities/financial_entities.dart';
 
@@ -78,6 +79,15 @@ class UserLocalDataSourceImpl implements IUserLocalDataSource {
     final totalAssets = totalAccountsBalance + totalAssetsValue;
 
     // Calculo Patrimonio Neto
+    // 5. Obtener transacciones recientes (últimas 10)
+    final recentTransactionsQuery = db.select(db.transactions)
+      ..orderBy([
+        (t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc),
+      ])
+      ..limit(10);
+    final recentTransactionsData = await recentTransactionsQuery.get();
+
+    // Calculo Patrimonio Neto
     final netWorth = totalAssets - totalLiabilitiesValue;
 
     return FinancialSummary(
@@ -104,6 +114,22 @@ class UserLocalDataSourceImpl implements IUserLocalDataSource {
           publicAddress: acc.publicAddress,
           creditLimit: acc.creditLimit,
           subtype: acc.subtype,
+        );
+      }).toList(),
+      recentTransactions: recentTransactionsData.map((t) {
+        return Transaction(
+          id: t.id,
+          userId: t.userId,
+          accountId: t.accountId,
+          amount: t.amount,
+          type: TransactionType.values.firstWhere(
+            (e) => e.name == t.type,
+            orElse: () => TransactionType.expense,
+          ),
+          categoryId: t.categoryId,
+          date: t.date,
+          note: t.note,
+          toAccountId: t.toAccountId,
         );
       }).toList(),
     );
@@ -154,10 +180,156 @@ class UserLocalDataSourceImpl implements IUserLocalDataSource {
   Future<void> deleteAllData() async {
     await db.transaction(() async {
       await db.delete(db.transactions).go();
+      await db.delete(db.categories).go();
       await db.delete(db.liabilities).go();
       await db.delete(db.assets).go();
       await db.delete(db.accounts).go();
       await db.delete(db.userProfiles).go();
     });
+  }
+
+  @override
+  Future<void> seedDefaultCategories(String userId) async {
+    final seeder = DefaultCategoriesSeeder(db, userId);
+    await seeder.seed();
+  }
+
+  @override
+  Future<List<Category>> getCategories(String userId, CategoryType type) async {
+    final query = db.select(db.categories)
+      ..where((t) => t.userId.equals(userId) & t.type.equals(type.name));
+
+    final results = await query.get();
+
+    return _buildHierarchy(results, type);
+  }
+
+  List<Category> _buildHierarchy(
+    List<CategoryData> dataList,
+    CategoryType type,
+  ) {
+    final Map<String?, List<CategoryData>> groupedByParent = {};
+    for (var data in dataList) {
+      groupedByParent.putIfAbsent(data.parentId, () => []).add(data);
+    }
+
+    List<Category> buildLevel(String? parentId) {
+      final children = groupedByParent[parentId] ?? [];
+      return children.map((data) {
+        return Category(
+          id: data.id,
+          userId: data.userId,
+          name: data.name,
+          iconCode: data.iconCode,
+          colorHex: data.colorHex,
+          parentId: data.parentId,
+          type: type,
+          subCategories: buildLevel(data.id),
+        );
+      }).toList();
+    }
+
+    return buildLevel(null);
+  }
+
+  @override
+  Future<void> saveCategory(Category category) async {
+    await db
+        .into(db.categories)
+        .insertOnConflictUpdate(
+          CategoriesCompanion.insert(
+            id: category.id,
+            userId: category.userId,
+            name: category.name,
+            iconCode: Value(category.iconCode),
+            colorHex: Value(category.colorHex),
+            parentId: Value(category.parentId),
+            type: category.type.name,
+          ),
+        );
+  }
+
+  @override
+  Future<void> deleteCategory(String id) async {
+    await (db.delete(db.categories)..where((t) => t.id.equals(id))).go();
+  }
+
+  @override
+  Future<void> updateAccountBalance(String accountId, double newBalance) async {
+    await (db.update(db.accounts)..where((t) => t.id.equals(accountId))).write(
+      AccountsCompanion(balance: Value(newBalance)),
+    );
+  }
+
+  @override
+  Future<void> saveTransaction(Transaction transaction) async {
+    await db
+        .into(db.transactions)
+        .insertOnConflictUpdate(
+          TransactionsCompanion.insert(
+            id: transaction.id,
+            userId: transaction.userId,
+            accountId: transaction.accountId,
+            amount: transaction.amount,
+            type: transaction.type.name,
+            categoryId: Value(transaction.categoryId),
+            date: transaction.date,
+            note: Value(transaction.note),
+            toAccountId: Value(transaction.toAccountId),
+          ),
+        );
+  }
+
+  @override
+  Future<List<Transaction>> getTransactions({
+    String? userId,
+    DateTime? startDate,
+    DateTime? endDate,
+    String? accountId,
+    String? categoryId,
+  }) async {
+    var statement = db.select(db.transactions);
+
+    if (userId != null) {
+      statement = statement..where((t) => t.userId.equals(userId));
+    }
+    if (startDate != null) {
+      statement = statement
+        ..where((t) => t.date.isBiggerOrEqualValue(startDate));
+    }
+    if (endDate != null) {
+      statement = statement
+        ..where((t) => t.date.isSmallerOrEqualValue(endDate));
+    }
+    if (accountId != null) {
+      statement = statement..where((t) => t.accountId.equals(accountId));
+    }
+    if (categoryId != null) {
+      statement = statement..where((t) => t.categoryId.equals(categoryId));
+    }
+
+    final results = await statement.get();
+
+    return results.map((t) {
+      return Transaction(
+        id: t.id,
+        userId: t.userId,
+        accountId: t.accountId,
+        amount: t.amount,
+        type: TransactionType.values.firstWhere(
+          (e) => e.name == t.type,
+          orElse: () => TransactionType.expense,
+        ),
+        categoryId: t.categoryId,
+        date: t.date,
+        note: t.note,
+        toAccountId: t.toAccountId,
+      );
+    }).toList();
+  }
+
+  @override
+  Future<void> deleteTransaction(String id) async {
+    await (db.delete(db.transactions)..where((t) => t.id.equals(id))).go();
   }
 }

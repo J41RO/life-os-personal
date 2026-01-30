@@ -5,12 +5,25 @@ import '../../bloc/dashboard/dashboard_bloc.dart';
 import '../../bloc/dashboard/dashboard_event.dart';
 import '../../bloc/dashboard/dashboard_state.dart';
 import '../../../domain/entities/financial_entities.dart';
+import '../categories/category_management_view.dart';
+import '../transactions/add_transaction_view.dart';
 import '../assets/add_asset_view.dart';
 import '../accounts/add_account_view.dart';
 import 'package:intl/intl.dart';
 
-class DashboardView extends StatelessWidget {
+class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
+
+  @override
+  State<DashboardView> createState() => _DashboardViewState();
+}
+
+class _DashboardViewState extends State<DashboardView> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<DashboardBloc>().add(LoadDashboardData());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,61 +32,100 @@ class DashboardView extends StatelessWidget {
         if (state is DashboardLoading) {
           return const Center(child: CircularProgressIndicator());
         } else if (state is DashboardLoaded) {
-          return RefreshIndicator(
-            color: Colors.greenAccent,
-            backgroundColor: const Color(0xFF1E1E1E),
-            onRefresh: () async {
-              context.read<DashboardBloc>().add(LoadDashboardData());
-            },
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'HOLA, ${state.user.name.toUpperCase()}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
-                      color: Colors.grey,
+          return Scaffold(
+            backgroundColor: Colors.transparent,
+            floatingActionButton: FloatingActionButton.extended(
+              onPressed: () => _navigateToAddTransaction(context),
+              backgroundColor: const Color(0xFF6366F1),
+              icon: const Icon(Icons.add, color: Colors.white),
+              label: const Text(
+                'Transacción',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            body: RefreshIndicator(
+              color: Colors.greenAccent,
+              backgroundColor: const Color(0xFF1E1E1E),
+              onRefresh: () async {
+                context.read<DashboardBloc>().add(LoadDashboardData());
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 24,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'HOLA, ${state.user.name.toUpperCase()}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 2,
+                        color: Colors.grey,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Tu Resumen Financiero',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
-                  ),
-                  const SizedBox(height: 32),
-                  _buildBalanceRibbon(context, state),
-                  const SizedBox(height: 48),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Mis Cuentas',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Tu Resumen Financiero',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    _buildBalanceRibbon(context, state),
+                    const SizedBox(height: 48),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Mis Cuentas',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      TextButton(
-                        onPressed: () {},
-                        child: const Text('Ver todas'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _buildAccountsList(context, state),
-                  const SizedBox(height: 48),
-                  const Text(
-                    'Movimientos Recientes',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildRecentTransactions(context),
-                ],
+                        TextButton(
+                          onPressed: () {},
+                          child: const Text('Ver todas'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildAccountsList(context, state),
+                    const SizedBox(height: 48),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Movimientos Recientes',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const CategoryManagementView(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.category_outlined, size: 16),
+                          label: const Text('Categorías'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildRecentTransactions(context, state),
+                  ],
+                ),
               ),
             ),
           );
@@ -461,24 +513,124 @@ class DashboardView extends StatelessWidget {
 
   // Unused method _buildAccountCard removed.
 
-  Widget _buildRecentTransactions(BuildContext context) {
-    // Empty state logic
-    return Center(
-      child: Column(
+  Widget _buildRecentTransactions(BuildContext context, DashboardLoaded state) {
+    final transactions = state.recentTransactions;
+
+    if (transactions.isEmpty) {
+      return Center(
+        child: Column(
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 48,
+              color: Colors.white.withValues(alpha: 0.2),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Sin movimientos recientes',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: transactions.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final tx = transactions[index];
+        return _buildTransactionItem(context, tx);
+      },
+    );
+  }
+
+  Widget _buildTransactionItem(BuildContext context, Transaction tx) {
+    final isIncome = tx.type == TransactionType.income;
+    final isTransfer = tx.type == TransactionType.transfer;
+
+    final copFormat = NumberFormat.currency(
+      locale: 'es_CO',
+      symbol: '\$',
+      decimalDigits: 0,
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+      ),
+      child: Row(
         children: [
-          Icon(
-            Icons.receipt_long_outlined,
-            size: 48,
-            color: Colors.white.withValues(alpha: 0.2),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color:
+                  (isIncome
+                          ? Colors.greenAccent
+                          : isTransfer
+                          ? Colors.blueAccent
+                          : Colors.redAccent)
+                      .withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              _getTransactionIcon(tx),
+              color: isIncome
+                  ? Colors.greenAccent
+                  : isTransfer
+                  ? Colors.blueAccent
+                  : Colors.redAccent,
+              size: 20,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tx.note?.isNotEmpty == true ? tx.note! : 'Transacción',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  DateFormat('dd MMM, yyyy').format(tx.date),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.3),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
           Text(
-            'Sin movimientos recientes',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+            '${isIncome ? '+' : '-'}${copFormat.format(tx.amount)}',
+            style: TextStyle(
+              color: isIncome
+                  ? Colors.greenAccent
+                  : isTransfer
+                  ? Colors.blueAccent
+                  : Colors.redAccent,
+              fontWeight: FontWeight.w900,
+              fontSize: 16,
+            ),
           ),
         ],
       ),
     );
+  }
+
+  IconData _getTransactionIcon(Transaction tx) {
+    if (tx.type == TransactionType.transfer) return Icons.swap_horiz_rounded;
+    if (tx.type == TransactionType.income) return Icons.add_chart_rounded;
+    return Icons.shopping_bag_outlined;
   }
 
   IconData _getAccountIcon(AccountType type) {
@@ -521,5 +673,12 @@ class DashboardView extends StatelessWidget {
         break;
     }
     return typeLabel;
+  }
+
+  void _navigateToAddTransaction(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AddTransactionView()),
+    );
   }
 }

@@ -13,12 +13,20 @@ import 'package:life_os_finance/data/datasources/remote/me_stocker_data_source_i
 import 'package:life_os_finance/domain/repositories/i_user_repository.dart';
 import 'package:life_os_finance/data/repositories/user_repository_impl.dart';
 import 'package:life_os_finance/presentation/bloc/auth/auth_bloc.dart';
+import 'package:life_os_finance/data/repositories/category_repository_impl.dart';
+import 'package:life_os_finance/domain/repositories/i_category_repository.dart';
+import 'package:life_os_finance/presentation/bloc/category/category_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
 import 'package:life_os_finance/domain/usecases/get_financial_summary.dart';
 import 'package:life_os_finance/domain/usecases/get_user_profile.dart';
 import 'package:life_os_finance/domain/usecases/update_user_profile.dart';
 import 'package:life_os_finance/domain/usecases/create_asset.dart';
 import 'package:life_os_finance/domain/usecases/create_account_use_case.dart';
+import 'package:life_os_finance/domain/usecases/create_transaction_use_case.dart';
+import 'package:life_os_finance/domain/usecases/update_account_balance_use_case.dart';
+import 'package:life_os_finance/domain/repositories/i_transaction_repository.dart';
+import 'package:life_os_finance/data/repositories/transaction_repository_impl.dart';
+import 'package:life_os_finance/presentation/bloc/transactions/transaction_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/accounts/create_account_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/settings/settings_bloc.dart';
 import 'package:life_os_finance/data/services/backup_service.dart';
@@ -40,9 +48,15 @@ Future<void> init() async {
       googleAuthDataSource: sl(),
       deviceDataSource: sl(),
       meStockerDataSource: sl(),
-      secureStorage: sl(),
       sharedPreferences: sl(),
+      secureStorage: sl(),
     ),
+  );
+  sl.registerLazySingleton<ICategoryRepository>(
+    () => CategoryRepositoryImpl(localDataSource: sl()),
+  );
+  sl.registerLazySingleton<ITransactionRepository>(
+    () => TransactionRepositoryImpl(sl()),
   );
 
   // Data Sources
@@ -69,10 +83,18 @@ Future<void> init() async {
       updateUserProfile: sl(),
     ),
   );
+  sl.registerFactory(() => CategoryBloc(repository: sl()));
 
   // ! Features - Accounts
   // Bloc
   sl.registerFactory(() => CreateAccountBloc(createAccountUseCase: sl()));
+  sl.registerFactory(
+    () => TransactionBloc(
+      createTransaction: sl(),
+      updateAccountBalance: sl(),
+      repository: sl(),
+    ),
+  );
 
   // Use Cases
   sl.registerLazySingleton(() => GetFinancialSummary(sl()));
@@ -80,6 +102,8 @@ Future<void> init() async {
   sl.registerLazySingleton(() => UpdateUserProfile(sl()));
   sl.registerLazySingleton(() => CreateAsset(sl()));
   sl.registerLazySingleton(() => CreateAccountUseCase(sl()));
+  sl.registerLazySingleton(() => CreateTransactionUseCase(sl()));
+  sl.registerLazySingleton(() => UpdateAccountBalanceUseCase(sl()));
 
   // Services
   sl.registerLazySingleton<IBackupService>(() => BackupServiceImpl());

@@ -16,11 +16,16 @@ class DashboardLoading extends DashboardState {}
 class DashboardLoaded extends DashboardState {
   final FinancialSummary summary;
   final UserProfile user;
+  final List<Transaction> recentTransactions;
 
-  const DashboardLoaded({required this.summary, required this.user});
+  const DashboardLoaded({
+    required this.summary,
+    required this.user,
+    required this.recentTransactions,
+  });
 
   @override
-  List<Object?> get props => [summary, user];
+  List<Object?> get props => [summary, user, recentTransactions];
 }
 
 class DashboardError extends DashboardState {

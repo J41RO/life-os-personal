@@ -20,4 +20,34 @@ abstract class IUserLocalDataSource {
 
   /// Borra todos los datos de la base de datos local.
   Future<void> deleteAllData();
+
+  /// Pobla las categorías por defecto.
+  Future<void> seedDefaultCategories(String userId);
+
+  /// Obtiene las categorías de un tipo específico.
+  Future<List<Category>> getCategories(String userId, CategoryType type);
+
+  /// Guarda o actualiza una categoría.
+  Future<void> saveCategory(Category category);
+
+  /// Elimina una categoría por ID.
+  Future<void> deleteCategory(String id);
+
+  /// Actualiza el saldo de una cuenta.
+  Future<void> updateAccountBalance(String accountId, double newBalance);
+
+  /// Guarda una transacción.
+  Future<void> saveTransaction(Transaction transaction);
+
+  /// Obtiene transacciones filtradas.
+  Future<List<Transaction>> getTransactions({
+    String? userId,
+    DateTime? startDate,
+    DateTime? endDate,
+    String? accountId,
+    String? categoryId,
+  });
+
+  /// Elimina una transacción.
+  Future<void> deleteTransaction(String id);
 }

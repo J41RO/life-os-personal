@@ -163,6 +163,7 @@ class UserRepositoryImpl implements IUserRepository {
             totalLiabilities: 0,
             netWorth: 0,
             accounts: const [],
+            recentTransactions: const [],
           ),
         );
       }
@@ -192,6 +193,29 @@ class UserRepositoryImpl implements IUserRepository {
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> seedDefaultCategories(String userId) async {
+    try {
+      await localDataSource.seedDefaultCategories(userId);
+      return const Right(null);
+    } catch (e) {
+      return Left(DatabaseFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> updateAccountBalance(
+    String accountId,
+    double newBalance,
+  ) async {
+    try {
+      await localDataSource.updateAccountBalance(accountId, newBalance);
+      return const Right(null);
+    } catch (e) {
+      return Left(DatabaseFailure());
     }
   }
 }

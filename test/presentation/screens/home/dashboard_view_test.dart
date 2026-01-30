@@ -59,6 +59,7 @@ void main() {
           currency: 'COP',
           privacyLevel: PrivacyLevel.private,
         ),
+        recentTransactions: const [],
       ),
     );
 
@@ -109,6 +110,7 @@ void main() {
           currency: 'COP',
           privacyLevel: PrivacyLevel.private,
         ),
+        recentTransactions: const [],
       ),
     );
 

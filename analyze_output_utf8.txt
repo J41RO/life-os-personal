@@ -1,0 +1,19 @@
+﻿Analyzing Life OS Finance Personal...                           
+
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\screens\categories\category_management_view.dart:156:34 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\screens\transactions\add_transaction_view.dart:155:29 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\screens\transactions\add_transaction_view.dart:185:39 - deprecated_member_use
+  error - Expected an identifier - lib\presentation\screens\transactions\add_transaction_view.dart:217:29 - missing_identifier
+  error - Invalid constant value - lib\presentation\screens\transactions\add_transaction_view.dart:217:29 - invalid_constant
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\screens\transactions\add_transaction_view.dart:271:31 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\screens\transactions\add_transaction_view.dart:273:50 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\screens\transactions\add_transaction_view.dart:280:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\screens\transactions\add_transaction_view.dart:316:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\screens\transactions\add_transaction_view.dart:359:38 - deprecated_member_use
+  error - Expected an identifier - lib\presentation\screens\transactions\add_transaction_view.dart:372:65 - missing_identifier
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\screens\transactions\add_transaction_view.dart:487:14 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\widgets\premium_numeric_keypad.dart:23:40 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\widgets\premium_numeric_keypad.dart:25:48 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\widgets\premium_numeric_keypad.dart:46:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\presentation\widgets\premium_numeric_keypad.dart:134:38 - deprecated_member_use
+

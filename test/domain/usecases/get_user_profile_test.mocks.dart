@@ -212,4 +212,38 @@ class MockIUserRepository extends _i1.Mock implements _i3.IUserRepository {
             ),
           )
           as _i4.Future<_i2.Either<_i5.Failure, void>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> seedDefaultCategories(
+    String? userId,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#seedDefaultCategories, [userId]),
+            returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+              _FakeEither_0<_i5.Failure, void>(
+                this,
+                Invocation.method(#seedDefaultCategories, [userId]),
+              ),
+            ),
+          )
+          as _i4.Future<_i2.Either<_i5.Failure, void>>);
+
+  @override
+  _i4.Future<_i2.Either<_i5.Failure, void>> updateAccountBalance(
+    String? accountId,
+    double? newBalance,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#updateAccountBalance, [accountId, newBalance]),
+            returnValue: _i4.Future<_i2.Either<_i5.Failure, void>>.value(
+              _FakeEither_0<_i5.Failure, void>(
+                this,
+                Invocation.method(#updateAccountBalance, [
+                  accountId,
+                  newBalance,
+                ]),
+              ),
+            ),
+          )
+          as _i4.Future<_i2.Either<_i5.Failure, void>>);
 }

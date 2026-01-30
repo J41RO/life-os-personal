@@ -45,7 +45,13 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         userResult.fold(
           (failure) =>
               emit(const DashboardError('Error al cargar perfil de usuario')),
-          (user) => emit(DashboardLoaded(summary: summary, user: user)),
+          (user) => emit(
+            DashboardLoaded(
+              summary: summary,
+              user: user,
+              recentTransactions: summary.recentTransactions,
+            ),
+          ),
         );
       },
     );
@@ -67,7 +73,13 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       );
 
       // Emitir estado optimista
-      emit(DashboardLoaded(summary: currentState.summary, user: updatedUser));
+      emit(
+        DashboardLoaded(
+          summary: currentState.summary,
+          user: updatedUser,
+          recentTransactions: currentState.recentTransactions,
+        ),
+      );
 
       // Guardar en el repositorio
       await updateUserProfile(updatedUser);

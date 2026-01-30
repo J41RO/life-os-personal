@@ -17,6 +17,12 @@ void main() {
 
   setUp(() {
     mockUserRepository = MockIUserRepository();
+
+    // Stub BEFORE building Bloc
+    when(
+      mockUserRepository.seedDefaultCategories(any),
+    ).thenAnswer((_) async => const Right<Failure, void>(null));
+
     authBloc = AuthBloc(repository: mockUserRepository);
   });
 

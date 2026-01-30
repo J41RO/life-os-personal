@@ -135,6 +135,96 @@ class MockIUserLocalDataSource extends _i1.Mock
             returnValueForMissingStub: _i5.Future<void>.value(),
           )
           as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> seedDefaultCategories(String? userId) =>
+      (super.noSuchMethod(
+            Invocation.method(#seedDefaultCategories, [userId]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<List<_i6.Category>> getCategories(
+    String? userId,
+    _i6.CategoryType? type,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#getCategories, [userId, type]),
+            returnValue: _i5.Future<List<_i6.Category>>.value(<_i6.Category>[]),
+          )
+          as _i5.Future<List<_i6.Category>>);
+
+  @override
+  _i5.Future<void> saveCategory(_i6.Category? category) =>
+      (super.noSuchMethod(
+            Invocation.method(#saveCategory, [category]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> deleteCategory(String? id) =>
+      (super.noSuchMethod(
+            Invocation.method(#deleteCategory, [id]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> updateAccountBalance(
+    String? accountId,
+    double? newBalance,
+  ) =>
+      (super.noSuchMethod(
+            Invocation.method(#updateAccountBalance, [accountId, newBalance]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<void> saveTransaction(_i6.Transaction? transaction) =>
+      (super.noSuchMethod(
+            Invocation.method(#saveTransaction, [transaction]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  _i5.Future<List<_i6.Transaction>> getTransactions({
+    String? userId,
+    DateTime? startDate,
+    DateTime? endDate,
+    String? accountId,
+    String? categoryId,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#getTransactions, [], {
+              #userId: userId,
+              #startDate: startDate,
+              #endDate: endDate,
+              #accountId: accountId,
+              #categoryId: categoryId,
+            }),
+            returnValue: _i5.Future<List<_i6.Transaction>>.value(
+              <_i6.Transaction>[],
+            ),
+          )
+          as _i5.Future<List<_i6.Transaction>>);
+
+  @override
+  _i5.Future<void> deleteTransaction(String? id) =>
+      (super.noSuchMethod(
+            Invocation.method(#deleteTransaction, [id]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
 }
 
 /// A class which mocks [IGoogleAuthDataSource].

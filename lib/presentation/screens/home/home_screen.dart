@@ -1,8 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:life_os_finance/injection_container.dart';
-import '../../bloc/dashboard/dashboard_bloc.dart';
-import '../../bloc/dashboard/dashboard_event.dart';
 import 'package:life_os_finance/presentation/screens/home/dashboard_view.dart';
 import 'package:life_os_finance/presentation/screens/settings/settings_screen.dart';
 
@@ -107,12 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ).colorScheme.outline.withValues(alpha: 0.05),
           ),
           // Contenido Principal
-          Expanded(
-            child: BlocProvider(
-              create: (_) => sl<DashboardBloc>()..add(LoadDashboardData()),
-              child: _views[_selectedIndex],
-            ),
-          ),
+          Expanded(child: _views[_selectedIndex]),
         ],
       ),
     );

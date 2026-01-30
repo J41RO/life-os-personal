@@ -44,6 +44,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     final result = await repository.getUser();
     await result.fold((failure) async => emit(Unauthenticated()), (user) async {
+      // Seed default categories for existing user session
+      await repository.seedDefaultCategories(user.id);
+
       // Directamente chequeamos si necesita PIN, sin importar birthDate
       if (await repository.hasPin(user.id)) {
         final pinLength = await repository.getPinLength(user.id);
@@ -64,6 +67,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       (failure) async =>
           emit(const AuthError('Error al iniciar sesión con Google')),
       (user) async {
+        // Seed default categories for new/logged-in user
+        await repository.seedDefaultCategories(user.id);
+
         // Directamente chequeamos si necesita PIN
         if (await repository.hasPin(user.id)) {
           final pinLength = await repository.getPinLength(user.id);
@@ -91,6 +97,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     await result.fold(
       (failure) async => emit(const AuthError('Error guardando datos')),
       (_) async {
+        // Seed categories after onboarding completion
+        await repository.seedDefaultCategories(event.user.id);
+
         final updatedUser = UserProfile(
           id: event.user.id,
           googleId: event.user.googleId,

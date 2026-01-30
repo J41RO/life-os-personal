@@ -1,12 +1,18 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:life_os_finance/presentation/screens/home/home_screen.dart';
 import 'package:life_os_finance/presentation/screens/home/dashboard_view.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
-import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_event.dart';
+import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_state.dart';
+import 'package:life_os_finance/presentation/bloc/transactions/transaction_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/transactions/transaction_state.dart';
+import 'package:life_os_finance/presentation/bloc/transactions/transaction_event.dart';
+import 'package:life_os_finance/presentation/bloc/category/category_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/auth/auth_bloc.dart';
 import 'package:life_os_finance/domain/entities/financial_entities.dart';
 import 'package:life_os_finance/domain/entities/user_profile.dart';
 import 'package:life_os_finance/injection_container.dart';
@@ -14,17 +20,48 @@ import 'package:life_os_finance/injection_container.dart';
 class MockDashboardBloc extends MockBloc<DashboardEvent, DashboardState>
     implements DashboardBloc {}
 
+class MockTransactionBloc extends MockBloc<TransactionEvent, TransactionState>
+    implements TransactionBloc {}
+
+class MockCategoryBloc extends MockBloc<CategoryEvent, CategoryState>
+    implements CategoryBloc {}
+
+class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
 void main() {
   late MockDashboardBloc mockDashboardBloc;
+  late MockTransactionBloc mockTransactionBloc;
+  late MockCategoryBloc mockCategoryBloc;
+  late MockAuthBloc mockAuthBloc;
 
   Widget createWidgetUnderTest() {
-    return const MaterialApp(home: HomeScreen());
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<DashboardBloc>.value(value: mockDashboardBloc),
+        BlocProvider<TransactionBloc>.value(value: mockTransactionBloc),
+        BlocProvider<CategoryBloc>.value(value: mockCategoryBloc),
+        BlocProvider<AuthBloc>.value(value: mockAuthBloc),
+      ],
+      child: const MaterialApp(home: HomeScreen()),
+    );
   }
 
   setUp(() async {
     await sl.reset();
     mockDashboardBloc = MockDashboardBloc();
+    mockTransactionBloc = MockTransactionBloc();
+    mockCategoryBloc = MockCategoryBloc();
+    mockAuthBloc = MockAuthBloc();
+
+    // Default states
+    when(() => mockTransactionBloc.state).thenReturn(TransactionInitial());
+    when(() => mockCategoryBloc.state).thenReturn(CategoryInitial());
+    when(() => mockAuthBloc.state).thenReturn(Unauthenticated());
+
     sl.registerFactory<DashboardBloc>(() => mockDashboardBloc);
+    sl.registerFactory<TransactionBloc>(() => mockTransactionBloc);
+    sl.registerFactory<CategoryBloc>(() => mockCategoryBloc);
+    sl.registerFactory<AuthBloc>(() => mockAuthBloc);
   });
 
   testWidgets(
@@ -47,6 +84,7 @@ void main() {
             currency: 'COP',
             privacyLevel: PrivacyLevel.private,
           ),
+          recentTransactions: const [],
         ),
       );
 
@@ -83,6 +121,7 @@ void main() {
           currency: 'COP',
           privacyLevel: PrivacyLevel.private,
         ),
+        recentTransactions: const [],
       ),
     );
 
