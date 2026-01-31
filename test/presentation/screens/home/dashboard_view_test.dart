@@ -5,9 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:life_os_finance/presentation/screens/home/dashboard_view.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
-import 'package:life_os_finance/presentation/bloc/category/category_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_state.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_event.dart';
+import 'package:life_os_finance/presentation/bloc/category/category_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/notification/notification_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/notification/notification_event.dart';
+import 'package:life_os_finance/presentation/bloc/notification/notification_state.dart';
 import 'package:life_os_finance/domain/entities/financial_entities.dart';
 import 'package:life_os_finance/domain/entities/user_profile.dart';
 
@@ -17,16 +20,23 @@ class MockDashboardBloc extends MockBloc<DashboardEvent, DashboardState>
 class MockCategoryBloc extends MockBloc<CategoryEvent, CategoryState>
     implements CategoryBloc {}
 
+class MockNotificationBloc
+    extends MockBloc<NotificationEvent, NotificationState>
+    implements NotificationBloc {}
+
 void main() {
   late MockDashboardBloc mockDashboardBloc;
   late MockCategoryBloc mockCategoryBloc;
+  late MockNotificationBloc mockNotificationBloc;
 
   setUp(() {
     mockDashboardBloc = MockDashboardBloc();
     mockCategoryBloc = MockCategoryBloc();
+    mockNotificationBloc = MockNotificationBloc();
 
     // Default mock behavior
     when(() => mockCategoryBloc.state).thenReturn(CategoryInitial());
+    when(() => mockNotificationBloc.state).thenReturn(NotificationInitial());
   });
 
   Widget createWidgetUnderTest() {
@@ -36,6 +46,7 @@ void main() {
           providers: [
             BlocProvider<DashboardBloc>.value(value: mockDashboardBloc),
             BlocProvider<CategoryBloc>.value(value: mockCategoryBloc),
+            BlocProvider<NotificationBloc>.value(value: mockNotificationBloc),
           ],
           child: const DashboardView(),
         ),

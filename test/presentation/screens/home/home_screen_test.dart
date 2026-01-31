@@ -13,9 +13,13 @@ import 'package:life_os_finance/presentation/bloc/transactions/transaction_state
 import 'package:life_os_finance/presentation/bloc/transactions/transaction_event.dart';
 import 'package:life_os_finance/presentation/bloc/category/category_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/auth/auth_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/notification/notification_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/notification/notification_event.dart';
+import 'package:life_os_finance/presentation/bloc/notification/notification_state.dart';
 import 'package:life_os_finance/domain/entities/financial_entities.dart';
 import 'package:life_os_finance/domain/entities/user_profile.dart';
 import 'package:life_os_finance/injection_container.dart';
+import 'package:life_os_finance/data/services/update_service.dart';
 
 class MockDashboardBloc extends MockBloc<DashboardEvent, DashboardState>
     implements DashboardBloc {}
@@ -28,11 +32,19 @@ class MockCategoryBloc extends MockBloc<CategoryEvent, CategoryState>
 
 class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
+class MockNotificationBloc
+    extends MockBloc<NotificationEvent, NotificationState>
+    implements NotificationBloc {}
+
+class MockUpdateService extends Mock implements UpdateService {}
+
 void main() {
   late MockDashboardBloc mockDashboardBloc;
   late MockTransactionBloc mockTransactionBloc;
   late MockCategoryBloc mockCategoryBloc;
   late MockAuthBloc mockAuthBloc;
+  late MockNotificationBloc mockNotificationBloc;
+  late MockUpdateService mockUpdateService;
 
   Widget createWidgetUnderTest() {
     return MultiBlocProvider(
@@ -41,6 +53,7 @@ void main() {
         BlocProvider<TransactionBloc>.value(value: mockTransactionBloc),
         BlocProvider<CategoryBloc>.value(value: mockCategoryBloc),
         BlocProvider<AuthBloc>.value(value: mockAuthBloc),
+        BlocProvider<NotificationBloc>.value(value: mockNotificationBloc),
       ],
       child: const MaterialApp(home: HomeScreen()),
     );
@@ -52,16 +65,24 @@ void main() {
     mockTransactionBloc = MockTransactionBloc();
     mockCategoryBloc = MockCategoryBloc();
     mockAuthBloc = MockAuthBloc();
+    mockNotificationBloc = MockNotificationBloc();
+    mockUpdateService = MockUpdateService();
 
     // Default states
     when(() => mockTransactionBloc.state).thenReturn(TransactionInitial());
     when(() => mockCategoryBloc.state).thenReturn(CategoryInitial());
     when(() => mockAuthBloc.state).thenReturn(Unauthenticated());
+    when(() => mockNotificationBloc.state).thenReturn(NotificationInitial());
+    when(
+      () => mockUpdateService.checkForUpdates(),
+    ).thenAnswer((_) async => null);
 
     sl.registerFactory<DashboardBloc>(() => mockDashboardBloc);
     sl.registerFactory<TransactionBloc>(() => mockTransactionBloc);
     sl.registerFactory<CategoryBloc>(() => mockCategoryBloc);
     sl.registerFactory<AuthBloc>(() => mockAuthBloc);
+    sl.registerFactory<NotificationBloc>(() => mockNotificationBloc);
+    sl.registerSingleton<UpdateService>(mockUpdateService);
   });
 
   testWidgets(
