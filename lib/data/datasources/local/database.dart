@@ -133,6 +133,25 @@ class Budgets extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Historial de períodos de presupuesto
+/// Guarda el límite y gasto real de cada mes/semana
+@DataClassName('BudgetPeriodHistoryData')
+class BudgetPeriodHistories extends Table {
+  TextColumn get id => text()();
+  TextColumn get budgetId => text().references(Budgets, #id)();
+  TextColumn get categoryId => text().references(Categories, #id)();
+  TextColumn get userId => text().references(UserProfiles, #id)();
+  DateTimeColumn get periodStart => dateTime()();
+  DateTimeColumn get periodEnd => dateTime()();
+  RealColumn get plannedLimit => real()();
+  RealColumn get actualSpent => real().withDefault(const Constant(0.0))();
+  TextColumn get periodType => text()(); // monthly, weekly
+  BoolColumn get isClosed => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DataClassName('NotificationData')
 class Notifications extends Table {
   TextColumn get id => text()();
@@ -161,6 +180,7 @@ class Notifications extends Table {
     Transactions,
     Categories,
     Budgets,
+    BudgetPeriodHistories,
     Notifications,
   ],
 )
@@ -171,7 +191,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration {
@@ -216,6 +236,10 @@ class AppDatabase extends _$AppDatabase {
         if (from < 8) {
           // Agregamos la tabla de notificaciones
           await m.createTable(notifications);
+        }
+        if (from < 9) {
+          // Agregamos la tabla de historial de períodos de presupuesto
+          await m.createTable(budgetPeriodHistories);
         }
       },
     );

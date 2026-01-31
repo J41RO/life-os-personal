@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../../domain/entities/financial_entities.dart';
+import '../../../domain/usecases/get_budget_suggestion_use_case.dart';
+import '../../../injection_container.dart';
 import '../../bloc/budget/budget_bloc.dart';
 import '../../bloc/budget/budget_event.dart';
 import '../../bloc/budget/budget_state.dart';
@@ -22,6 +25,14 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
   String _amountString = '0';
   Category? _selectedCategory;
   BudgetPeriod _period = BudgetPeriod.monthly;
+  BudgetSuggestion? _suggestion;
+  bool _loadingSuggestion = false;
+
+  final _copFormat = NumberFormat.currency(
+    locale: 'es_CO',
+    symbol: '\$',
+    decimalDigits: 0,
+  );
 
   @override
   void initState() {
@@ -29,7 +40,6 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
     if (widget.budget != null) {
       _amountString = widget.budget!.amountLimit.toStringAsFixed(0);
       _period = widget.budget!.period;
-      // La categoría se seleccionará cuando cargue el Bloc
     }
   }
 
@@ -59,11 +69,43 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
     });
   }
 
+  void _applySuggestion() {
+    if (_suggestion != null) {
+      setState(() {
+        _amountString = _suggestion!.suggestedLimit.toStringAsFixed(0);
+      });
+    }
+  }
+
+  Future<void> _loadSuggestion(Category category) async {
+    setState(() {
+      _loadingSuggestion = true;
+      _suggestion = null;
+    });
+
+    final useCase = sl<GetBudgetSuggestionUseCase>();
+    final result = await useCase(
+      categoryId: category.id,
+      categoryName: category.name,
+      period: _period,
+    );
+
+    if (mounted) {
+      setState(() {
+        _loadingSuggestion = false;
+        result.fold(
+          (_) => _suggestion = null,
+          (suggestion) => _suggestion = suggestion,
+        );
+      });
+    }
+  }
+
   void _save() {
     if (_selectedCategory == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Selecciona una categoría')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Selecciona una categoría')),
+      );
       return;
     }
 
@@ -84,7 +126,6 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
     );
 
     context.read<BudgetBloc>().add(CreateBudget(budget));
-    // No hacemos pop aquí, esperamos al BlocListener
   }
 
   @override
@@ -103,9 +144,9 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
           if (state is BudgetOperationSuccess) {
             Navigator.pop(context);
           } else if (state is BudgetError) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.message)));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message)),
+            );
           }
         },
         child: SingleChildScrollView(
@@ -142,6 +183,11 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // Suggestion Card
+              if (_suggestion != null || _loadingSuggestion)
+                _buildSuggestionCard(),
               const SizedBox(height: 24),
 
               // Period Selector
@@ -161,7 +207,7 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
               _buildCategoryList(),
               const SizedBox(height: 24),
 
-              // Numeric Keypad - Ya tiene botón "Confirmar" interno
+              // Numeric Keypad
               PremiumNumericKeypad(
                 onDigitPressed: _onDigitPressed,
                 onDeletePressed: _onDeletePressed,
@@ -192,12 +238,234 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
     );
   }
 
+  Widget _buildSuggestionCard() {
+    if (_loadingSuggestion) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.blueAccent.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.blueAccent.withValues(alpha: 0.3)),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            SizedBox(width: 12),
+            Text(
+              'Analizando historial...',
+              style: TextStyle(color: Colors.blueAccent),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_suggestion == null) return const SizedBox.shrink();
+
+    final s = _suggestion!;
+    final trendIcon = _getTrendIcon(s.trend);
+    final trendColor = _getTrendColor(s.trend);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.greenAccent.withValues(alpha: 0.1),
+            Colors.tealAccent.withValues(alpha: 0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.greenAccent.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.auto_awesome,
+                color: Colors.greenAccent,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Sugerencia Inteligente',
+                style: TextStyle(
+                  color: Colors.greenAccent,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  s.confidenceDescription,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.white.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Estadísticas
+          Row(
+            children: [
+              Expanded(
+                child: _buildStatItem(
+                  'Promedio',
+                  _copFormat.format(s.averageSpending),
+                  Icons.analytics_outlined,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildStatItem(
+                  'Rango',
+                  '${_copFormat.format(s.minSpending)} - ${_copFormat.format(s.maxSpending)}',
+                  Icons.swap_vert,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildStatItem(
+                  'Tendencia',
+                  _getTrendLabel(s.trend),
+                  trendIcon,
+                  color: trendColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildStatItem(
+                  'Basado en',
+                  '${s.transactionCount} trans. / ${s.monthsAnalyzed} meses',
+                  Icons.history,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Botón de aplicar
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _applySuggestion,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.greenAccent,
+                foregroundColor: Colors.black,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.check, size: 18),
+              label: Text(
+                'Usar ${_copFormat.format(s.suggestedLimit)}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem(String label, String value, IconData icon, {Color? color}) {
+    return Row(
+      children: [
+        Icon(
+          icon,
+          size: 14,
+          color: color ?? Colors.white.withValues(alpha: 0.5),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: Colors.white.withValues(alpha: 0.5),
+                ),
+              ),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: color ?? Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  IconData _getTrendIcon(SpendingTrend trend) {
+    switch (trend) {
+      case SpendingTrend.increasing:
+        return Icons.trending_up;
+      case SpendingTrend.decreasing:
+        return Icons.trending_down;
+      case SpendingTrend.stable:
+        return Icons.trending_flat;
+    }
+  }
+
+  Color _getTrendColor(SpendingTrend trend) {
+    switch (trend) {
+      case SpendingTrend.increasing:
+        return Colors.orangeAccent;
+      case SpendingTrend.decreasing:
+        return Colors.greenAccent;
+      case SpendingTrend.stable:
+        return Colors.blueAccent;
+    }
+  }
+
+  String _getTrendLabel(SpendingTrend trend) {
+    switch (trend) {
+      case SpendingTrend.increasing:
+        return 'En aumento';
+      case SpendingTrend.decreasing:
+        return 'Disminuyendo';
+      case SpendingTrend.stable:
+        return 'Estable';
+    }
+  }
+
   Widget _buildPeriodSelector() {
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(
-          context,
-        ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        color: Theme.of(context)
+            .colorScheme
+            .surfaceContainerHighest
+            .withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -213,7 +481,13 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
     final isSelected = _period == period;
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() => _period = period),
+        onTap: () {
+          setState(() => _period = period);
+          // Recargar sugerencia con nuevo período
+          if (_selectedCategory != null) {
+            _loadSuggestion(_selectedCategory!);
+          }
+        },
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
@@ -247,18 +521,19 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
             final expenseCategories = state.categories.where(
               (c) => c.type == CategoryType.expense,
             );
+            final category = expenseCategories.firstWhere(
+              (c) => c.id == widget.budget!.categoryId,
+            );
             setState(() {
-              _selectedCategory = expenseCategories.firstWhere(
-                (c) => c.id == widget.budget!.categoryId,
-              );
+              _selectedCategory = category;
             });
+            _loadSuggestion(category);
           } catch (_) {}
         }
       },
       child: BlocBuilder<CategoryBloc, CategoryState>(
         builder: (context, state) {
           if (state is CategoryLoaded) {
-            // Filtrar solo las de gasto
             final expenseCategories = state.categories
                 .where((c) => c.type == CategoryType.expense)
                 .toList();
@@ -273,15 +548,19 @@ class _CreateBudgetSheetState extends State<CreateBudgetSheet> {
                   final isSelected = _selectedCategory?.id == category.id;
 
                   return GestureDetector(
-                    onTap: () => setState(() => _selectedCategory = category),
+                    onTap: () {
+                      setState(() => _selectedCategory = category);
+                      _loadSuggestion(category);
+                    },
                     child: Container(
                       width: 80,
                       margin: const EdgeInsets.only(right: 12),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? Theme.of(
-                                context,
-                              ).colorScheme.primary.withValues(alpha: 0.1)
+                            ? Theme.of(context)
+                                .colorScheme
+                                .primary
+                                .withValues(alpha: 0.1)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(16),
                         border: isSelected

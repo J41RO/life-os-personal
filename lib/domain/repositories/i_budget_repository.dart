@@ -12,4 +12,15 @@ abstract class IBudgetRepository {
     DateTime startDate,
     DateTime endDate,
   );
+
+  // Métodos para historial de períodos
+  Future<Either<Failure, void>> savePeriodHistory(BudgetPeriodHistory history);
+  Future<Either<Failure, List<BudgetPeriodHistory>>> getPeriodHistory(
+    String budgetId,
+    {int limit = 12}
+  );
+  Future<Either<Failure, BudgetPeriodHistory?>> getCurrentPeriodHistory(
+    String budgetId,
+  );
+  Future<Either<Failure, void>> closePeriodAndCreateNew(String budgetId);
 }

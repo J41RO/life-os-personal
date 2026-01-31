@@ -37,6 +37,8 @@ import 'package:life_os_finance/domain/usecases/get_budgets_use_case.dart';
 import 'package:life_os_finance/domain/usecases/delete_budget_use_case.dart';
 import 'package:life_os_finance/domain/usecases/get_budget_progress_use_case.dart';
 import 'package:life_os_finance/domain/usecases/generate_budget_notifications_use_case.dart';
+import 'package:life_os_finance/domain/usecases/get_budget_suggestion_use_case.dart';
+import 'package:life_os_finance/domain/usecases/get_budget_trend_data_use_case.dart';
 import 'package:life_os_finance/data/repositories/notification_repository_impl.dart';
 import 'package:life_os_finance/domain/repositories/i_notification_repository.dart';
 import 'package:life_os_finance/presentation/bloc/notification/notification_bloc.dart';
@@ -139,6 +141,8 @@ Future<void> init() async {
       categoryRepository: sl(),
     ),
   );
+  sl.registerLazySingleton(() => GetBudgetSuggestionUseCase(sl(), sl()));
+  sl.registerLazySingleton(() => GetBudgetTrendDataUseCase(sl(), sl()));
 
   // Services
   sl.registerLazySingleton<IBackupService>(() => BackupServiceImpl());

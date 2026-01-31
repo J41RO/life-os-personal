@@ -1,18 +1,32 @@
-import 'package:dartz/dartz.dart';
+import 'package:dartz/dartz.dart' hide Order;
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 import '../../core/error/failures.dart';
 import '../../domain/entities/financial_entities.dart';
 import '../../domain/repositories/i_budget_repository.dart';
-import '../datasources/local/i_user_local_data_source.dart';
+import '../datasources/local/database.dart';
 
 class BudgetRepositoryImpl implements IBudgetRepository {
-  final IUserLocalDataSource localDataSource;
+  final AppDatabase _db;
 
-  BudgetRepositoryImpl(this.localDataSource);
+  BudgetRepositoryImpl(this._db);
 
   @override
   Future<Either<Failure, void>> setBudget(Budget budget) async {
     try {
-      await localDataSource.saveBudget(budget);
+      await _db.into(_db.budgets).insertOnConflictUpdate(
+        BudgetsCompanion.insert(
+          id: budget.id,
+          userId: budget.userId,
+          categoryId: budget.categoryId,
+          amountLimit: budget.amountLimit,
+          period: budget.period.name,
+        ),
+      );
+
+      // Crear el período actual si no existe
+      await _ensureCurrentPeriodExists(budget);
+
       return const Right(null);
     } catch (e) {
       return Left(DatabaseFailure());
@@ -22,8 +36,20 @@ class BudgetRepositoryImpl implements IBudgetRepository {
   @override
   Future<Either<Failure, List<Budget>>> getBudgets(String userId) async {
     try {
-      final budgets = await localDataSource.getBudgets(userId);
-      return Right(budgets);
+      final results = await (_db.select(_db.budgets)
+            ..where((b) => b.userId.equals(userId)))
+          .get();
+
+      return Right(results.map((b) => Budget(
+        id: b.id,
+        userId: b.userId,
+        categoryId: b.categoryId,
+        amountLimit: b.amountLimit,
+        period: BudgetPeriod.values.firstWhere(
+          (p) => p.name == b.period,
+          orElse: () => BudgetPeriod.monthly,
+        ),
+      )).toList());
     } catch (e) {
       return Left(CacheFailure());
     }
@@ -32,7 +58,16 @@ class BudgetRepositoryImpl implements IBudgetRepository {
   @override
   Future<Either<Failure, void>> deleteBudget(String budgetId) async {
     try {
-      await localDataSource.deleteBudget(budgetId);
+      // Eliminar historial asociado
+      await (_db.delete(_db.budgetPeriodHistories)
+            ..where((h) => h.budgetId.equals(budgetId)))
+          .go();
+
+      // Eliminar presupuesto
+      await (_db.delete(_db.budgets)
+            ..where((b) => b.id.equals(budgetId)))
+          .go();
+
       return const Right(null);
     } catch (e) {
       return Left(DatabaseFailure());
@@ -47,15 +82,203 @@ class BudgetRepositoryImpl implements IBudgetRepository {
     DateTime endDate,
   ) async {
     try {
-      final expense = await localDataSource.getActualExpenseForCategory(
-        userId,
-        categoryId,
-        startDate,
-        endDate,
-      );
-      return Right(expense);
+      // Obtener subcategorías
+      final subCats = await (_db.select(_db.categories)
+            ..where((c) => c.parentId.equals(categoryId)))
+          .get();
+      final allCategoryIds = [categoryId, ...subCats.map((sc) => sc.id)];
+
+      // Sumar transacciones
+      final amountSum = _db.transactions.amount.sum();
+      final query = _db.selectOnly(_db.transactions)
+        ..addColumns([amountSum])
+        ..where(_db.transactions.userId.equals(userId))
+        ..where(_db.transactions.categoryId.isIn(allCategoryIds))
+        ..where(_db.transactions.type.equals(TransactionType.expense.name))
+        ..where(_db.transactions.date.isBiggerOrEqualValue(startDate))
+        ..where(_db.transactions.date.isSmallerOrEqualValue(endDate));
+
+      final result = await query.getSingle();
+      return Right(result.read(amountSum) ?? 0.0);
     } catch (e) {
       return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> savePeriodHistory(BudgetPeriodHistory history) async {
+    try {
+      await _db.into(_db.budgetPeriodHistories).insertOnConflictUpdate(
+        BudgetPeriodHistoriesCompanion.insert(
+          id: history.id,
+          budgetId: history.budgetId,
+          categoryId: history.categoryId,
+          userId: history.userId,
+          periodStart: history.periodStart,
+          periodEnd: history.periodEnd,
+          plannedLimit: history.plannedLimit,
+          actualSpent: Value(history.actualSpent),
+          periodType: history.periodType.name,
+          isClosed: Value(history.isClosed),
+        ),
+      );
+      return const Right(null);
+    } catch (e) {
+      return Left(DatabaseFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<BudgetPeriodHistory>>> getPeriodHistory(
+    String budgetId,
+    {int limit = 12}
+  ) async {
+    try {
+      final results = await (_db.select(_db.budgetPeriodHistories)
+            ..where((h) => h.budgetId.equals(budgetId))
+            ..orderBy([(h) => OrderingTerm.desc(h.periodStart)])
+            ..limit(limit))
+          .get();
+
+      return Right(results.map((h) => BudgetPeriodHistory(
+        id: h.id,
+        budgetId: h.budgetId,
+        categoryId: h.categoryId,
+        userId: h.userId,
+        periodStart: h.periodStart,
+        periodEnd: h.periodEnd,
+        plannedLimit: h.plannedLimit,
+        actualSpent: h.actualSpent,
+        periodType: BudgetPeriod.values.firstWhere(
+          (p) => p.name == h.periodType,
+          orElse: () => BudgetPeriod.monthly,
+        ),
+        isClosed: h.isClosed,
+      )).toList());
+    } catch (e) {
+      return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, BudgetPeriodHistory?>> getCurrentPeriodHistory(
+    String budgetId,
+  ) async {
+    try {
+      final result = await (_db.select(_db.budgetPeriodHistories)
+            ..where((h) => h.budgetId.equals(budgetId))
+            ..where((h) => h.isClosed.equals(false))
+            ..orderBy([(h) => OrderingTerm.desc(h.periodStart)])
+            ..limit(1))
+          .getSingleOrNull();
+
+      if (result == null) return const Right(null);
+
+      return Right(BudgetPeriodHistory(
+        id: result.id,
+        budgetId: result.budgetId,
+        categoryId: result.categoryId,
+        userId: result.userId,
+        periodStart: result.periodStart,
+        periodEnd: result.periodEnd,
+        plannedLimit: result.plannedLimit,
+        actualSpent: result.actualSpent,
+        periodType: BudgetPeriod.values.firstWhere(
+          (p) => p.name == result.periodType,
+          orElse: () => BudgetPeriod.monthly,
+        ),
+        isClosed: result.isClosed,
+      ));
+    } catch (e) {
+      return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> closePeriodAndCreateNew(String budgetId) async {
+    try {
+      // Obtener el presupuesto
+      final budgetResult = await (_db.select(_db.budgets)
+            ..where((b) => b.id.equals(budgetId)))
+          .getSingleOrNull();
+
+      if (budgetResult == null) {
+        return Left(CacheFailure());
+      }
+
+      final budget = Budget(
+        id: budgetResult.id,
+        userId: budgetResult.userId,
+        categoryId: budgetResult.categoryId,
+        amountLimit: budgetResult.amountLimit,
+        period: BudgetPeriod.values.firstWhere(
+          (p) => p.name == budgetResult.period,
+          orElse: () => BudgetPeriod.monthly,
+        ),
+      );
+
+      // Cerrar el período actual
+      await (_db.update(_db.budgetPeriodHistories)
+            ..where((h) => h.budgetId.equals(budgetId))
+            ..where((h) => h.isClosed.equals(false)))
+          .write(const BudgetPeriodHistoriesCompanion(
+            isClosed: Value(true),
+          ));
+
+      // Crear nuevo período
+      await _ensureCurrentPeriodExists(budget);
+
+      return const Right(null);
+    } catch (e) {
+      return Left(DatabaseFailure());
+    }
+  }
+
+  Future<void> _ensureCurrentPeriodExists(Budget budget) async {
+    final now = DateTime.now();
+    DateTime periodStart;
+    DateTime periodEnd;
+
+    if (budget.period == BudgetPeriod.weekly) {
+      final daysToSubtract = now.weekday - 1;
+      periodStart = DateTime(now.year, now.month, now.day - daysToSubtract);
+      periodEnd = periodStart.add(const Duration(days: 6, hours: 23, minutes: 59, seconds: 59));
+    } else {
+      periodStart = DateTime(now.year, now.month, 1);
+      periodEnd = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
+    }
+
+    // Verificar si ya existe un período activo para estas fechas
+    final existing = await (_db.select(_db.budgetPeriodHistories)
+          ..where((h) => h.budgetId.equals(budget.id))
+          ..where((h) => h.periodStart.equals(periodStart)))
+        .getSingleOrNull();
+
+    if (existing == null) {
+      // Obtener gasto actual
+      final expenseResult = await getActualExpenseForCategory(
+        budget.userId,
+        budget.categoryId,
+        periodStart,
+        now,
+      );
+      final actualSpent = expenseResult.fold((_) => 0.0, (e) => e);
+
+      // Crear nuevo período
+      await _db.into(_db.budgetPeriodHistories).insert(
+        BudgetPeriodHistoriesCompanion.insert(
+          id: const Uuid().v4(),
+          budgetId: budget.id,
+          categoryId: budget.categoryId,
+          userId: budget.userId,
+          periodStart: periodStart,
+          periodEnd: periodEnd,
+          plannedLimit: budget.amountLimit,
+          actualSpent: Value(actualSpent),
+          periodType: budget.period.name,
+          isClosed: const Value(false),
+        ),
+      );
     }
   }
 }

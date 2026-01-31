@@ -106,6 +106,73 @@ class Budget {
   });
 }
 
+/// Historial de un período específico de un presupuesto
+/// Guarda el límite y gasto real de cada mes/semana
+class BudgetPeriodHistory {
+  final String id;
+  final String budgetId;
+  final String categoryId;
+  final String userId;
+  final DateTime periodStart;      // Inicio del período (1 de mes o lunes)
+  final DateTime periodEnd;        // Fin del período
+  final double plannedLimit;       // Límite planificado en ese período
+  final double actualSpent;        // Gasto real en ese período
+  final BudgetPeriod periodType;   // weekly o monthly
+  final bool isClosed;             // Si el período ya terminó
+
+  BudgetPeriodHistory({
+    required this.id,
+    required this.budgetId,
+    required this.categoryId,
+    required this.userId,
+    required this.periodStart,
+    required this.periodEnd,
+    required this.plannedLimit,
+    required this.actualSpent,
+    required this.periodType,
+    this.isClosed = false,
+  });
+
+  /// Porcentaje de uso del presupuesto
+  double get usagePercentage => plannedLimit > 0 ? actualSpent / plannedLimit : 0;
+
+  /// Si se pasó del límite
+  bool get isOverBudget => actualSpent > plannedLimit;
+
+  /// Cuánto ahorró o se pasó
+  double get difference => plannedLimit - actualSpent;
+
+  /// Nombre del período (ej: "Enero 2024", "Sem 5, 2024")
+  String get periodName {
+    if (periodType == BudgetPeriod.monthly) {
+      final months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
+                      'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      return '${months[periodStart.month - 1]} ${periodStart.year}';
+    } else {
+      final weekOfYear = ((periodStart.difference(DateTime(periodStart.year, 1, 1)).inDays) / 7).ceil() + 1;
+      return 'Sem $weekOfYear, ${periodStart.year}';
+    }
+  }
+
+  BudgetPeriodHistory copyWith({
+    double? actualSpent,
+    bool? isClosed,
+  }) {
+    return BudgetPeriodHistory(
+      id: id,
+      budgetId: budgetId,
+      categoryId: categoryId,
+      userId: userId,
+      periodStart: periodStart,
+      periodEnd: periodEnd,
+      plannedLimit: plannedLimit,
+      actualSpent: actualSpent ?? this.actualSpent,
+      periodType: periodType,
+      isClosed: isClosed ?? this.isClosed,
+    );
+  }
+}
+
 class Account {
   final String id;
   final String name;
