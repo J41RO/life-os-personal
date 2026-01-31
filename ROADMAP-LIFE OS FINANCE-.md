@@ -304,6 +304,27 @@
 
 ---
 
+## 🔑 MÓDULO 8: LIFE OS GLOBAL IDENTITY (THE PASSPORT)
+**Objetivo:** Permitir que el usuario sea el mismo en todas las apps del ecosistema, con una sola cuenta y seguridad descentralizada.
+
+### 🛂 FASE 8.1: Arquitectura SSO (Single Sign-On)
+*   **Tarea 8.1.1: Servicio de Identidad Centralizado (IAM)**
+    *   [ ] Diseñar el microservicio `Life OS Pass` para gestión de usuarios global.
+    *   [ ] Implementar flujos de OAuth 2.0 / OpenID Connect.
+*   **Tarea 8.1.2: Cross-App Authentication Flow**
+    *   [ ] Implementar sistema de "Magic Links" o "Passkeys" que funcionen en todas las apps Life OS.
+    *   [ ] Crear SDK interno `life_os_auth_client` para facilitar la integración en futuras apps.
+
+### 🌐 FASE 8.2: Integración con mestocker.com & Web Portal
+*   **Tarea 8.2.1: El Hub Central (mestocker.com)**
+    *   [ ] Desarrollar portal web para gestión de perfil global, dispositivos vinculados y licencias.
+    *   [ ] Sincronización de IC Score (Índice de Confianza) entre dispositivos y web.
+*   **Tarea 8.2.2: Privacy Gate (Master Identity)**
+    *   [ ] Implementar separación lógica entre "Identidad de Sesión" y "Bóveda de Datos" (La cuenta abre la app, pero el PIN local descifra los datos).
+    *   [ ] Sistema de recuperación de cuenta basado en contactos de confianza (Social Recovery).
+
+---
+
 ## 📝 LISTADO DE CATEGORÍAS Y SUBCATEGORÍAS (TAXONOMÍA BASE)
 **Detalle para Tarea 2.1:** Estas deben insertarse en la DB al primer inicio.
 
@@ -395,6 +416,18 @@ Para marcar CUALQUIER tarea como "Done":
 3.  **Tests Verdes:** Unit tests cubriendo la lógica core.
 4.  **UI Responsive:** Probado en simulador móvil.
 5.  **Persistencia:** Los datos sobreviven al reinicio de la app.
+
+      'Novato',       // 0
+      'Aprendiz',     // 1
+      'Básico',       // 2
+      'Intermedio',   // 3
+      'Competente',   // 4
+      'Avanzado',     // 5
+      'Experto',      // 6
+      'Maestro',      // 7
+      'Gran Maestro', // 8
+      'Leyenda',      // 9
+      'Élite',        // 10
 
 ---
 **Fin del Documento de Ejecución.**

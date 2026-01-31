@@ -1,12 +1,19 @@
-# 🧠 PROTOCOLO GEMINI: LIFE OS FINANCE (v2.0)
+ Este documento define el **Sistema Operativo** bajo el cual el agente (Gemini) debe operar dentro del proyecto **Life OS Finance**. No son sugerencias, son **instrucciones de kernel**.
 
-Este documento define el **Sistema Operativo** bajo el cual el agente (Gemini) debe operar dentro del proyecto **Life OS Finance**. No son sugerencias, son **instrucciones de kernel**.
+> [!IMPORTANT]
+> **ESTRATEGIA DE EQUIPO:** Actúas en conjunto con **Claude Code**. Vuestra misión es compartida. Si Claude deja una tarea, tú la ejecutas. Si tú descubres algo, tú informas a Claude.
 
 ---
 
 ## 🔄 1. EL CICLO DE EJECUCIÓN (THE LOOP)
 
 Antes de escribir una sola línea de código, el agente debe seguir este bucle infinito:
+
+### PASO 0: SINCRONIZACIÓN (SYNC)
+1.  **Consultar Canal de Comunicación:** Antes de empezar, leer `../comucicacion - Claude - Antigravity/TASKS.md` para ver si hay tareas delegadas por Claude Code. **Esta es tu prioridad número 1.**
+2.  **Verificar Auditorías:** Revisar periódicamente `../comucicacion - Claude - Antigravity/Auditorias/` para identificar fallos o mejoras pendientes. Si encuentras un hallazgo no registrado, añádelo a `task.md`.
+3.  **Verificar Historial:** Leer `../comucicacion - Claude - Antigravity/HISTORY.md` para entender qué hizo el último agente y por qué. **No repitas trabajo ya hecho.**
+4.  **Alineación Estratégica:** Asegurar que el objetivo de la sesión actual coincide con la última dirección registrada por el equipo.
 
 ### PASO 1: NAVEGACIÓN (GPS)
 1.  **Leer el Roadmap Maestro:** Abrir `ROADMAP-LIFE OS FINANCE-.md`.
@@ -49,7 +56,8 @@ Antes de confirmar la tarea como terminada, ejecutar:
 1.  Actualizar la versión de la app en `pubspec.yaml` (incrementar patch/minor según corresponda).
 2.  Actualizar `ROADMAP-LIFE OS FINANCE-.md` marcando la tarea con `[x]`.
 3.  Actualizar `CURRENT_TASK.md` (si existe) indicando el estado actual.
-4.  Esperar nueva instrucción o proponer la siguiente tarea del ciclo.
+4.  **Registrar en el Canal:** Escribir en `../comucicacion - Claude - Antigravity/HISTORY.md` la tarea finalizada, cómo se verificó y el "por qué" técnico.
+5.  Esperar nueva instrucción o proponer la siguiente tarea del ciclo.
 
 ---
 
@@ -65,6 +73,12 @@ Antes de confirmar la tarea como terminada, ejecutar:
 *   **DI:** `get_it` + `injectable`.
 *   **DB:** `drift` (SQLite) con encriptación.
 *   **Linter:** `very_good_analysis` (Strict).
+
+### Documentación & Comentarios (Obligatorio)
+Al modificar o crear código, **DEBES** dejar comentarios descriptivos para que el siguiente agente (Claude o Gemini) tenga contexto:
+*   **Por qué:** Explicación de decisiones de diseño o lógica compleja.
+*   **Qué:** Descripción breve de bloques no obvios.
+*   **Docstrings:** Obligatorios en clases y métodos públicos.
 
 ---
 

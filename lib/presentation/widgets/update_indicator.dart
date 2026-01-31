@@ -220,7 +220,7 @@ class _UpdateIndicatorState extends State<UpdateIndicator>
     final Color color = hasUpdate ? _activeColor : _inactiveColor;
 
     return AnimatedBuilder(
-      animation: _pulseAnimation,
+      animation: _pulseController,
       builder: (context, child) {
         return Transform.scale(
           scale: hasUpdate ? _pulseAnimation.value : 1.0,
