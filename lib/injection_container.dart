@@ -43,6 +43,7 @@ import 'package:life_os_finance/data/repositories/notification_repository_impl.d
 import 'package:life_os_finance/domain/repositories/i_notification_repository.dart';
 import 'package:life_os_finance/presentation/bloc/notification/notification_bloc.dart';
 import 'package:life_os_finance/data/services/backup_service.dart';
+import 'package:life_os_finance/data/services/update_service.dart';
 import 'package:life_os_finance/core/security/i_security_service.dart';
 import 'package:life_os_finance/core/security/security_service_impl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -149,6 +150,8 @@ Future<void> init() async {
   sl.registerLazySingleton<ISecurityService>(
     () => SecurityServiceImpl(secureStorage: sl()),
   );
+  // Servicio de actualizaciones - verifica y descarga nuevas versiones
+  sl.registerLazySingleton(() => UpdateService());
 
   // Blocs
   sl.registerFactory(

@@ -19,6 +19,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthUnlockRequested>(_onAuthUnlockRequested);
     on<AuthLockRequested>(_onAuthLockRequested);
     on<AuthInteractionDetected>((event, emit) => _resetAutoLockTimer());
+    on<AuthTimeoutUpdated>(
+      (event, emit) => _resetAutoLockTimer(event.timeoutMinutes),
+    );
   }
 
   @override
@@ -27,9 +30,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     return super.close();
   }
 
-  Future<void> _resetAutoLockTimer() async {
+  Future<void> _resetAutoLockTimer([int? newTimeout]) async {
     _autoLockTimer?.cancel();
-    final timeoutMinutes = await repository.getInactivityTimeout();
+    final timeoutMinutes =
+        newTimeout ?? await repository.getInactivityTimeout();
     if (isClosed) return;
     if (timeoutMinutes > 0) {
       _autoLockTimer = Timer(Duration(minutes: timeoutMinutes), () {

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../bloc/settings/settings_bloc.dart';
 import '../../bloc/settings/settings_event.dart';
 import '../../bloc/settings/settings_state.dart';
+import '../../bloc/auth/auth_bloc.dart';
 import '../../../injection_container.dart';
 import '../auth/login_screen.dart';
 
@@ -12,7 +13,8 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => sl<SettingsBloc>(),
+      // Carga las configuraciones guardadas al crear el bloc
+      create: (context) => sl<SettingsBloc>()..add(SettingsLoadRequested()),
       child: const SettingsView(),
     );
   }
@@ -184,6 +186,11 @@ class SettingsView extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          // Sección de seguridad con configuración de auto-lock
+          _buildSectionHeader('SEGURIDAD'),
+          const SizedBox(height: 16),
+          _buildAutoLockSelector(context),
+          const SizedBox(height: 32),
           _buildSectionHeader('SISTEMA'),
           const SizedBox(height: 16),
           _buildSettingsTile(
@@ -199,7 +206,7 @@ class SettingsView extends StatelessWidget {
           const SizedBox(height: 16),
           const Center(
             child: Text(
-              'LIFE OS FINANCE - FOUNDER EDITION v1.0.0',
+              'LIFE OS FINANCE - FOUNDER EDITION v0.9.5 BETA',
               style: TextStyle(
                 color: Colors.white24,
                 fontSize: 10,
@@ -256,6 +263,119 @@ class SettingsView extends StatelessWidget {
         ),
         trailing: trailing,
       ),
+    );
+  }
+
+  /// Selector de tiempo de inactividad para auto-lock
+  /// Permite elegir: 1, 5, 10, 15, 30 minutos o "Nunca" (desactivado)
+  Widget _buildAutoLockSelector(BuildContext context) {
+    return BlocBuilder<SettingsBloc, SettingsState>(
+      builder: (context, state) {
+        return Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF161616),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.lock_clock, color: Colors.greenAccent),
+                    const SizedBox(width: 16),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Bloqueo automático',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Bloquear después de inactividad',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Dropdown para seleccionar el tiempo
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D0D0D),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.1),
+                    ),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<int>(
+                      value: state.inactivityTimeout,
+                      isExpanded: true,
+                      dropdownColor: const Color(0xFF1E1E1E),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down,
+                        color: Colors.greenAccent,
+                      ),
+                      style: const TextStyle(color: Colors.white),
+                      items: inactivityTimeoutOptions.entries.map((entry) {
+                        return DropdownMenuItem<int>(
+                          value: entry.key,
+                          child: Text(
+                            entry.value,
+                            style: TextStyle(
+                              color: entry.key == 0
+                                  ? Colors.orangeAccent
+                                  : Colors.white,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          // Guardar el nuevo timeout en Settings
+                          context.read<SettingsBloc>().add(
+                            InactivityTimeoutChanged(value),
+                          );
+                          // Notificar al AuthBloc para reiniciar el timer
+                          context.read<AuthBloc>().add(
+                            AuthTimeoutUpdated(value),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Info text
+                Text(
+                  state.inactivityTimeout == 0
+                      ? 'La app nunca se bloqueará automáticamente'
+                      : 'La app se bloqueará después de ${inactivityTimeoutOptions[state.inactivityTimeout]} sin actividad',
+                  style: TextStyle(
+                    color: state.inactivityTimeout == 0
+                        ? Colors.orangeAccent.withValues(alpha: 0.7)
+                        : Colors.white38,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

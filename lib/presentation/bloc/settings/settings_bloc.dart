@@ -15,9 +15,30 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     required this.backupService,
     required this.googleAuthDataSource,
   }) : super(const SettingsState()) {
+    on<SettingsLoadRequested>(_onSettingsLoadRequested);
+    on<InactivityTimeoutChanged>(_onInactivityTimeoutChanged);
     on<BackupStarted>(_onBackupStarted);
     on<ResetFlowStarted>(_onResetFlowStarted);
     on<FactoryResetRequested>(_onFactoryResetRequested);
+  }
+
+  /// Carga las configuraciones guardadas al iniciar la pantalla
+  Future<void> _onSettingsLoadRequested(
+    SettingsLoadRequested event,
+    Emitter<SettingsState> emit,
+  ) async {
+    final timeout = await userRepository.getInactivityTimeout();
+    emit(state.copyWith(inactivityTimeout: timeout));
+  }
+
+  /// Cambia el tiempo de inactividad para auto-lock
+  /// También notifica al AuthBloc para que actualice su timer
+  Future<void> _onInactivityTimeoutChanged(
+    InactivityTimeoutChanged event,
+    Emitter<SettingsState> emit,
+  ) async {
+    await userRepository.setInactivityTimeout(event.minutes);
+    emit(state.copyWith(inactivityTimeout: event.minutes));
   }
 
   Future<void> _onResetFlowStarted(

@@ -36,3 +36,11 @@ class AuthUnlockRequested extends AuthEvent {
 class AuthLockRequested extends AuthEvent {}
 
 class AuthInteractionDetected extends AuthEvent {}
+
+/// Evento para reiniciar el timer cuando se cambia el timeout en Settings
+class AuthTimeoutUpdated extends AuthEvent {
+  final int timeoutMinutes;
+  const AuthTimeoutUpdated(this.timeoutMinutes);
+  @override
+  List<Object> get props => [timeoutMinutes];
+}

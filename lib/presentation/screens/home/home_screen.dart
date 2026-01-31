@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:life_os_finance/presentation/screens/home/dashboard_view.dart';
 import 'package:life_os_finance/presentation/screens/settings/settings_screen.dart';
 import 'package:life_os_finance/presentation/screens/budget/budget_overview_view.dart';
+import 'package:life_os_finance/presentation/widgets/update_indicator.dart';
+import 'package:life_os_finance/data/services/update_service.dart';
+import '../../../injection_container.dart' as di;
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -76,6 +79,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     tooltip: 'Configuración',
                   ),
                   const SizedBox(height: 8),
+                  // Indicador de actualización no invasivo
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: UpdateIndicator(
+                      updateService: di.sl<UpdateService>(),
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 20),
                     child: Column(
