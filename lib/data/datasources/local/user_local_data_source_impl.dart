@@ -288,6 +288,7 @@ class UserLocalDataSourceImpl implements IUserLocalDataSource {
     DateTime? endDate,
     String? accountId,
     String? categoryId,
+    List<String>? categoryIds,
   }) async {
     var statement = db.select(db.transactions);
 
@@ -305,7 +306,10 @@ class UserLocalDataSourceImpl implements IUserLocalDataSource {
     if (accountId != null) {
       statement = statement..where((t) => t.accountId.equals(accountId));
     }
-    if (categoryId != null) {
+    // Filtrar por múltiples categorías (útil para presupuestos con subcategorías)
+    if (categoryIds != null && categoryIds.isNotEmpty) {
+      statement = statement..where((t) => t.categoryId.isIn(categoryIds));
+    } else if (categoryId != null) {
       statement = statement..where((t) => t.categoryId.equals(categoryId));
     }
 

@@ -120,6 +120,7 @@ Future<void> init() async {
       deleteBudget: sl(),
       getBudgetProgress: sl(),
       generateNotifications: sl(),
+      budgetRepository: sl(),
     ),
   );
   sl.registerFactory(() => NotificationBloc(repository: sl()));

@@ -40,12 +40,14 @@ abstract class IUserLocalDataSource {
   Future<void> saveTransaction(Transaction transaction);
 
   /// Obtiene transacciones filtradas.
+  /// Si se proporciona [categoryIds], filtra por múltiples categorías (útil para presupuestos con subcategorías).
   Future<List<Transaction>> getTransactions({
     String? userId,
     DateTime? startDate,
     DateTime? endDate,
     String? accountId,
     String? categoryId,
+    List<String>? categoryIds,
   });
 
   /// Elimina una transacción.

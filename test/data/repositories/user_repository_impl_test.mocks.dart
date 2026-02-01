@@ -202,6 +202,7 @@ class MockIUserLocalDataSource extends _i1.Mock
     DateTime? endDate,
     String? accountId,
     String? categoryId,
+    List<String>? categoryIds,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#getTransactions, [], {
@@ -210,6 +211,7 @@ class MockIUserLocalDataSource extends _i1.Mock
               #endDate: endDate,
               #accountId: accountId,
               #categoryId: categoryId,
+              #categoryIds: categoryIds,
             }),
             returnValue: _i5.Future<List<_i6.Transaction>>.value(
               <_i6.Transaction>[],

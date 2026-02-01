@@ -11,15 +11,16 @@ Antes de escribir una sola línea de código, el agente debe seguir este bucle i
 
 ### PASO 0: SINCRONIZACIÓN (SYNC)
 1.  **Consultar Canal de Comunicación:** Antes de empezar, leer `../comucicacion - Claude - Antigravity/TASKS.md` para ver si hay tareas delegadas por Claude Code. **Esta es tu prioridad número 1.**
-2.  **Verificar Auditorías:** Revisar periódicamente `../comucicacion - Claude - Antigravity/Auditorias/` para identificar fallos o mejoras pendientes. Si encuentras un hallazgo no registrado, añádelo a `task.md`.
-3.  **Verificar Historial:** Leer `../comucicacion - Claude - Antigravity/HISTORY.md` para entender qué hizo el último agente y por qué. **No repitas trabajo ya hecho.**
-4.  **Alineación Estratégica:** Asegurar que el objetivo de la sesión actual coincide con la última dirección registrada por el equipo.
+2.  **Sincronizar Visión:** Leer `../comucicacion - Claude - Antigravity/VISION.md` para asegurar que el trabajo actual contribuye al ecosistema global. Si hay ideas nuevas en la sesión, actualiza este archivo al final.
+3.  **Verificar Auditorías:** Revisar periódicamente `../comucicacion - Claude - Antigravity/Auditorias/` para identificar fallos o mejoras pendientes. Si encuentras un hallazgo no registrado, añádelo a `task.md`.
+4.  **Verificar Historial:** Leer `../comucicacion - Claude - Antigravity/HISTORY.md` para entender qué hizo el último agente y por qué. **No repitas trabajo ya hecho.**
+5.  **Alineación Estratégica:** Asegurar que el objetivo de la sesión actual coincide con la última dirección registrada por el equipo.
 
 ### PASO 1: NAVEGACIÓN (GPS)
-1.  **Leer el Roadmap Maestro:** Abrir `ROADMAP-LIFE OS FINANCE-.md`.
+1.  **Leer el Roadmap Maestro:** Abrir `../comucicacion - Claude - Antigravity/Estrategia/ROADMAP-LIFE OS FINANCE-.md`.
 2.  **Identificar el Objetivo:** Buscar la primera tarea marcada como pendiente `[ ]` dentro del Módulo/Fase actual.
     *   *Prioridad:* Completar todas las tareas del **MVP (v1.0.0)** antes de sugerir tareas de versiones futuras.
-3.  **Cargar Contexto:** Leer el archivo de especificación técnica correspondiente a esa tarea:
+3.  **Cargar Contexto:** Leer el archivo de especificación técnica correspondiente a esa tarea en `../comucicacion - Claude - Antigravity/Especificaciones/`:
     *   Infraestructura: `MODULE_0_DETAILED_SPECS.md`
     *   Finanzas: `MODULE_1_DETAILED_SPECS.md`
     *   Educación: `MODULE_2_DETAILED_SPECS.md`
@@ -54,7 +55,7 @@ Antes de confirmar la tarea como terminada, ejecutar:
 
 ### PASO 5: CIERRE
 1.  Actualizar la versión de la app en `pubspec.yaml` (incrementar patch/minor según corresponda).
-2.  Actualizar `ROADMAP-LIFE OS FINANCE-.md` marcando la tarea con `[x]`.
+2.  Actualizar `../comucicacion - Claude - Antigravity/Estrategia/ROADMAP-LIFE OS FINANCE-.md` marcando la tarea con `[x]`.
 3.  Actualizar `CURRENT_TASK.md` (si existe) indicando el estado actual.
 4.  **Registrar en el Canal:** Escribir en `../comucicacion - Claude - Antigravity/HISTORY.md` la tarea finalizada, cómo se verificó y el "por qué" técnico.
 5.  Esperar nueva instrucción o proponer la siguiente tarea del ciclo.

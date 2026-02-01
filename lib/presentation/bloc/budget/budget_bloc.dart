@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../domain/entities/financial_entities.dart';
+import '../../../domain/repositories/i_budget_repository.dart';
 import '../../../domain/usecases/set_budget_use_case.dart';
 import '../../../domain/usecases/get_budgets_use_case.dart';
 import '../../../domain/usecases/delete_budget_use_case.dart';
@@ -14,12 +15,14 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
   final DeleteBudgetUseCase deleteBudget;
   final GetBudgetProgressUseCase getBudgetProgress;
   final GenerateBudgetNotificationsUseCase? generateNotifications;
+  final IBudgetRepository budgetRepository;
 
   BudgetBloc({
     required this.setBudget,
     required this.getBudgets,
     required this.deleteBudget,
     required this.getBudgetProgress,
+    required this.budgetRepository,
     this.generateNotifications,
   }) : super(BudgetInitial()) {
     on<LoadBudgets>(_onLoadBudgets);
@@ -40,6 +43,10 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
       (budgets) async {
         final List<BudgetProgress> progressList = [];
         for (final budget in budgets) {
+          // Cerrar períodos vencidos y asegurar que existe el período actual
+          // Esto garantiza que el historial se mantenga actualizado
+          await budgetRepository.closeExpiredPeriodsAndEnsureCurrent(budget);
+
           final progressResult = await getBudgetProgress(budget);
           progressResult.fold((failure) {
             // Si falla el progreso, al menos mostramos el presupuesto con valores por defecto
@@ -56,6 +63,7 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
                 totalDays: totalDays,
                 daysRemaining: totalDays - 1,
                 healthStatus: BudgetHealthStatus.excellent,
+                hasReliableProjection: false,
               ),
             );
           }, (progress) => progressList.add(progress));

@@ -234,6 +234,89 @@ class BudgetRepositoryImpl implements IBudgetRepository {
     }
   }
 
+  @override
+  Future<Either<Failure, void>> closeExpiredPeriodsAndEnsureCurrent(Budget budget) async {
+    try {
+      final now = DateTime.now();
+
+      // Obtener todos los períodos NO cerrados de este presupuesto
+      final openPeriods = await (_db.select(_db.budgetPeriodHistories)
+            ..where((h) => h.budgetId.equals(budget.id))
+            ..where((h) => h.isClosed.equals(false)))
+          .get();
+
+      for (final period in openPeriods) {
+        // Verificar si el período ya venció (periodEnd < ahora)
+        // Usamos el inicio del día actual para comparar correctamente
+        final todayStart = DateTime(now.year, now.month, now.day);
+        if (period.periodEnd.isBefore(todayStart)) {
+          // Calcular el gasto real del período antes de cerrarlo
+          final expenseResult = await getActualExpenseForCategory(
+            budget.userId,
+            budget.categoryId,
+            period.periodStart,
+            period.periodEnd,
+          );
+          final actualSpent = expenseResult.fold((_) => 0.0, (e) => e);
+
+          // Actualizar el gasto real y cerrar el período
+          await (_db.update(_db.budgetPeriodHistories)
+                ..where((h) => h.id.equals(period.id)))
+              .write(BudgetPeriodHistoriesCompanion(
+                actualSpent: Value(actualSpent),
+                isClosed: const Value(true),
+              ));
+        }
+      }
+
+      // Asegurar que existe el período actual
+      await _ensureCurrentPeriodExists(budget);
+
+      return const Right(null);
+    } catch (e) {
+      return Left(DatabaseFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<Transaction>>> getBudgetTransactions(
+    Budget budget,
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
+    try {
+      // Obtener la categoría principal y todas sus subcategorías
+      final subCats = await (_db.select(_db.categories)
+            ..where((c) => c.parentId.equals(budget.categoryId)))
+          .get();
+      final allCategoryIds = [budget.categoryId, ...subCats.map((sc) => sc.id)];
+
+      // Obtener transacciones de tipo gasto para estas categorías en el período
+      final results = await (_db.select(_db.transactions)
+            ..where((t) => t.userId.equals(budget.userId))
+            ..where((t) => t.categoryId.isIn(allCategoryIds))
+            ..where((t) => t.type.equals(TransactionType.expense.name))
+            ..where((t) => t.date.isBiggerOrEqualValue(startDate))
+            ..where((t) => t.date.isSmallerOrEqualValue(endDate))
+            ..orderBy([(t) => OrderingTerm.desc(t.date)]))
+          .get();
+
+      return Right(results.map((t) => Transaction(
+        id: t.id,
+        userId: t.userId,
+        accountId: t.accountId,
+        amount: t.amount,
+        type: TransactionType.expense,
+        categoryId: t.categoryId,
+        date: t.date,
+        note: t.note,
+        toAccountId: t.toAccountId,
+      )).toList());
+    } catch (e) {
+      return Left(CacheFailure());
+    }
+  }
+
   Future<void> _ensureCurrentPeriodExists(Budget budget) async {
     final now = DateTime.now();
     DateTime periodStart;

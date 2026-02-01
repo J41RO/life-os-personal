@@ -8,6 +8,7 @@ import '../../domain/repositories/i_budget_repository.dart';
 import '../../injection_container.dart';
 import '../bloc/category/category_bloc.dart';
 import '../core/utils/category_icon_mapper.dart';
+import '../screens/budget/budget_transactions_sheet.dart';
 import 'budget_trend_chart.dart';
 
 class ExpandableBudgetCard extends StatefulWidget {
@@ -329,25 +330,52 @@ class _ExpandableBudgetCardState extends State<ExpandableBudgetCard>
             child: _buildHistorySection(progress.budget),
           ),
 
-          // Botón de editar
+          // Botones de acción
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: widget.onEdit,
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Editar Presupuesto'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: color,
-                  side: BorderSide(color: color.withValues(alpha: 0.3)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: [
+                // Botón Ver Transacciones
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showBudgetTransactions(context, progress),
+                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                    label: const Text('Ver Gastos'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white.withValues(alpha: 0.7),
+                      side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                // Botón Editar
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onEdit,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Editar'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: color,
+                      side: BorderSide(color: color.withValues(alpha: 0.3)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  void _showBudgetTransactions(BuildContext context, BudgetProgress progress) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BudgetTransactionsSheet(progress: progress),
     );
   }
 
@@ -423,6 +451,57 @@ class _ExpandableBudgetCardState extends State<ExpandableBudgetCard>
     String message;
     IconData icon;
     Color iconColor;
+
+    // Si no hay suficientes datos para proyectar, mostrar mensaje informativo
+    if (!progress.hasReliableProjection) {
+      final minDays = progress.budget.period == BudgetPeriod.weekly
+          ? BudgetProgress.minDaysForWeeklyProjection
+          : BudgetProgress.minDaysForMonthlyProjection;
+      final daysNeeded = minDays - progress.daysElapsed;
+
+      icon = Icons.hourglass_empty;
+      iconColor = Colors.blueAccent;
+      message = 'Recopilando datos. En $daysNeeded días tendrás proyecciones más precisas.';
+
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: iconColor.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: iconColor.withValues(alpha: 0.2)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: iconColor, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'PROYECCIÓN',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                      color: iconColor,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    message,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     switch (progress.healthStatus) {
       case BudgetHealthStatus.excellent:

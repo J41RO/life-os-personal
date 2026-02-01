@@ -15,6 +15,11 @@ class BudgetProgress {
   final int totalDays;                // Días totales del período
   final int daysRemaining;            // Días restantes
   final BudgetHealthStatus healthStatus; // Estado de salud del presupuesto
+  final bool hasReliableProjection;   // Si hay suficientes datos para proyectar
+
+  /// Días mínimos requeridos para considerar la proyección confiable
+  static const int minDaysForMonthlyProjection = 7;
+  static const int minDaysForWeeklyProjection = 3;
 
   BudgetProgress({
     required this.budget,
@@ -26,6 +31,7 @@ class BudgetProgress {
     required this.totalDays,
     required this.daysRemaining,
     required this.healthStatus,
+    required this.hasReliableProjection,
   });
 
   /// Calcula cuánto debes reducir por día para cumplir el presupuesto
@@ -93,15 +99,33 @@ class GetBudgetProgressUseCase {
       final daysElapsed = now.difference(startDate).inDays + 1;
       final daysRemaining = totalDays - daysElapsed;
 
-      // Proyección: si hoy es día X y gasté Y, al final del período gastaré:
+      // Determinar si tenemos suficientes datos para una proyección confiable
+      // Para presupuestos mensuales: mínimo 7 días
+      // Para presupuestos semanales: mínimo 3 días
+      final minDaysRequired = budget.period == BudgetPeriod.weekly
+          ? BudgetProgress.minDaysForWeeklyProjection
+          : BudgetProgress.minDaysForMonthlyProjection;
+      final hasReliableProjection = daysElapsed >= minDaysRequired;
+
+      // Proyección: solo calcular si tenemos suficientes datos
+      // Si no hay suficientes datos, usamos una proyección basada en el % ideal
       double projectedExpense = 0;
       if (daysElapsed > 0) {
-        final dailyRate = actualExpense / daysElapsed;
-        projectedExpense = dailyRate * totalDays;
+        if (hasReliableProjection) {
+          // Proyección basada en el ritmo de gasto real
+          final dailyRate = actualExpense / daysElapsed;
+          projectedExpense = dailyRate * totalDays;
+        } else {
+          // Sin suficientes datos: proyectar de forma conservadora
+          // Asumimos que el gasto actual es representativo solo de los días transcurridos
+          // y el resto del mes seguirá el ritmo ideal
+          final idealDailyBudget = budget.amountLimit / totalDays;
+          projectedExpense = actualExpense + (idealDailyBudget * daysRemaining);
+        }
       }
 
-      // Cuánto me pasaré del límite
-      final projectedOverspend = projectedExpense > budget.amountLimit
+      // Cuánto me pasaré del límite (solo si la proyección es confiable)
+      final projectedOverspend = hasReliableProjection && projectedExpense > budget.amountLimit
           ? projectedExpense - budget.amountLimit
           : 0.0;
 
@@ -110,6 +134,7 @@ class GetBudgetProgressUseCase {
         percentage: percentage,
         projectedExpense: projectedExpense,
         limit: budget.amountLimit,
+        hasReliableProjection: hasReliableProjection,
       );
 
       return Right(
@@ -123,6 +148,7 @@ class GetBudgetProgressUseCase {
           totalDays: totalDays,
           daysRemaining: daysRemaining.clamp(0, totalDays),
           healthStatus: healthStatus,
+          hasReliableProjection: hasReliableProjection,
         ),
       );
     });
@@ -132,16 +158,23 @@ class GetBudgetProgressUseCase {
     required double percentage,
     required double projectedExpense,
     required double limit,
+    required bool hasReliableProjection,
   }) {
     // Si ya te pasaste del 100%
     if (percentage >= 1.0) {
       return BudgetHealthStatus.critical;
     }
 
-    // Si la proyección indica que te pasarás
+    // Si la proyección es confiable y indica que te pasarás
     final projectedPercentage = limit > 0 ? projectedExpense / limit : 0.0;
 
-    if (percentage >= 0.8 || projectedPercentage >= 1.0) {
+    // Solo considerar la proyección para el warning si es confiable
+    if (percentage >= 0.8) {
+      return BudgetHealthStatus.warning;
+    }
+
+    // Advertir por proyección solo si tenemos datos suficientes
+    if (hasReliableProjection && projectedPercentage >= 1.0) {
       return BudgetHealthStatus.warning;
     }
 
