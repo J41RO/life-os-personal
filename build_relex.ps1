@@ -58,14 +58,30 @@ if (-not (Test-Path $InstallerScript)) {
     exit 1
 }
 
-& $ISCC "/DMyAppVersion=$Version" $InstallerScript
+# Run ISCC with custom output name
+$OutputFileName = "LifeOS_v$($Version)_Setup"
+& $ISCC "/DMyAppVersion=$Version" "/O." "/F$OutputFileName" $InstallerScript
 
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Installer Compilation Failed!"
     exit $LASTEXITCODE
 }
 
-Write-Host "Installer created successfully."
+# Ensure the 'releases' directory exists in the root
+$ReleasesDir = "..\releases"
+if (-not (Test-Path $ReleasesDir)) {
+    New-Item -ItemType Directory -Path $ReleasesDir
+}
+
+# Move the created installer to the 'releases' directory if it's currently in windows/installer or root
+# Note: ISCC /O. places it in the current directory of the script if not careful.
+# Let's verify where it landed and move it to the official releases folder.
+$CreatedInstaller = "$OutputFileName.exe"
+if (Test-Path $CreatedInstaller) {
+    Move-Item -Path $CreatedInstaller -Destination "releases\$OutputFileName.exe" -Force
+}
+
+Write-Host "Installer created and saved to releases/$OutputFileName.exe"
 
 # 4. Git Automation
 Write-Host "Git Automation..."

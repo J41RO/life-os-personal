@@ -13,10 +13,11 @@ $ErrorActionPreference = "Stop"
 Write-Host "🚀 Iniciando publicación en GitHub para v$Version..."
 
 # 1. Definir rutas
-$InstallerPath = "build\windows\runner\Release\LifeOS_Personal_Setup.exe" # Ajustar a la ruta real de salida de Inno Setup
+$OutputFileName = "LifeOS_v$($Version)_Setup"
+$InstallerPath = "releases\$OutputFileName.exe"
 if (-not (Test-Path $InstallerPath)) {
-    # Intento buscarlo en la carpeta raíz si Inno Setup lo dejó ahí
-    $InstallerPath = "LifeOS_Personal_Setup.exe"
+    # Intento buscarlo en la carpeta raíz como fallback
+    $InstallerPath = "$OutputFileName.exe"
 }
 
 if (-not (Test-Path $InstallerPath)) {
