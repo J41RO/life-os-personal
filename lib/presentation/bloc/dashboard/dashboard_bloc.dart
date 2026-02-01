@@ -3,6 +3,8 @@ import '../../../../domain/usecases/get_financial_summary.dart';
 import '../../../../domain/usecases/get_user_profile.dart';
 import '../../../../domain/usecases/update_user_profile.dart';
 import '../../../../domain/entities/user_profile.dart';
+import '../../../../domain/entities/emergency_fund_status.dart';
+import '../../../../domain/usecases/get_emergency_fund_status_use_case.dart';
 import '../../../../domain/entities/financial_entities.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/usecases/usecase.dart';
@@ -14,11 +16,13 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   final GetFinancialSummary getFinancialSummary;
   final GetUserProfile getUserProfile;
   final UpdateUserProfile updateUserProfile;
+  final GetEmergencyFundStatusUseCase getEmergencyFundStatus;
 
   DashboardBloc({
     required this.getFinancialSummary,
     required this.getUserProfile,
     required this.updateUserProfile,
+    required this.getEmergencyFundStatus,
   }) : super(DashboardInitial()) {
     on<LoadDashboardData>(_onLoadDashboardData);
     on<TogglePrivacyMode>(_onTogglePrivacyMode);
@@ -33,10 +37,12 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     final results = await Future.wait([
       getFinancialSummary(NoParams()),
       getUserProfile(NoParams()),
+      getEmergencyFundStatus(),
     ]);
 
     final summaryResult = results[0] as Either<Failure, FinancialSummary>;
     final userResult = results[1] as Either<Failure, UserProfile>;
+    final emergencyResult = results[2] as Either<Failure, EmergencyFundStatus>;
 
     summaryResult.fold(
       (failure) =>
@@ -45,13 +51,19 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
         userResult.fold(
           (failure) =>
               emit(const DashboardError('Error al cargar perfil de usuario')),
-          (user) => emit(
-            DashboardLoaded(
-              summary: summary,
-              user: user,
-              recentTransactions: summary.recentTransactions,
-            ),
-          ),
+          (user) {
+            // El fondo de emergencia es opcional visualmente, no bloquea el dashboard
+            final emergencyStatus = emergencyResult.fold((_) => null, (s) => s);
+
+            emit(
+              DashboardLoaded(
+                summary: summary,
+                user: user,
+                recentTransactions: summary.recentTransactions,
+                emergencyFundStatus: emergencyStatus,
+              ),
+            );
+          },
         );
       },
     );

@@ -152,6 +152,85 @@ class UserLocalDataSourceImpl implements IUserLocalDataSource {
   }
 
   @override
+  Future<List<Asset>> getAssets(String userId) async {
+    // Query all assets associated with the given userId
+    final query = db.select(db.assets)..where((t) => t.userId.equals(userId));
+    final results = await query.get();
+    // Map the database results to domain Asset entities
+    return results.map((d) {
+      return Asset(
+        id: d.id,
+        name: d.name,
+        type: AssetType.values.firstWhere(
+          (e) => e.name == d.type,
+          orElse: () => AssetType.other, // Default if type not found
+        ),
+        estimatedValue: d.estimatedValue,
+        currency: d.currency,
+      );
+    }).toList();
+  }
+
+  @override
+  Future<void> deleteAsset(String id) async {
+    // Delete an asset by its ID
+    await (db.delete(db.assets)..where((t) => t.id.equals(id))).go();
+  }
+
+  @override
+  Future<void> saveLiability(Liability liability, String userId) async {
+    await db
+        .into(db.liabilities)
+        .insertOnConflictUpdate(
+          LiabilitiesCompanion(
+            id: Value(liability.id),
+            userId: Value(userId),
+            name: Value(liability.name),
+            type: Value(liability.type.name),
+            currency: Value(liability.currency),
+            totalAmount: Value(liability.totalAmount),
+            remainingAmount: Value(liability.remainingAmount),
+            interestRate: Value(liability.interestRate),
+            dueDate: Value(liability.dueDate),
+          ),
+        );
+  }
+
+  @override
+  Future<List<Liability>> getLiabilities(String userId) async {
+    final query = db.select(db.liabilities)
+      ..where((t) => t.userId.equals(userId));
+    final results = await query.get();
+    return results.map((d) {
+      return Liability(
+        id: d.id,
+        name: d.name,
+        type: LiabilityType.values.firstWhere(
+          (e) => e.name == d.type,
+          orElse: () => LiabilityType.other,
+        ),
+        currency: d.currency,
+        totalAmount: d.totalAmount,
+        remainingAmount: d.remainingAmount,
+        interestRate: d.interestRate,
+        dueDate: d.dueDate,
+      );
+    }).toList();
+  }
+
+  @override
+  Future<void> deleteLiability(String id) async {
+    await (db.delete(db.liabilities)..where((t) => t.id.equals(id))).go();
+  }
+
+  @override
+  Future<void> updateLiabilityBalance(String id, double newBalance) async {
+    await (db.update(db.liabilities)..where((t) => t.id.equals(id))).write(
+      LiabilitiesCompanion(remainingAmount: Value(newBalance)),
+    );
+  }
+
+  @override
   Future<void> saveAccount(Account account, String userId) async {
     await db
         .into(db.accounts)

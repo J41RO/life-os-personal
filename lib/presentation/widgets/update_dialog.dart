@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import '../../domain/entities/update_release.dart';
 import '../../data/services/update_service.dart';
 
 /// Dialog que muestra información de una actualización disponible
 /// Permite al usuario actualizar ahora o posponerlo
 class UpdateDialog extends StatefulWidget {
-  final UpdateInfo updateInfo;
+  final UpdateRelease updateRelease;
+  final String currentVersion;
   final UpdateService updateService;
 
   const UpdateDialog({
     super.key,
-    required this.updateInfo,
+    required this.updateRelease,
+    required this.currentVersion,
     required this.updateService,
   });
 
@@ -17,15 +20,17 @@ class UpdateDialog extends StatefulWidget {
   /// Retorna true si el usuario inició la actualización, false si canceló
   static Future<bool> show(
     BuildContext context, {
-    required UpdateInfo updateInfo,
+    required UpdateRelease updateRelease,
+    required String currentVersion,
     required UpdateService updateService,
   }) async {
     final result = await showDialog<bool>(
       context: context,
       // Si es obligatoria, no se puede cerrar tocando fuera
-      barrierDismissible: !updateInfo.isMandatory,
+      barrierDismissible: !updateRelease.force,
       builder: (context) => UpdateDialog(
-        updateInfo: updateInfo,
+        updateRelease: updateRelease,
+        currentVersion: currentVersion,
         updateService: updateService,
       ),
     );
@@ -50,7 +55,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
     try {
       // Escuchar el progreso de descarga
       await for (final progress in widget.updateService.downloadAndInstall(
-        widget.updateInfo.downloadUrl,
+        widget.updateRelease.downloadUrl,
       )) {
         if (mounted) {
           setState(() {
@@ -72,9 +77,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: const Color(0xFF1E1E1E),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Row(
         children: [
           Container(
@@ -108,19 +111,20 @@ class _UpdateDialogState extends State<UpdateDialog> {
             // Versiones
             _buildVersionRow(
               'Tu versión:',
-              widget.updateInfo.currentVersion,
+              widget.currentVersion,
               Colors.white54,
             ),
             const SizedBox(height: 4),
             _buildVersionRow(
               'Nueva versión:',
-              widget.updateInfo.newVersion,
+              widget.updateRelease.version,
               Colors.greenAccent,
             ),
             const SizedBox(height: 16),
 
             // Changelog
-            if (widget.updateInfo.changelog.isNotEmpty) ...[
+            if (widget.updateRelease.changelog != null &&
+                widget.updateRelease.changelog!.isNotEmpty) ...[
               const Text(
                 'Novedades:',
                 style: TextStyle(
@@ -137,7 +141,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  widget.updateInfo.changelog,
+                  widget.updateRelease.changelog!,
                   style: const TextStyle(
                     color: Colors.white60,
                     fontSize: 12,
@@ -169,10 +173,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   Expanded(
                     child: Text(
                       'Tus datos NO serán afectados',
-                      style: TextStyle(
-                        color: Colors.blueAccent,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Colors.blueAccent, fontSize: 12),
                     ),
                   ),
                 ],
@@ -187,10 +188,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 children: [
                   Text(
                     'Descargando... ${(_downloadProgress * 100).toStringAsFixed(0)}%',
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                   const SizedBox(height: 8),
                   LinearProgressIndicator(
@@ -209,10 +207,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
               const SizedBox(height: 16),
               Text(
                 _errorMessage!,
-                style: const TextStyle(
-                  color: Colors.redAccent,
-                  fontSize: 12,
-                ),
+                style: const TextStyle(color: Colors.redAccent, fontSize: 12),
               ),
             ],
           ],
@@ -220,7 +215,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       ),
       actions: [
         // Botón de cancelar (solo si no es obligatoria y no está descargando)
-        if (!widget.updateInfo.isMandatory && !_isDownloading)
+        if (!widget.updateRelease.force && !_isDownloading)
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: const Text(
@@ -258,10 +253,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: Colors.white54,
-            fontSize: 13,
-          ),
+          style: const TextStyle(color: Colors.white54, fontSize: 13),
         ),
         Text(
           'v$version',

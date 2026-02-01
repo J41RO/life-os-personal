@@ -5,24 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Información sobre una actualización disponible
-class UpdateInfo {
-  final String currentVersion;
-  final String newVersion;
-  final int buildNumber;
-  final String downloadUrl;
-  final String changelog;
-  final bool isMandatory;
-
-  const UpdateInfo({
-    required this.currentVersion,
-    required this.newVersion,
-    required this.buildNumber,
-    required this.downloadUrl,
-    required this.changelog,
-    required this.isMandatory,
-  });
-}
+import '../../domain/entities/update_release.dart';
 
 /// Servicio para verificar y descargar actualizaciones de la app
 /// Conecta con mestocker-core-api para verificar versiones disponibles
@@ -36,20 +19,24 @@ class UpdateService {
   final http.Client _httpClient;
 
   UpdateService({http.Client? httpClient})
-      : _httpClient = httpClient ?? http.Client();
+    : _httpClient = httpClient ?? http.Client();
 
   /// Verifica si hay una nueva versión disponible
   /// Llama al endpoint /updates/check del backend que ya existe
-  Future<UpdateInfo?> checkForUpdates() async {
+  Future<UpdateRelease?> checkForUpdates() async {
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
 
       // Llama al endpoint existente en mestocker-core-api
       // Este endpoint compara versiones usando semver y retorna info de actualización
-      final response = await _httpClient.get(
-        Uri.parse('$_baseUrl/updates/check?current_version=$currentVersion&platform=$_platform'),
-      ).timeout(const Duration(seconds: 10));
+      final response = await _httpClient
+          .get(
+            Uri.parse(
+              '$_baseUrl/updates/check?current_version=$currentVersion&platform=$_platform',
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode != 200) {
         // Error del servidor o endpoint no disponible, ignorar silenciosamente
@@ -63,13 +50,23 @@ class UpdateService {
         return null;
       }
 
-      return UpdateInfo(
-        currentVersion: currentVersion,
-        newVersion: data['latest_version'] as String,
-        buildNumber: data['build_number'] as int? ?? 0,
-        downloadUrl: data['download_url'] as String,
+      // HOTFIX: El backend puede retornar la URL del ZIP antiguo.
+      // Forzamos el uso de 'setup.exe' que es el estándar del nuevo instalador.
+      String rawUrl = data['download_url'] as String;
+      if (rawUrl.endsWith('.zip')) {
+        // Reemplaza la última parte de la URL con 'setup.exe'
+        // Ej: .../v0.9.7/Archivo.zip -> .../v0.9.7/setup.exe
+        final lastSlash = rawUrl.lastIndexOf('/');
+        if (lastSlash != -1) {
+          rawUrl = '${rawUrl.substring(0, lastSlash)}/setup.exe';
+        }
+      }
+
+      return UpdateRelease(
+        version: data['latest_version'] as String,
+        downloadUrl: rawUrl,
         changelog: data['changelog'] as String? ?? '',
-        isMandatory: data['is_mandatory'] as bool? ?? false,
+        force: data['is_mandatory'] as bool? ?? false,
       );
     } catch (e) {
       // Si hay error de conexión o parsing, simplemente retornar null
@@ -86,7 +83,7 @@ class UpdateService {
     try {
       // Obtener directorio temporal para guardar el nuevo ejecutable
       final tempDir = await getTemporaryDirectory();
-      final newExePath = '${tempDir.path}\\Life_OS_Finance_update.exe';
+      final newExePath = '${tempDir.path}\\setup.exe';
       final file = File(newExePath);
 
       // Iniciar descarga con seguimiento de progreso
@@ -116,13 +113,33 @@ class UpdateService {
         throw Exception('El archivo descargado no existe');
       }
 
-      // Ejecutar el nuevo instalador con flag de upgrade
-      // El nuevo exe detectará que es una actualización y reemplazará el actual
-      await Process.start(
-        newExePath,
-        ['/UPGRADE', Platform.resolvedExecutable],
-        mode: ProcessStartMode.detached,
-      );
+      // Validación SIMPLE para evitar error "ProcessException... incompatible"
+      // Verificar que sea un ejecutable válido (cabecera 'MZ')
+      final bytes = await file.openRead(0, 2).first;
+      if (bytes.length < 2 || bytes[0] != 0x4D || bytes[1] != 0x5A) {
+        String preview;
+        try {
+          // Intentar leer como texto
+          final content = await file.readAsString();
+          preview = content.length > 100 ? content.substring(0, 100) : content;
+        } catch (_) {
+          // Si falla (ej: es binario pero no exe), mostrar mensaje genérico
+          preview = "<Binary Data>";
+        }
+        throw Exception(
+          'El archivo descargado NO es un ejecutable válido (Header MZ incorrecto). Contenido preview: $preview',
+        );
+      }
+
+      // Ejecutar el nuevo instalador (Inno Setup)
+      // /VERYSILENT: No preguntar nada
+      // /SUPPRESSMSGBOXES: No mostrar diálogos
+      // /NORESTART: No reiniciar Windows automáticamente (opcional, pero buena práctica)
+      await Process.start(newExePath, [
+        '/VERYSILENT',
+        '/SUPPRESSMSGBOXES',
+        '/NORESTART',
+      ], mode: ProcessStartMode.detached);
 
       // Cerrar la app actual para que el nuevo exe pueda reemplazarla
       exit(0);

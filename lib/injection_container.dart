@@ -12,15 +12,25 @@ import 'package:life_os_finance/data/datasources/remote/i_mestocker_data_source.
 import 'package:life_os_finance/data/datasources/remote/me_stocker_data_source_impl.dart';
 import 'package:life_os_finance/domain/repositories/i_user_repository.dart';
 import 'package:life_os_finance/data/repositories/user_repository_impl.dart';
+import 'package:life_os_finance/data/repositories/debt_repository_impl.dart';
+import 'package:life_os_finance/domain/repositories/i_debt_repository.dart';
 import 'package:life_os_finance/presentation/bloc/auth/auth_bloc.dart';
 import 'package:life_os_finance/data/repositories/category_repository_impl.dart';
 import 'package:life_os_finance/domain/repositories/i_category_repository.dart';
 import 'package:life_os_finance/presentation/bloc/category/category_bloc.dart';
 import 'package:life_os_finance/presentation/bloc/dashboard/dashboard_bloc.dart';
+import 'package:life_os_finance/presentation/bloc/debt/debt_cubit.dart';
+import 'package:life_os_finance/presentation/bloc/asset/asset_cubit.dart';
 import 'package:life_os_finance/domain/usecases/get_financial_summary.dart';
 import 'package:life_os_finance/domain/usecases/get_user_profile.dart';
 import 'package:life_os_finance/domain/usecases/update_user_profile.dart';
+import 'package:life_os_finance/domain/usecases/get_emergency_fund_status_use_case.dart';
 import 'package:life_os_finance/domain/usecases/create_asset.dart';
+import 'package:life_os_finance/domain/usecases/get_assets_use_case.dart';
+import 'package:life_os_finance/domain/usecases/delete_asset_use_case.dart';
+import 'package:life_os_finance/domain/usecases/create_debt_use_case.dart';
+import 'package:life_os_finance/domain/usecases/get_debts_use_case.dart';
+import 'package:life_os_finance/domain/usecases/delete_debt_use_case.dart';
 import 'package:life_os_finance/domain/usecases/create_account_use_case.dart';
 import 'package:life_os_finance/domain/usecases/create_transaction_use_case.dart';
 import 'package:life_os_finance/domain/usecases/update_account_balance_use_case.dart';
@@ -39,6 +49,7 @@ import 'package:life_os_finance/domain/usecases/get_budget_progress_use_case.dar
 import 'package:life_os_finance/domain/usecases/generate_budget_notifications_use_case.dart';
 import 'package:life_os_finance/domain/usecases/get_budget_suggestion_use_case.dart';
 import 'package:life_os_finance/domain/usecases/get_budget_trend_data_use_case.dart';
+import 'package:life_os_finance/domain/usecases/calculate_retroactive_history_use_case.dart';
 import 'package:life_os_finance/data/repositories/notification_repository_impl.dart';
 import 'package:life_os_finance/domain/repositories/i_notification_repository.dart';
 import 'package:life_os_finance/presentation/bloc/notification/notification_bloc.dart';
@@ -72,6 +83,9 @@ Future<void> init() async {
   sl.registerLazySingleton<ITransactionRepository>(
     () => TransactionRepositoryImpl(sl()),
   );
+  sl.registerLazySingleton<IDebtRepository>(
+    () => DebtRepositoryImpl(localDataSource: sl()),
+  );
   sl.registerLazySingleton<IBudgetRepository>(() => BudgetRepositoryImpl(sl()));
   sl.registerLazySingleton<INotificationRepository>(
     () => NotificationRepositoryImpl(sl()),
@@ -99,6 +113,7 @@ Future<void> init() async {
       getFinancialSummary: sl(),
       getUserProfile: sl(),
       updateUserProfile: sl(),
+      getEmergencyFundStatus: sl(),
     ),
   );
   sl.registerFactory(() => CategoryBloc(repository: sl()));
@@ -120,16 +135,32 @@ Future<void> init() async {
       deleteBudget: sl(),
       getBudgetProgress: sl(),
       generateNotifications: sl(),
+      calculateRetroactiveHistory: sl(),
       budgetRepository: sl(),
     ),
   );
   sl.registerFactory(() => NotificationBloc(repository: sl()));
+  sl.registerFactory(
+    () => DebtCubit(getDebts: sl(), createDebt: sl(), deleteDebt: sl()),
+  );
+  sl.registerFactory(
+    () => AssetCubit(getAssets: sl(), createAsset: sl(), deleteAsset: sl()),
+  );
 
   // Use Cases
   sl.registerLazySingleton(() => GetFinancialSummary(sl()));
   sl.registerLazySingleton(() => GetUserProfile(sl()));
   sl.registerLazySingleton(() => UpdateUserProfile(sl()));
   sl.registerLazySingleton(() => CreateAsset(sl()));
+  sl.registerLazySingleton(() => GetAssetsUseCase(sl()));
+  sl.registerLazySingleton(() => DeleteAssetUseCase(sl()));
+  sl.registerLazySingleton(
+    () => CreateDebtUseCase(repository: sl(), userRepository: sl()),
+  );
+  sl.registerLazySingleton(
+    () => GetDebtsUseCase(repository: sl(), userRepository: sl()),
+  );
+  sl.registerLazySingleton(() => DeleteDebtUseCase(repository: sl()));
   sl.registerLazySingleton(() => CreateAccountUseCase(sl()));
   sl.registerLazySingleton(() => CreateTransactionUseCase(sl()));
   sl.registerLazySingleton(() => UpdateAccountBalanceUseCase(sl()));
@@ -145,6 +176,13 @@ Future<void> init() async {
   );
   sl.registerLazySingleton(() => GetBudgetSuggestionUseCase(sl(), sl()));
   sl.registerLazySingleton(() => GetBudgetTrendDataUseCase(sl(), sl()));
+  sl.registerLazySingleton(() => CalculateRetroactiveHistoryUseCase(sl()));
+  sl.registerLazySingleton(
+    () => GetEmergencyFundStatusUseCase(
+      userRepository: sl(),
+      transactionRepository: sl(),
+    ),
+  );
 
   // Services
   sl.registerLazySingleton<IBackupService>(() => BackupServiceImpl());

@@ -9,7 +9,6 @@ import '../categories/category_management_view.dart';
 import '../transactions/add_transaction_view.dart';
 import '../transactions/transaction_detail_sheet.dart';
 import '../../core/utils/category_icon_mapper.dart';
-import '../assets/add_asset_view.dart';
 import '../accounts/add_account_view.dart';
 import '../../bloc/category/category_bloc.dart';
 import 'package:intl/intl.dart';
@@ -19,7 +18,9 @@ import '../../bloc/notification/notification_bloc.dart';
 import '../../bloc/notification/notification_event.dart';
 import '../../bloc/notification/notification_state.dart';
 import '../../widgets/notification_banner.dart';
+import '../../widgets/budget/emergency_fund_card.dart';
 import '../notifications/notification_history_view.dart';
+import 'net_worth_hub_screen.dart';
 
 class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
@@ -114,8 +115,13 @@ class _DashboardViewState extends State<DashboardView> {
                     ),
                     const SizedBox(height: 24),
                     // Banner de notificaciones
+                    // Banner de notificaciones
                     NotificationBanner(userId: state.user.id),
                     _buildBalanceRibbon(context, state),
+                    if (state.emergencyFundStatus != null) ...[
+                      const SizedBox(height: 24),
+                      EmergencyFundCard(status: state.emergencyFundStatus!),
+                    ],
                     const SizedBox(height: 48),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -135,6 +141,8 @@ class _DashboardViewState extends State<DashboardView> {
                     ),
                     const SizedBox(height: 16),
                     _buildAccountsList(context, state),
+                    const SizedBox(height: 48),
+                    _buildPatrimonioSummary(context, state),
                     const SizedBox(height: 48),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -443,11 +451,19 @@ class _DashboardViewState extends State<DashboardView> {
                         children: [
                           Expanded(
                             flex: 3,
-                            child: _buildBalanceItem(
-                              context,
-                              'SALDO DISPONIBLE',
-                              formatAmount(summary.availableBalance),
-                              Icons.account_balance_wallet_outlined,
+                            child: InkWell(
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const NetWorthHubScreen(),
+                                ),
+                              ),
+                              child: _buildBalanceItem(
+                                context,
+                                'SALDO DISPONIBLE',
+                                formatAmount(summary.availableBalance),
+                                Icons.account_balance_wallet_outlined,
+                              ),
                             ),
                           ),
                           Container(
@@ -458,11 +474,19 @@ class _DashboardViewState extends State<DashboardView> {
                           ),
                           Expanded(
                             flex: 4,
-                            child: _buildBalanceItem(
-                              context,
-                              'PATRIMONIO TOTAL',
-                              formatAmount(summary.netWorth),
-                              Icons.auto_graph_rounded,
+                            child: InkWell(
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const NetWorthHubScreen(),
+                                ),
+                              ),
+                              child: _buildBalanceItem(
+                                context,
+                                'PATRIMONIO TOTAL',
+                                formatAmount(summary.netWorth),
+                                Icons.auto_graph_rounded,
+                              ),
                             ),
                           ),
                         ],
@@ -487,28 +511,20 @@ class _DashboardViewState extends State<DashboardView> {
                 tooltip: isPrivate ? 'Mostrar Saldos' : 'Ocultar Saldos',
               ),
             ),
-            // Add Asset button
+            // Botón Hub de Patrimonio (reemplaza Add Asset directo)
             Positioned(
               top: 16,
               right: 16,
               child: IconButton(
-                onPressed: () {
-                  final dashboardBloc = context.read<DashboardBloc>();
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => BlocProvider.value(
-                        value: dashboardBloc,
-                        child: const AddAssetView(),
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(
-                  Icons.add_circle_outline,
-                  color: Colors.greenAccent,
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NetWorthHubScreen()),
                 ),
-                tooltip: 'Agregar Activo',
+                icon: const Icon(
+                  Icons.account_balance_outlined,
+                  color: Colors.blueAccent,
+                ),
+                tooltip: 'Mi Patrimonio',
               ),
             ),
           ],
@@ -762,6 +778,83 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
+  Widget _buildPatrimonioSummary(BuildContext context, DashboardLoaded state) {
+    final summary = state.summary;
+    final isPrivate = state.user.privacyLevel == PrivacyLevel.private;
+    final copFormat = NumberFormat.currency(
+      locale: 'es_CO',
+      symbol: '\$',
+      decimalDigits: 0,
+    );
+
+    String format(double val) => isPrivate ? '••••' : copFormat.format(val);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Detalle de Patrimonio',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: _buildSummaryCard(
+                title: 'Activos',
+                amount: format(summary.totalAssets),
+                icon: Icons.diamond_outlined,
+                color: Colors.amber,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _buildSummaryCard(
+                title: 'Deudas',
+                amount: format(summary.totalLiabilities),
+                icon: Icons.money_off_csred_outlined,
+                color: Colors.redAccent,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSummaryCard({
+    required String title,
+    required String amount,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E1E),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 12),
+          Text(title, style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          const SizedBox(height: 4),
+          Text(
+            amount,
+            style: TextStyle(
+              color: title == 'Deudas' ? Colors.redAccent : Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   IconData _getAccountIcon(AccountType type) {
     switch (type) {
       case AccountType.bank:
@@ -855,8 +948,8 @@ class _DashboardViewState extends State<DashboardView> {
                   color: hasCritical
                       ? Colors.redAccent
                       : unreadCount > 0
-                          ? Colors.orangeAccent
-                          : Colors.white.withValues(alpha: 0.5),
+                      ? Colors.orangeAccent
+                      : Colors.white.withValues(alpha: 0.5),
                   size: 22,
                 ),
                 if (unreadCount > 0)
@@ -866,7 +959,9 @@ class _DashboardViewState extends State<DashboardView> {
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: hasCritical ? Colors.redAccent : Colors.orangeAccent,
+                        color: hasCritical
+                            ? Colors.redAccent
+                            : Colors.orangeAccent,
                         shape: BoxShape.circle,
                       ),
                       constraints: const BoxConstraints(

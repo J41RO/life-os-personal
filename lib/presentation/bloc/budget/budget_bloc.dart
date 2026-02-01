@@ -6,6 +6,7 @@ import '../../../domain/usecases/get_budgets_use_case.dart';
 import '../../../domain/usecases/delete_budget_use_case.dart';
 import '../../../domain/usecases/get_budget_progress_use_case.dart';
 import '../../../domain/usecases/generate_budget_notifications_use_case.dart';
+import '../../../domain/usecases/calculate_retroactive_history_use_case.dart';
 import 'budget_event.dart';
 import 'budget_state.dart';
 
@@ -15,6 +16,7 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
   final DeleteBudgetUseCase deleteBudget;
   final GetBudgetProgressUseCase getBudgetProgress;
   final GenerateBudgetNotificationsUseCase? generateNotifications;
+  final CalculateRetroactiveHistoryUseCase calculateRetroactiveHistory;
   final IBudgetRepository budgetRepository;
 
   BudgetBloc({
@@ -22,6 +24,7 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
     required this.getBudgets,
     required this.deleteBudget,
     required this.getBudgetProgress,
+    required this.calculateRetroactiveHistory,
     required this.budgetRepository,
     this.generateNotifications,
   }) : super(BudgetInitial()) {
@@ -43,7 +46,10 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
       (budgets) async {
         final List<BudgetProgress> progressList = [];
         for (final budget in budgets) {
-          // Cerrar períodos vencidos y asegurar que existe el período actual
+          // 1. Generar historial retroactivo (si no existe)
+          await calculateRetroactiveHistory(budget);
+
+          // 2. Cerrar períodos vencidos y asegurar que existe el período actual
           // Esto garantiza que el historial se mantenga actualizado
           await budgetRepository.closeExpiredPeriodsAndEnsureCurrent(budget);
 
@@ -51,7 +57,9 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
           progressResult.fold((failure) {
             // Si falla el progreso, al menos mostramos el presupuesto con valores por defecto
             final now = DateTime.now();
-            final totalDays = budget.period == BudgetPeriod.weekly ? 7 : DateTime(now.year, now.month + 1, 0).day;
+            final totalDays = budget.period == BudgetPeriod.weekly
+                ? 7
+                : DateTime(now.year, now.month + 1, 0).day;
             progressList.add(
               BudgetProgress(
                 budget: budget,

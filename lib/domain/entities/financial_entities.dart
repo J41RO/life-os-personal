@@ -1,6 +1,40 @@
 enum AssetType { realEstate, vehicle, investment, jewelry, other }
 
+extension AssetTypeExtension on AssetType {
+  String get displayName {
+    switch (this) {
+      case AssetType.realEstate:
+        return 'Inmueble';
+      case AssetType.vehicle:
+        return 'Vehículo';
+      case AssetType.investment:
+        return 'Inversión';
+      case AssetType.jewelry:
+        return 'Joyas/Joyería';
+      case AssetType.other:
+        return 'Otro';
+    }
+  }
+}
+
 enum LiabilityType { mortgage, creditCard, personalLoan, vehicleLoan, other }
+
+extension LiabilityTypeExtension on LiabilityType {
+  String get displayName {
+    switch (this) {
+      case LiabilityType.mortgage:
+        return 'Hipoteca';
+      case LiabilityType.creditCard:
+        return 'Tarjeta de Crédito';
+      case LiabilityType.personalLoan:
+        return 'Préstamo Personal';
+      case LiabilityType.vehicleLoan:
+        return 'Préstamo Vehicular';
+      case LiabilityType.other:
+        return 'Otro';
+    }
+  }
+}
 
 enum AccountType { bank, wallet, crypto, investment, cash, creditCard }
 
@@ -12,20 +46,20 @@ enum BudgetPeriod { monthly, weekly }
 
 /// Tipos de notificación del sistema
 enum NotificationType {
-  budgetWarning,      // Presupuesto cerca del límite
-  budgetExceeded,     // Presupuesto excedido
-  budgetOnTrack,      // Presupuesto va bien (informativo)
-  goalAchieved,       // Meta alcanzada
-  reminder,           // Recordatorio general
-  tip,                // Tip educativo
-  system,             // Notificación del sistema
+  budgetWarning, // Presupuesto cerca del límite
+  budgetExceeded, // Presupuesto excedido
+  budgetOnTrack, // Presupuesto va bien (informativo)
+  goalAchieved, // Meta alcanzada
+  reminder, // Recordatorio general
+  tip, // Tip educativo
+  system, // Notificación del sistema
 }
 
 /// Prioridad de la notificación
 enum NotificationPriority {
-  low,      // Informativo
-  medium,   // Importante
-  high,     // Urgente
+  low, // Informativo
+  medium, // Importante
+  high, // Urgente
   critical, // Crítico
 }
 
@@ -40,7 +74,7 @@ class AppNotification {
   final DateTime createdAt;
   final DateTime? readAt;
   final bool isRead;
-  final String? actionRoute;    // Ruta para navegar al hacer tap
+  final String? actionRoute; // Ruta para navegar al hacer tap
   final String? relatedEntityId; // ID del presupuesto, meta, etc.
   final Map<String, dynamic>? metadata; // Datos adicionales
 
@@ -113,12 +147,12 @@ class BudgetPeriodHistory {
   final String budgetId;
   final String categoryId;
   final String userId;
-  final DateTime periodStart;      // Inicio del período (1 de mes o lunes)
-  final DateTime periodEnd;        // Fin del período
-  final double plannedLimit;       // Límite planificado en ese período
-  final double actualSpent;        // Gasto real en ese período
-  final BudgetPeriod periodType;   // weekly o monthly
-  final bool isClosed;             // Si el período ya terminó
+  final DateTime periodStart; // Inicio del período (1 de mes o lunes)
+  final DateTime periodEnd; // Fin del período
+  final double plannedLimit; // Límite planificado en ese período
+  final double actualSpent; // Gasto real en ese período
+  final BudgetPeriod periodType; // weekly o monthly
+  final bool isClosed; // Si el período ya terminó
 
   BudgetPeriodHistory({
     required this.id,
@@ -134,7 +168,8 @@ class BudgetPeriodHistory {
   });
 
   /// Porcentaje de uso del presupuesto
-  double get usagePercentage => plannedLimit > 0 ? actualSpent / plannedLimit : 0;
+  double get usagePercentage =>
+      plannedLimit > 0 ? actualSpent / plannedLimit : 0;
 
   /// Si se pasó del límite
   bool get isOverBudget => actualSpent > plannedLimit;
@@ -145,19 +180,32 @@ class BudgetPeriodHistory {
   /// Nombre del período (ej: "Enero 2024", "Sem 5, 2024")
   String get periodName {
     if (periodType == BudgetPeriod.monthly) {
-      final months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
-                      'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      final months = [
+        'Ene',
+        'Feb',
+        'Mar',
+        'Abr',
+        'May',
+        'Jun',
+        'Jul',
+        'Ago',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dic',
+      ];
       return '${months[periodStart.month - 1]} ${periodStart.year}';
     } else {
-      final weekOfYear = ((periodStart.difference(DateTime(periodStart.year, 1, 1)).inDays) / 7).ceil() + 1;
+      final weekOfYear =
+          ((periodStart.difference(DateTime(periodStart.year, 1, 1)).inDays) /
+                  7)
+              .ceil() +
+          1;
       return 'Sem $weekOfYear, ${periodStart.year}';
     }
   }
 
-  BudgetPeriodHistory copyWith({
-    double? actualSpent,
-    bool? isClosed,
-  }) {
+  BudgetPeriodHistory copyWith({double? actualSpent, bool? isClosed}) {
     return BudgetPeriodHistory(
       id: id,
       budgetId: budgetId,

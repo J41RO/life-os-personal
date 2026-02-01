@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../domain/entities/update_release.dart';
 import '../../data/services/update_service.dart';
+import '../../presentation/widgets/update_dialog.dart';
 
 /// Indicador sutil de actualización disponible
 /// - Gris claro cuando no hay actualización
@@ -8,11 +10,7 @@ class UpdateIndicator extends StatefulWidget {
   final UpdateService updateService;
   final VoidCallback? onTap;
 
-  const UpdateIndicator({
-    super.key,
-    required this.updateService,
-    this.onTap,
-  });
+  const UpdateIndicator({super.key, required this.updateService, this.onTap});
 
   @override
   State<UpdateIndicator> createState() => _UpdateIndicatorState();
@@ -21,7 +19,8 @@ class UpdateIndicator extends StatefulWidget {
 class _UpdateIndicatorState extends State<UpdateIndicator>
     with SingleTickerProviderStateMixin {
   // Estado de actualización
-  UpdateInfo? _updateInfo;
+  UpdateRelease? _updateRelease;
+  String? _currentVersion;
   bool _isChecking = true;
 
   // Animación de pulso
@@ -55,10 +54,11 @@ class _UpdateIndicatorState extends State<UpdateIndicator>
     _pulseController.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
         _pulseController.reverse();
-      } else if (status == AnimationStatus.dismissed && _updateInfo != null) {
+      } else if (status == AnimationStatus.dismissed &&
+          _updateRelease != null) {
         // Esperar 5 segundos antes de volver a pulsar
         Future.delayed(const Duration(seconds: 5), () {
-          if (mounted && _updateInfo != null) {
+          if (mounted && _updateRelease != null) {
             _pulseController.forward();
           }
         });
@@ -69,22 +69,26 @@ class _UpdateIndicatorState extends State<UpdateIndicator>
   /// Verifica si hay actualizaciones disponibles
   Future<void> _checkForUpdates() async {
     try {
-      final updateInfo = await widget.updateService.checkForUpdates();
+      final updateRelease = await widget.updateService.checkForUpdates();
+      final currentVersion = await widget.updateService.getCurrentVersion();
+
       if (mounted) {
         setState(() {
-          _updateInfo = updateInfo;
+          _updateRelease = updateRelease;
+          _currentVersion = currentVersion;
           _isChecking = false;
         });
 
         // Iniciar animación de pulso si hay actualización
-        if (updateInfo != null) {
+        if (updateRelease != null) {
           _pulseController.forward();
         }
       }
     } catch (e) {
       if (mounted) {
         setState(() {
-          _updateInfo = null;
+          _updateRelease = null;
+          _currentVersion = null;
           _isChecking = false;
         });
       }
@@ -99,124 +103,23 @@ class _UpdateIndicatorState extends State<UpdateIndicator>
 
   /// Muestra el dialog con detalles de la actualización
   void _showUpdateDetails() {
-    if (_updateInfo == null) return;
+    if (_updateRelease == null || _currentVersion == null) return;
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E1E),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: _activeColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.system_update,
-                color: _activeColor,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Text(
-              'Nueva Versión',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Versiones
-            _buildVersionRow('Tu versión:', _updateInfo!.currentVersion),
-            const SizedBox(height: 4),
-            _buildVersionRow('Nueva versión:', _updateInfo!.newVersion, isNew: true),
-            const SizedBox(height: 16),
-
-            // Changelog
-            if (_updateInfo!.changelog.isNotEmpty) ...[
-              const Text(
-                'Novedades:',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.black26,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  _updateInfo!.changelog,
-                  style: const TextStyle(
-                    color: Colors.white60,
-                    fontSize: 12,
-                    height: 1.5,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Más tarde',
-              style: TextStyle(color: Colors.white54),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              widget.onTap?.call();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _activeColor,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Actualizar'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildVersionRow(String label, String version, {bool isNew = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: Colors.white54, fontSize: 13),
-        ),
-        Text(
-          'v$version',
-          style: TextStyle(
-            color: isNew ? _activeColor : Colors.white54,
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
+    UpdateDialog.show(
+      context,
+      updateRelease: _updateRelease!,
+      currentVersion: _currentVersion!,
+      updateService: widget.updateService,
+    ).then((updated) {
+      if (updated) {
+        // Maybe handle post-update UI if needed, usually app closes.
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool hasUpdate = _updateInfo != null;
+    final bool hasUpdate = _updateRelease != null;
     final Color color = hasUpdate ? _activeColor : _inactiveColor;
 
     return AnimatedBuilder(
@@ -228,8 +131,8 @@ class _UpdateIndicatorState extends State<UpdateIndicator>
             message: _isChecking
                 ? 'Verificando actualizaciones...'
                 : hasUpdate
-                    ? 'Actualización disponible: v${_updateInfo!.newVersion}'
-                    : 'Sin actualizaciones',
+                ? 'Actualización disponible: v${_updateRelease!.version}'
+                : 'Sin actualizaciones',
             child: InkWell(
               onTap: hasUpdate ? _showUpdateDetails : null,
               borderRadius: BorderRadius.circular(20),
@@ -249,8 +152,8 @@ class _UpdateIndicatorState extends State<UpdateIndicator>
                       _isChecking
                           ? Icons.sync
                           : hasUpdate
-                              ? Icons.system_update
-                              : Icons.check_circle_outline,
+                          ? Icons.system_update
+                          : Icons.check_circle_outline,
                       size: 14,
                       color: color,
                     ),
@@ -259,8 +162,8 @@ class _UpdateIndicatorState extends State<UpdateIndicator>
                       _isChecking
                           ? '...'
                           : hasUpdate
-                              ? 'Update'
-                              : 'Al día',
+                          ? 'Update'
+                          : 'Al día',
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,

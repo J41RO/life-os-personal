@@ -4,6 +4,7 @@ import '../../core/usecases/usecase.dart';
 import '../entities/financial_entities.dart';
 import '../repositories/i_user_repository.dart';
 
+/// Caso de uso para registrar un nuevo activo financiero (Bienes, Inversiones, etc.).
 class CreateAsset implements UseCase<void, Asset> {
   final IUserRepository repository;
 

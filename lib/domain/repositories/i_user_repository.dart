@@ -38,6 +38,12 @@ abstract class IUserRepository {
   /// Crea un nuevo activo financiero.
   Future<Either<Failure, void>> createAsset(Asset asset);
 
+  /// Obtiene la lista de todos los activos (bienes) del usuario.
+  Future<Either<Failure, List<Asset>>> getAssets();
+
+  /// Elimina un activo por su ID.
+  Future<Either<Failure, void>> deleteAsset(String id);
+
   /// Realiza un reset de fábrica borrar DB, SecureStorage y SharedPreferences.
   Future<Either<Failure, void>> factoryReset();
 

@@ -15,7 +15,18 @@ abstract class IUserLocalDataSource {
   /// Guarda un nuevo activo financiero.
   Future<void> saveAsset(Asset asset, String userId);
 
+  /// Obtiene la lista de todos los activos (bienes) del usuario.
+  Future<List<Asset>> getAssets(String userId);
+
+  /// Elimina un activo por su ID.
+  Future<void> deleteAsset(String id);
+
   /// Guarda una nueva cuenta financiera.
+  Future<void> saveLiability(Liability liability, String userId);
+  Future<List<Liability>> getLiabilities(String userId);
+  Future<void> deleteLiability(String id);
+  Future<void> updateLiabilityBalance(String id, double newBalance);
+
   Future<void> saveAccount(Account account, String userId);
 
   /// Borra todos los datos de la base de datos local.

@@ -185,6 +185,27 @@ class UserRepositoryImpl implements IUserRepository {
   }
 
   @override
+  Future<Either<Failure, List<Asset>>> getAssets() async {
+    try {
+      final user = await localDataSource.getUser();
+      final assets = await localDataSource.getAssets(user.id);
+      return Right(assets);
+    } catch (e) {
+      return Left(CacheFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> deleteAsset(String id) async {
+    try {
+      await localDataSource.deleteAsset(id);
+      return const Right(null);
+    } catch (e) {
+      return Left(DatabaseFailure());
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> factoryReset() async {
     try {
       await localDataSource.deleteAllData();

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:life_os_finance/presentation/screens/home/dashboard_view.dart';
+import 'package:life_os_finance/presentation/screens/home/net_worth_hub_screen.dart';
 import 'package:life_os_finance/presentation/screens/settings/settings_screen.dart';
 import 'package:life_os_finance/presentation/screens/budget/budget_overview_view.dart';
 import 'package:life_os_finance/presentation/widgets/update_indicator.dart';
 import 'package:life_os_finance/data/services/update_service.dart';
 import '../../../injection_container.dart' as di;
+import 'package:package_info_plus/package_info_plus.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -15,9 +17,26 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+  String _appVersion = 'v...';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    if (mounted) {
+      setState(() {
+        _appVersion = 'v${info.version}';
+      });
+    }
+  }
 
   List<Widget> get _views => [
     const DashboardView(),
+    const NetWorthHubScreen(),
     const Center(child: Text('Movimientos')),
     const BudgetOverviewView(),
     const Center(child: Text('Perfil')),
@@ -70,7 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsScreen(),
+                        ),
                       );
                     },
                     icon: const Icon(Icons.settings_outlined),
@@ -86,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'v0.9.5',
+                          _appVersion,
                           style: TextStyle(
                             fontSize: 10,
                             color: Theme.of(
@@ -95,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
@@ -126,6 +148,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: Icon(Icons.dashboard_outlined),
                 selectedIcon: Icon(Icons.dashboard),
                 label: Text('Dashboard'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.account_balance_outlined),
+                selectedIcon: Icon(Icons.account_balance),
+                label: Text('Patrimonio'),
               ),
               NavigationRailDestination(
                 icon: Icon(Icons.swap_horiz),
