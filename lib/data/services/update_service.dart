@@ -27,16 +27,22 @@ class UpdateService {
     try {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
+      final currentBuild = int.tryParse(packageInfo.buildNumber) ?? 1;
 
-      // Llama al endpoint existente en mestocker-core-api
-      // Este endpoint compara versiones usando semver y retorna info de actualización
+      print('DEBUG: Checking for updates...');
+      print('DEBUG: currentVersion: $currentVersion');
+      print('DEBUG: currentBuild: $currentBuild');
+
+      final url =
+          '$_baseUrl/updates/check?current_version=$currentVersion&current_build=$currentBuild&platform=$_platform';
+      print('DEBUG: Request URL: $url');
+
       final response = await _httpClient
-          .get(
-            Uri.parse(
-              '$_baseUrl/updates/check?current_version=$currentVersion&platform=$_platform',
-            ),
-          )
+          .get(Uri.parse(url))
           .timeout(const Duration(seconds: 10));
+
+      print('DEBUG: Response Status: ${response.statusCode}');
+      print('DEBUG: Response Body: ${response.body}');
 
       if (response.statusCode != 200) {
         // Error del servidor o endpoint no disponible, ignorar silenciosamente
@@ -64,6 +70,7 @@ class UpdateService {
 
       return UpdateRelease(
         version: data['latest_version'] as String,
+        buildNumber: data['build_number'] as int? ?? 1,
         downloadUrl: rawUrl,
         changelog: data['changelog'] as String? ?? '',
         force: data['is_mandatory'] as bool? ?? false,
