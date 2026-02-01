@@ -37,13 +37,21 @@ Este skill dota al agente de la capacidad de orquestar el proceso de salida a pr
 - **Web Sync**: Actualiza automáticamente el archivo `src/data/apps-config.ts` en el proyecto `mestocker-web` para reflejar la nueva versión y los links de descarga.
 - **Metadata Deploy**: Genera `assets/version_info.json` para que la app informe al usuario sobre la nueva versión en tiempo real.
 
+### 7. 📦 Packaging & Build
+- **Compilación Automática**: Ejecuta `flutter build windows --release`.
+- **Compresión**: Genera un archivo `.zip` listo para distribuir en la carpeta `releases/`.
+- **Release Link**: Genera un enlace directo para crear el Release en GitHub con el changelog pre-cargado.
+
 ## 🚀 Cómo usar este Skill
 
 Cuando el usuario pida "hacer el release global" o "lanzar versión", el agente debe:
 1.  **Auditoría**: Comparar cambios locales.
-2.  **Ejecución**: Correr `auto_release.ps1` especificando el tipo de salto.
+2.  **Ejecución**: Correr `auto_release.ps1` especificando el tipo de salto (major/minor/patch).
 3.  **Cross-Project Update**: El script saltará al workspace de la web para actualizarla.
-4.  **Push**: Los cambios se subirán a las ramas `main` de ambos repositorios.
+4.  **Build & Package**: El script compilará la app y generará el zip.
+5.  **Entregables**: El agente debe entregar al usuario:
+    - La ruta del archivo `.zip` generado.
+    - El enlace para crear el Release en GitHub.
 
 ## 💡 Sugerencias de Expansión
 - **Generación de Release Notes para RRSS**: Crear un post corto para LinkedIn o Twitter anunciando las novedades.

@@ -8,9 +8,12 @@ $WebPath = "c:\Users\ARKADIA-HOME\Desktop\WorkSpace\mestocker-web"
 $WebAppConfig = "$WebPath\src\data\apps-config.ts"
 
 # 1. Calidad
-$analyze = flutter analyze
+Write-Host "Running Flutter Analyze..."
+flutter analyze
 if ($LASTEXITCODE -ne 0) { exit 1 }
-$tests = flutter test
+
+Write-Host "Running Flutter Test..."
+flutter test
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 # 2. Version
@@ -54,6 +57,7 @@ if (Test-Path $WebAppConfig) {
     $w = Get-Content $WebAppConfig -Raw
     $w = $w -replace "version: 'v[\d\.]+ BETA'", "version: 'v$newV BETA'"
     $w = $w -replace "Life_OS_Finance_v[\d\.]+_Windows\.zip", "Life_OS_Finance_v$newV`_Windows.zip"
+    $w = $w -replace "/download/v[\d\.]+", "/download/v$newV"
     $w | Set-Content $WebAppConfig
 }
 
@@ -65,8 +69,36 @@ git tag -a "v$newV" -m $m
 git push origin main --tags
 
 if (Test-Path $WebPath) {
-    cd $WebPath
+    Set-Location $WebPath
     git add .
     git commit -m "Update v$newV"
     git push origin main
 }
+
+# 5. Build & Package
+Set-Location $PSScriptRoot\..\..\..\
+Write-Host "Building Windows Release..."
+flutter build windows --release
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
+$BuildDir = "build\windows\x64\runner\Release"
+$ZipName = "Life_OS_Finance_v$newV`_Windows.zip"
+$ZipPath = "releases\$ZipName"
+
+if (-not (Test-Path "releases")) { mkdir "releases" }
+if (Test-Path $ZipPath) { Remove-Item $ZipPath }
+
+Write-Host "Compressing to $ZipPath..."
+Compress-Archive -Path "$BuildDir\*" -DestinationPath $ZipPath
+
+# 6. GitHub Release info
+$Repo = git remote get-url origin
+$Repo = $Repo -replace "\.git$", ""
+$Repo = $Repo -replace "git@github.com:", "https://github.com/"
+$ReleaseUrl = "$Repo/releases/new?tag=v$newV&title=v$newV&body=$Notes"
+
+Write-Host "---------------------------------------------------"
+Write-Host "[OK] Release v$newV Ready!"
+Write-Host "Zip File: $ZipPath"
+Write-Host "Create GitHub Release: $ReleaseUrl"
+Write-Host "---------------------------------------------------"
