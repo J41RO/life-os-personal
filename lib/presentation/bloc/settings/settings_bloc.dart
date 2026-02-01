@@ -125,16 +125,11 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     }
 
     emit(state.copyWith(status: SettingsStatus.loading));
-    final result = await userRepository.factoryReset();
 
-    result.fold(
-      (failure) => emit(
-        state.copyWith(
-          status: SettingsStatus.failure,
-          message: 'Error durante el reset',
-        ),
-      ),
-      (_) => emit(state.copyWith(status: SettingsStatus.success)),
-    );
+    // Ejecutar Wipe Seguro
+    await backupService.performSecureWipe();
+
+    // Notificar éxito
+    emit(state.copyWith(status: SettingsStatus.success));
   }
 }

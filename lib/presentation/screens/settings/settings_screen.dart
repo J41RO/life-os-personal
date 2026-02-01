@@ -206,7 +206,7 @@ class SettingsView extends StatelessWidget {
           const SizedBox(height: 16),
           const Center(
             child: Text(
-              'LIFE OS FINANCE - FOUNDER EDITION v0.9.5 BETA',
+              'LIFE OS FINANCE - FOUNDER EDITION v0.9.8.1 BETA',
               style: TextStyle(
                 color: Colors.white24,
                 fontSize: 10,

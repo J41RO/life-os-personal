@@ -1,22 +1,23 @@
 param (
-    [string]$Version = "1.0.0",
-    [string]$CommitMessage = "chore: release v$Version"
+    [string]$Version = "0.9.8",
+    [int]$BuildNumber = 1,
+    [string]$CommitMessage = "chore: release v$Version+$BuildNumber"
 )
 
 $ErrorActionPreference = "Stop"
 
-Write-Host "Starting Project Relex Build Process (v$Version)..."
+Write-Host "Starting Project Relex Build Process (v$Version+$BuildNumber)..."
 
 # 1. auto-update pubspec.yaml version (Simple regex replacement)
 $PubspecPath = "pubspec.yaml"
 $Content = Get-Content $PubspecPath -Raw
-$NewContent = $Content -replace 'version: .*', "version: $Version+1"
+$NewContent = $Content -replace 'version: .*', "version: $Version+$BuildNumber"
 Set-Content -Path $PubspecPath -Value $NewContent
-Write-Host "Updated pubspec.yaml to v$Version"
+Write-Host "Updated pubspec.yaml to v$Version+$BuildNumber"
 
 # 2. Flutter Build
 Write-Host "Building Flutter App (Release)..."
-$BuildArgs = @("build", "windows", "--release", "--build-name=$Version", "--build-number=1")
+$BuildArgs = @("build", "windows", "--release", "--build-name=$Version", "--build-number=$BuildNumber")
 Write-Host "Running: flutter $BuildArgs"
 & flutter $BuildArgs
 

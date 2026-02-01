@@ -185,7 +185,7 @@ Future<void> init() async {
   );
 
   // Services
-  sl.registerLazySingleton<IBackupService>(() => BackupServiceImpl());
+  sl.registerLazySingleton<IBackupService>(() => BackupService());
   sl.registerLazySingleton<ISecurityService>(
     () => SecurityServiceImpl(secureStorage: sl()),
   );
